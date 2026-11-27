@@ -4,7 +4,7 @@ import SwiftUI
 struct ToneFitApp: App {
     var body: some Scene {
         WindowGroup {
-            AirBeepRootView()
+            ToneFitRootView()
         }
     }
 }

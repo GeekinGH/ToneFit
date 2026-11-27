@@ -6,7 +6,7 @@ import SwiftUI
 /// build-time default (see issues #5/#7/#8 — connection refused on
 /// 172.16.0.1 / 10.7.0.1). Here they can see the live interface state and set a
 /// custom device IP that is dialed before any tone operation.
-struct AirBeepAdvancedSettingsView: View {
+struct ToneFitAdvancedSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var customHost: String = TargetHostConfig.custom ?? ""
     @State private var validationError: String?
@@ -124,7 +124,7 @@ struct AirBeepAdvancedSettingsView: View {
         guard validationError == nil else { return }
         let trimmed = customHost.trimmingCharacters(in: .whitespacesAndNewlines)
         TargetHostConfig.custom = trimmed.isEmpty ? nil : trimmed
-        AirBeepLog.shared.append("advanced: custom target host set to '\(TargetHostConfig.effective)'")
+        ToneFitLog.shared.append("advanced: custom target host set to '\(TargetHostConfig.effective)'")
         // Apply immediately so the next tone operation uses it without a relaunch.
         NetworkStatus.syncTargetHostsToAirlift()
         interfaces = NetworkStatus.interfaces()
@@ -135,12 +135,12 @@ struct AirBeepAdvancedSettingsView: View {
         TargetHostConfig.custom = nil
         customHost = ""
         validationError = nil
-        AirBeepLog.shared.append("advanced: custom target host cleared, using '\(TargetHostConfig.buildDefault)'")
+        ToneFitLog.shared.append("advanced: custom target host cleared, using '\(TargetHostConfig.buildDefault)'")
         NetworkStatus.syncTargetHostsToAirlift()
         savedNotice = String(localized: "Reset to default")
     }
 }
 
 #Preview {
-    AirBeepAdvancedSettingsView()
+    ToneFitAdvancedSettingsView()
 }

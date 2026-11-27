@@ -77,7 +77,7 @@ actor AirliftToneTransport {
                 readFile(
                     pairingCString,
                     pathCString,
-                    AirBeepLog.ffiCallback,
+                    ToneFitLog.ffiCallback,
                     nil,
                     &output,
                     &outputLength,
@@ -122,7 +122,7 @@ actor AirliftToneTransport {
                         pairingCString,
                         sourceCString,
                         targetCString,
-                        AirBeepLog.ffiCallback,
+                        ToneFitLog.ffiCallback,
                         nil,
                         &outputError
                     )

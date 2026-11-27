@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-struct AirBeepRootView: View {
+struct ToneFitRootView: View {
     @StateObject private var service = CallRecordingToneService.shared
     @State private var showingAbout = false
     @State private var showingAirliftSetup = false
@@ -39,12 +39,12 @@ struct AirBeepRootView: View {
             service.refresh()
         }
         .sheet(isPresented: $showingAbout) {
-            AirBeepAboutView()
+            ToneFitAboutView()
         }
         .sheet(isPresented: $showingAirliftSetup, onDismiss: {
             service.refresh()
         }) {
-            AirBeepAirliftSetupView()
+            ToneFitAirliftSetupView()
         }
         .alert(
             "Operation Failed",
@@ -258,5 +258,5 @@ struct AirBeepRootView: View {
 }
 
 #Preview {
-    AirBeepRootView()
+    ToneFitRootView()
 }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct AirBeepAboutView: View {
+struct ToneFitAboutView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showingAdvanced = false
 
@@ -52,11 +52,11 @@ struct AirBeepAboutView: View {
                     Label("Logs include pairing, tunnel and AirLift file operations.", systemImage: "list.bullet.rectangle")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                    ShareLink(item: AirBeepLog.shared.exportText()) {
+                    ShareLink(item: ToneFitLog.shared.exportText()) {
                         Label("Export Log", systemImage: "square.and.arrow.up")
                     }
                     Button("Clear Log", role: .destructive) {
-                        AirBeepLog.shared.clear()
+                        ToneFitLog.shared.clear()
                     }
                     .font(.footnote)
                 }
@@ -72,7 +72,7 @@ struct AirBeepAboutView: View {
                 }
             }
             .sheet(isPresented: $showingAdvanced) {
-                AirBeepAdvancedSettingsView()
+                ToneFitAdvancedSettingsView()
             }
         }
     }
@@ -89,5 +89,5 @@ struct AirBeepAboutView: View {
 }
 
 #Preview {
-    AirBeepAboutView()
+    ToneFitAboutView()
 }

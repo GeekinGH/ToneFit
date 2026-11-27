@@ -4,8 +4,8 @@ import Foundation
 ///
 /// The Rust/FFI layer calls the C log callback from arbitrary threads, so
 /// writes are guarded by a lock and the UI drains the buffer on demand.
-final class AirBeepLog {
-    static let shared = AirBeepLog()
+final class ToneFitLog {
+    static let shared = ToneFitLog()
 
     private let lock = NSLock()
     private var lines: [String] = []
@@ -43,7 +43,7 @@ final class AirBeepLog {
     func exportText() -> String {
         let stamp = ISO8601DateFormatter().string(from: Date())
         let body = snapshot().joined(separator: "\n")
-        return "AirBeep log — \(stamp)\n----------------------------\n\(body)"
+        return "ToneFit log — \(stamp)\n----------------------------\n\(body)"
     }
 
     func clear() {
@@ -57,10 +57,10 @@ final class AirBeepLog {
 /// function pointer. Rust calls it with a NUL-terminated message string.
 private let alLogBridge: @convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?) -> Void = { _, msg in
     guard let msg = msg else { return }
-    AirBeepLog.shared.append(String(cString: msg))
+    ToneFitLog.shared.append(String(cString: msg))
 }
 
-extension AirBeepLog {
+extension ToneFitLog {
     /// The C callback to hand to `al_exploit_read_file` / `al_exploit_write_dir`.
     /// `@convention(c)` function types are Sendable, so it can be nonisolated and
     /// passed from AirliftToneTransport's nonisolated static helpers.

@@ -6,7 +6,7 @@ import UIKit
 
 /// Completes the two prerequisites used by the AirLift backend:
 /// an on-device pairing record and the LocalDevVPN loopback connection.
-struct AirBeepAirliftSetupView: View {
+struct ToneFitAirliftSetupView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var pairing = PairingController.shared
     @StateObject private var wifiMonitor = AirliftWiFiMonitor()
@@ -88,7 +88,7 @@ struct AirBeepAirliftSetupView: View {
             return
         }
         let adopted = PairingController.syncCanonicalPairingFile(from: url.path)
-        AirBeepLog.shared.append("imported pairing file: \(url.path)")
+        ToneFitLog.shared.append("imported pairing file: \(url.path)")
         if FileManager.default.fileExists(atPath: adopted) {
             paired = true
             pairingError = nil
@@ -197,5 +197,5 @@ struct PairingFilePickerView: UIViewControllerRepresentable {
 }
 
 #Preview {
-    AirBeepAirliftSetupView()
+    ToneFitAirliftSetupView()
 }

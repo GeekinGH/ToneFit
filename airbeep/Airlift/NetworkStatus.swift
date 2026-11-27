@@ -108,7 +108,7 @@ enum NetworkStatus {
         if !configured.isEmpty && !candidates.contains(configured) {
             candidates.insert(configured, at: 0)
         }
-        AirBeepLog.shared.append(
+        ToneFitLog.shared.append(
             "network: target=\(configured)\(isCustom ? " (custom)" : "") "
                 + "candidates=\(candidates.isEmpty ? "none" : candidates.joined(separator: ",")) "
                 + "wifi=\(wifiActive) tunnel=\(tunnelInterfaceAddress ?? "down")"

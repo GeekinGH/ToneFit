@@ -103,7 +103,7 @@ struct AirliftPairingView: View {
             Text("Pair this iPhone")
                 .font(.largeTitle.bold())
             if onDevicePairingSupported {
-                Text("Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with .")
+                Text("Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneFit.")
                     .foregroundStyle(.secondary)
                 if let pin {
                     Text(pin).font(.largeTitle.monospacedDigit())

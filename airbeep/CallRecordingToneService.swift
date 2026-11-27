@@ -183,7 +183,7 @@ final class CallRecordingToneService: ObservableObject {
         needsAirliftSetup = false
         lastError = nil
         successMessage = nil
-        AirBeepLog.shared.append("refresh: backupReady = \(backupReady)")
+        ToneFitLog.shared.append("refresh: backupReady = \(backupReady)")
     }
 
     func clearError() {
@@ -207,7 +207,7 @@ final class CallRecordingToneService: ObservableObject {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
-        AirBeepLog.shared.append("backupOriginalTones: start")
+        ToneFitLog.shared.append("backupOriginalTones: start")
 
         await withBusyScreen(String(localized: "Backing up original call recording tones")) { [self] in
             do {
@@ -238,7 +238,7 @@ final class CallRecordingToneService: ObservableObject {
                 self.finishSuccess(
                     String(localized: "The original recording tones were backed up. You can silence them now.")
                 )
-                AirBeepLog.shared.append("backupOriginalTones: success")
+                ToneFitLog.shared.append("backupOriginalTones: success")
             } catch {
                 self.reportOperationError(error)
             }
@@ -249,7 +249,7 @@ final class CallRecordingToneService: ObservableObject {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
-        AirBeepLog.shared.append("applySilentTone: start")
+        ToneFitLog.shared.append("applySilentTone: start")
 
         await withBusyScreen(String(localized: "Applying silence to call recording tones")) { [self] in
             do {
@@ -268,14 +268,14 @@ final class CallRecordingToneService: ObservableObject {
                     self.finishSuccess(
                         String(localized: "The recording tones are already silent.")
                     )
-                    AirBeepLog.shared.append("applySilentTone: already silent")
+                    ToneFitLog.shared.append("applySilentTone: already silent")
                     return
                 }
 
                 try self.ensureBackup(current)
                 self.refreshBackupState()
                 let haveBackup = self.backupReady
-                AirBeepLog.shared.append(
+                ToneFitLog.shared.append(
                     "applySilentTone: backup complete=\(haveBackup), writing silence"
                 )
                 guard haveBackup else {
@@ -304,7 +304,7 @@ final class CallRecordingToneService: ObservableObject {
                             String(localized: "The silence was written, but the result could not be verified automatically. Use \"Check tone status\" to confirm.")
                         )
                     }
-                    AirBeepLog.shared.append("applySilentTone: success")
+                    ToneFitLog.shared.append("applySilentTone: success")
                 } catch {
                     try? await self.writeTones(current, using: backend)
                     throw error
@@ -323,7 +323,7 @@ final class CallRecordingToneService: ObservableObject {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
-        AirBeepLog.shared.append("verifyToneStatus: start")
+        ToneFitLog.shared.append("verifyToneStatus: start")
 
         await withBusyScreen(String(localized: "Checking the recording tone status")) { [self] in
             do {
@@ -340,19 +340,19 @@ final class CallRecordingToneService: ObservableObject {
                     verificationMessage = String(
                         localized: "The tone status could not be checked: the read channel is unavailable on this iOS release. The last change may or may not have taken effect."
                     )
-                    AirBeepLog.shared.append("verifyToneStatus: unreadable")
+                    ToneFitLog.shared.append("verifyToneStatus: unreadable")
                     return
                 }
                 if Self.tones(current, equal: silent, requireAll: false) {
                     verificationMessage = String(
                         localized: "The recording tones are silenced on this device."
                     )
-                    AirBeepLog.shared.append("verifyToneStatus: silenced")
+                    ToneFitLog.shared.append("verifyToneStatus: silenced")
                 } else {
                     verificationMessage = String(
                         localized: "The original recording tones are still in place; the silence has not taken effect."
                     )
-                    AirBeepLog.shared.append("verifyToneStatus: originals")
+                    ToneFitLog.shared.append("verifyToneStatus: originals")
                 }
             } catch {
                 reportOperationError(error)
@@ -364,7 +364,7 @@ final class CallRecordingToneService: ObservableObject {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
-        AirBeepLog.shared.append("restoreSystemTone: start")
+        ToneFitLog.shared.append("restoreSystemTone: start")
 
         await withBusyScreen(String(localized: "Restoring original call recording tones")) { [self] in
             do {
@@ -383,7 +383,7 @@ final class CallRecordingToneService: ObservableObject {
                         self.finishSuccess(
                             String(localized: "The original recording tones are already in place.")
                         )
-                        AirBeepLog.shared.append("restoreSystemTone: no backup, already original")
+                        ToneFitLog.shared.append("restoreSystemTone: no backup, already original")
                         return
                     }
                     // We silenced without a backup. Any tone that could be read
@@ -396,7 +396,7 @@ final class CallRecordingToneService: ObservableObject {
                         self.finishSuccess(
                             String(localized: "The original recording tones were restored.")
                         )
-                        AirBeepLog.shared.append("restoreSystemTone: originals already regenerated")
+                        ToneFitLog.shared.append("restoreSystemTone: originals already regenerated")
                         return
                     }
                     throw CallRecordingToneError.languageRestoreRequired
@@ -408,19 +408,19 @@ final class CallRecordingToneService: ObservableObject {
                     self.finishSuccess(
                         String(localized: "The original recording tones are already in place.")
                     )
-                    AirBeepLog.shared.append("restoreSystemTone: already original")
+                    ToneFitLog.shared.append("restoreSystemTone: already original")
                     return
                 }
 
                 do {
-                    AirBeepLog.shared.append("restoreSystemTone: writing original from backup")
+                    ToneFitLog.shared.append("restoreSystemTone: writing original from backup")
                     try await writeTones(backups, using: backend)
                     ToneBackupStateCache.save(false)
                     self.refreshBackupState()
                     self.finishSuccess(
                         String(localized: "The original recording tones were restored.")
                     )
-                    AirBeepLog.shared.append("restoreSystemTone: success")
+                    ToneFitLog.shared.append("restoreSystemTone: success")
                 } catch {
                     try? await self.writeTones(current, using: backend)
                     throw error
@@ -460,7 +460,7 @@ final class CallRecordingToneService: ObservableObject {
         needsAirliftSetup = shouldOfferAirliftSetup(for: error)
         lastError = error.localizedDescription
         successMessage = nil
-        AirBeepLog.shared.append("operation error: \(error.localizedDescription)")
+        ToneFitLog.shared.append("operation error: \(error.localizedDescription)")
     }
 
     private func accessBackend() throws -> AccessBackend {
@@ -516,11 +516,11 @@ final class CallRecordingToneService: ObservableObject {
                 }
             } catch {
                 if file.optional {
-                    AirBeepLog.shared.append(
+                    ToneFitLog.shared.append(
                         "readTones: optional tone \(file.name) unavailable (\(error.localizedDescription))"
                     )
                 } else {
-                    AirBeepLog.shared.append(
+                    ToneFitLog.shared.append(
                         "readTones: \(file.name) could not be read (\(error.localizedDescription)); continuing"
                     )
                 }
@@ -570,7 +570,7 @@ final class CallRecordingToneService: ObservableObject {
             }
             let hash = SilenceGenerator.sha256(data)
             if SilenceFingerprintCache.contains(hash) {
-                AirBeepLog.shared.append("silentTones: \(file.name) already matches generated silence")
+                ToneFitLog.shared.append("silentTones: \(file.name) already matches generated silence")
                 return data
             }
             do {
@@ -578,12 +578,12 @@ final class CallRecordingToneService: ObservableObject {
                     matching: data, pathExtension: file.originalExtension
                 )
                 SilenceFingerprintCache.insert(SilenceGenerator.sha256(silence))
-                AirBeepLog.shared.append(
+                ToneFitLog.shared.append(
                     "silentTones: generated \(file.name) silence (\(silence.count) bytes)"
                 )
                 return silence
             } catch {
-                AirBeepLog.shared.append(
+                ToneFitLog.shared.append(
                     "silentTones: generation failed for \(file.name): \(error.localizedDescription)"
                 )
                 throw CallRecordingToneError.unsupportedTone(file.name)
@@ -607,11 +607,11 @@ final class CallRecordingToneService: ObservableObject {
                 throw CallRecordingToneError.missingBackup
             }
             guard SilenceGenerator.sha256(data) == SilenceGenerator.sha256(backup) else {
-                AirBeepLog.shared.append("safety gate: \(file.name) hash differs from backup")
+                ToneFitLog.shared.append("safety gate: \(file.name) hash differs from backup")
                 throw CallRecordingToneError.originalMismatch(file.name)
             }
         }
-        AirBeepLog.shared.append("safety gate: all required originals match backups")
+        ToneFitLog.shared.append("safety gate: all required originals match backups")
     }
 
     private func resourceURL(for file: ToneFile) -> URL? {
@@ -643,11 +643,11 @@ final class CallRecordingToneService: ObservableObject {
             let url = backupURL(for: file)
             guard !FileManager.default.fileExists(atPath: url.path) else { continue }
             if let silentData = silent[index], data == silentData {
-                AirBeepLog.shared.append("ensureBackup: \(file.name) is already silence, not backed up")
+                ToneFitLog.shared.append("ensureBackup: \(file.name) is already silence, not backed up")
                 continue
             }
             try data.write(to: url, options: .atomic)
-            AirBeepLog.shared.append("ensureBackup: saved \(file.name)")
+            ToneFitLog.shared.append("ensureBackup: saved \(file.name)")
         }
     }
 
@@ -708,7 +708,7 @@ final class CallRecordingToneService: ObservableObject {
         for (index, file) in files.enumerated() {
             guard let expected = tones.indices.contains(index) ? tones[index] : nil else { continue }
             guard verified.indices.contains(index), let actual = verified[index] else {
-                AirBeepLog.shared.append(
+                ToneFitLog.shared.append(
                     "writeTones: could not re-read \(file.name) to verify; write channel reported success"
                 )
                 allVerified = false

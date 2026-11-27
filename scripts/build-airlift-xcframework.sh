@@ -19,14 +19,20 @@ git -C "$BUILD_ROOT" checkout --quiet --detach "$AIRCARD_COMMIT"
 # Make the Rust LLVM nm available so verify-airlift.sh can inspect the
 # patch-added symbols. The Xcode nm cannot read Rust's compiler_builtins
 # objects (LLVM version mismatch).
+echo "==> rust toolchain:"
+command -v rustup || echo "WARNING: rustup not found"
+command -v cargo || echo "WARNING: cargo not found"
+rustup show active-toolchain 2>/dev/null || true
 if command -v rustup >/dev/null 2>&1; then
-  rustup component add llvm-tools-preview 2>/dev/null || true
+  rustup component add llvm-tools-preview || true
 fi
 
+echo "==> applying patch"
 git -C "$BUILD_ROOT" apply --check --3way "$PATCH_FILE"
 git -C "$BUILD_ROOT" apply --3way "$PATCH_FILE"
 
-"$BUILD_ROOT/build-ios.sh"
+echo "==> running upstream build-ios.sh"
+bash "$BUILD_ROOT/build-ios.sh"
 
 rm -rf "$ROOT/Vendor/AirCard/AirliftFFI.xcframework"
 cp -R "$BUILD_ROOT/AirliftFFI.xcframework" "$ROOT/Vendor/AirCard/AirliftFFI.xcframework"

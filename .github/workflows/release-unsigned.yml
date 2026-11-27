@@ -44,11 +44,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/Payload"
           cp -R "$RUNNER_TEMP/tonefit.xcarchive/Products/Applications/airbeep.app" "$RUNNER_TEMP/Payload/"
           cd "$RUNNER_TEMP"
-          zip -qry "ToneFit-spike-v0.2-unsigned.ipa" Payload
+          zip -qry "ToneFit-spike-v0.3-unsigned.ipa" Payload
 
       - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ToneFit-spike-v0.2-unsigned
-          path: ${{ runner.temp }}/ToneFit-spike-v0.2-unsigned.ipa
+          name: ToneFit-spike-v0.3-unsigned
+          path: ${{ runner.temp }}/ToneFit-spike-v0.3-unsigned.ipa
           retention-days: 30

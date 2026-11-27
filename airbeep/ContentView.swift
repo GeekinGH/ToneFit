@@ -136,64 +136,76 @@ enum SpikeAudio {
 
     static func encodeSilence(inputFrames: Int, outputASBD: inout AudioStreamBasicDescription,
                               fileType: AudioFileTypeID, to url: URL) -> Result<(packets: Int, info: ToneInfo), SpikeError> {
-        var pcm = pcmASBD(rate: outputASBD.mSampleRate)
-        var conv: AudioConverterRef?
-        let cst = AudioConverterNew(&pcm, &outputASBD, &conv)
-        guard cst == noErr, let c = conv else { return .failure(.message("AudioConverterNew \(cst)")) }
-        defer { AudioConverterDispose(c) }
+        // 写文件逻辑包在内部函数里：返回时 defer 会确保 AudioFileClose/AudioConverterDispose 都已执行，
+        // 之后才 probe —— 否则文件句柄还开着时读取会得到损坏文件（iOS 上报 'dta?'）
+        let write: () -> Result<Int, SpikeError> = {
+            var pcm = pcmASBD(rate: outputASBD.mSampleRate)
+            var conv: AudioConverterRef?
+            let cst = AudioConverterNew(&pcm, &outputASBD, &conv)
+            guard cst == noErr, let c = conv else { return .failure(.message("AudioConverterNew \(cst)")) }
+            defer { AudioConverterDispose(c) }
 
-        let ctx = SpikeContext(frames: inputFrames)
-        let raw = Unmanaged.passUnretained(ctx).toOpaque()
-        try? FileManager.default.removeItem(at: url)
-        // 查询编码器实际输出格式（可能与传入的 outputASBD 不同，尤其音频格式有 priming 时）
-        var actualFmt = AudioStreamBasicDescription()
-        var fmtSize = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
-        let qst = AudioConverterGetProperty(c, kAudioConverterCurrentOutputStreamDescription, &fmtSize, &actualFmt)
-        if qst == noErr { outputASBD = actualFmt }
+            let ctx = SpikeContext(frames: inputFrames)
+            let raw = Unmanaged.passUnretained(ctx).toOpaque()
+            try? FileManager.default.removeItem(at: url)
+            // 查询编码器实际输出格式
+            var actualFmt = AudioStreamBasicDescription()
+            var fmtSize = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
+            let qst = AudioConverterGetProperty(c, kAudioConverterCurrentOutputStreamDescription, &fmtSize, &actualFmt)
+            if qst == noErr { outputASBD = actualFmt }
 
-        var af: AudioFileID?
-        let fst = AudioFileCreateWithURL(url as CFURL, fileType, &outputASBD, .eraseFile, &af)
-        guard fst == noErr, let file = af else { return .failure(.message("AudioFileCreate \(fst)")) }
-        defer { AudioFileClose(file) }
+            var af: AudioFileID?
+            let fst = AudioFileCreateWithURL(url as CFURL, fileType, &outputASBD, .eraseFile, &af)
+            guard fst == noErr, let file = af else { return .failure(.message("AudioFileCreate \(fst)")) }
+            defer { AudioFileClose(file) }
 
-        // 压缩格式（AAC等）必须写入 magic cookie，否则文件损坏
-        var cookieSize: UInt32 = 0
-        if AudioConverterGetPropertyInfo(c, kAudioConverterCompressionMagicCookie, &cookieSize, nil) == noErr && cookieSize > 0 {
-            var cookie = [UInt8](repeating: 0, count: Int(cookieSize))
-            var cs = cookieSize
-            if AudioConverterGetProperty(c, kAudioConverterCompressionMagicCookie, &cs, &cookie) == noErr {
-                _ = AudioFileSetProperty(file, kAudioFilePropertyMagicCookieData, cs, &cookie)
-            }
-        }
-
-        let maxP = 4096
-        let descs = UnsafeMutableBufferPointer<AudioStreamPacketDescription>.allocate(capacity: maxP)
-        let buf = UnsafeMutableRawPointer.allocate(byteCount: maxP * 16, alignment: 4)
-        defer { descs.deallocate(); buf.deallocate() }
-
-        var pos: Int64 = 0
-        var total = 0
-        while ctx.offset < inputFrames {
-            var np = UInt32(maxP)
-            var abl = AudioBufferList(
-                mNumberBuffers: 1,
-                mBuffers: AudioBuffer(mNumberChannels: 1, mDataByteSize: UInt32(maxP * 16), mData: buf))
-            let est = withUnsafeMutablePointer(to: &np) { n in
-                withUnsafeMutablePointer(to: &abl) { a in
-                    AudioConverterFillComplexBuffer(c, toneFitInputProc, raw, n, a, descs.baseAddress)
+            // 压缩格式（AAC等）必须写入 magic cookie
+            var cookieSize: UInt32 = 0
+            if AudioConverterGetPropertyInfo(c, kAudioConverterCompressionMagicCookie, &cookieSize, nil) == noErr && cookieSize > 0 {
+                var cookie = [UInt8](repeating: 0, count: Int(cookieSize))
+                var cs = cookieSize
+                if AudioConverterGetProperty(c, kAudioConverterCompressionMagicCookie, &cs, &cookie) == noErr {
+                    _ = AudioFileSetProperty(file, kAudioFilePropertyMagicCookieData, cs, &cookie)
                 }
             }
-            if est != noErr { return .failure(.message("FillComplexBuffer \(est)")) }
-            if np == 0 { break }
-            var used = 0
-            for i in 0..<Int(np) {
-                used = max(used, Int(descs[i].mStartOffset) + Int(descs[i].mDataByteSize))
+
+            let maxP = 4096
+            let descs = UnsafeMutableBufferPointer<AudioStreamPacketDescription>.allocate(capacity: maxP)
+            let buf = UnsafeMutableRawPointer.allocate(byteCount: maxP * 16, alignment: 4)
+            defer { descs.deallocate(); buf.deallocate() }
+
+            var pos: Int64 = 0
+            var total = 0
+            while ctx.offset < inputFrames {
+                var np = UInt32(maxP)
+                var abl = AudioBufferList(
+                    mNumberBuffers: 1,
+                    mBuffers: AudioBuffer(mNumberChannels: 1, mDataByteSize: UInt32(maxP * 16), mData: buf))
+                let est = withUnsafeMutablePointer(to: &np) { n in
+                    withUnsafeMutablePointer(to: &abl) { a in
+                        AudioConverterFillComplexBuffer(c, toneFitInputProc, raw, n, a, descs.baseAddress)
+                    }
+                }
+                if est != noErr { return .failure(.message("FillComplexBuffer \(est)")) }
+                if np == 0 { break }
+                var used = 0
+                for i in 0..<Int(np) {
+                    used = max(used, Int(descs[i].mStartOffset) + Int(descs[i].mDataByteSize))
+                }
+                let wst = AudioFileWritePackets(file, false, UInt32(used), descs.baseAddress, pos, &np, buf)
+                if wst != noErr { return .failure(.message("WritePackets \(wst)")) }
+                pos += Int64(np)
+                total += Int(np)
             }
-            let wst = AudioFileWritePackets(file, false, UInt32(used), descs.baseAddress, pos, &np, buf)
-            if wst != noErr { return .failure(.message("WritePackets \(wst)")) }
-            pos += Int64(np)
-            total += Int(np)
+            return .success(total)
         }
+
+        let total: Int
+        switch write() {
+        case .success(let n): total = n
+        case .failure(let e): return .failure(e)
+        }
+        // 此刻文件已关闭，probe 能读到完整文件
         switch probe(url: url) {
         case .success(let info): return .success((total, info))
         case .failure(let e): return .failure(.message("probe \(e)"))
@@ -205,7 +217,7 @@ enum SpikeAudio {
 
 struct SpikeView: View {
     @State private var lines: [String] = [
-        "ToneFit Spike v0.1 — 等待运行",
+        "ToneFit Spike v0.3 — 等待运行",
         "点右上角 Run 开始诊断，然后截图发回。",
         ""
     ]

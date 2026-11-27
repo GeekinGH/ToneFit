@@ -41,9 +41,9 @@ ls -la "$BUILD_ROOT" | head -30
 echo "--- rust-core ---"
 ls -la "$BUILD_ROOT/rust-core" | head -30
 cd "$BUILD_ROOT/rust-core"
-echo "cd ok, pwd=$(pwd)"
-source "$HOME/.cargo/env" 2>/dev/null || true
-echo "cargo env sourced"
+echo "cd ok"
+# cargo/rustup are already on PATH on the xcode-27 runner; do not source
+# ~/.cargo/env here — sourcing a missing file under `set -e` aborts the build.
 export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=${HOME}=/build"
 export CFLAGS="${CFLAGS:-} -ffile-prefix-map=${HOME}=/build"
 export TARGET_CFLAGS="${TARGET_CFLAGS:-} -ffile-prefix-map=${HOME}=/build"

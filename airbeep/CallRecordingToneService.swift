@@ -486,7 +486,8 @@ final class CallRecordingToneService: ObservableObject {
             return true
         case .unsupported, .missingTone, .missingBackup, .invalidToneBundle,
              .verificationFailed, .languageRestoreRequired,
-             .nothingToBackup, .backupIncomplete:
+             .nothingToBackup, .backupIncomplete,
+             .originalMismatch, .unsupportedTone:
             return false
         }
     }

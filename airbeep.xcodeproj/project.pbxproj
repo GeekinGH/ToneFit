@@ -7,11 +7,14 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A10000000000000000000001 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000003 /* ZIPFoundation */; };
+		B10000000000000000000001 /* Vendor/AirCard/AirliftFFI.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* Vendor/AirCard/AirliftFFI.xcframework */; };
 		D1664C2D303161240037E861 /* Appicon.icon in Resources */ = {isa = PBXBuildFile; fileRef = D1664C2C303161240037E861 /* Appicon.icon */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		000000000000000000000120 /* airbeep.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = airbeep.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000002 /* Vendor/AirCard/AirliftFFI.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = Vendor/AirCard/AirliftFFI.xcframework; sourceTree = "<group>"; };
 		D1664C2C303161240037E861 /* Appicon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Appicon.icon; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -27,6 +30,8 @@
 		000000000000000130000000 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				A10000000000000000000001 /* ZIPFoundation in Frameworks */,
+				B10000000000000000000001 /* Vendor/AirCard/AirliftFFI.xcframework in Frameworks */,
 			);
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -36,6 +41,7 @@
 			isa = PBXGroup;
 			children = (
 				D1664C2C303161240037E861 /* Appicon.icon */,
+				B10000000000000000000002 /* Vendor/AirCard/AirliftFFI.xcframework */,
 				000000000000000000000010 /* airbeep */,
 				000000000000000000000020 /* Products */,
 			);
@@ -67,6 +73,7 @@
 			);
 			name = airbeep;
 			packageProductDependencies = (
+				A10000000000000000000003 /* ZIPFoundation */,
 			);
 			productName = MyApp;
 			productReference = 000000000000000000000120 /* airbeep.app */;
@@ -98,6 +105,7 @@
 			mainGroup = 000000000000000000000001;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				A10000000000000000000002 /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
 			);
 			preferredProjectObjectVersion = 90;
 			productRefGroup = 000000000000000000000020 /* Products */;
@@ -262,14 +270,16 @@
 		000000000000000111000000 /* Debug configuration for PBXNativeTarget "airbeep" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				AIRLIFT_TARGET_HOST = 10.7.0.1;
 				ASSETCATALOG_COMPILER_APPICON_NAME = Appicon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "ToneFit-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = ToneFit;
+				INFOPLIST_FILE = "Airlift-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = AirBeep;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "AirBeep applies call recording disclosure tone changes using system container access.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -287,8 +297,15 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
-				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.tonefit.spike;
+				MARKETING_VERSION = 1.0.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lc++",
+					"-Wl,-u,_al_exploit_read_file",
+					"-Wl,-u,_al_bytes_free",
+					"-Wl,-u,_al_set_target_host",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tonefit.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = iphoneos;
@@ -298,6 +315,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "airbeep/Exploit/AirBeep-Bridging-Header.h";
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -307,14 +325,16 @@
 		000000000000000112000000 /* Release configuration for PBXNativeTarget "airbeep" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				AIRLIFT_TARGET_HOST = 10.7.0.1;
 				ASSETCATALOG_COMPILER_APPICON_NAME = Appicon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "ToneFit-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = ToneFit;
+				INFOPLIST_FILE = "Airlift-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = AirBeep;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "AirBeep applies call recording disclosure tone changes using system container access.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -332,8 +352,15 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
-				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.tonefit.spike;
+				MARKETING_VERSION = 1.0.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lc++",
+					"-Wl,-u,_al_exploit_read_file",
+					"-Wl,-u,_al_bytes_free",
+					"-Wl,-u,_al_set_target_host",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tonefit.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = iphoneos;
@@ -343,6 +370,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "airbeep/Exploit/AirBeep-Bridging-Header.h";
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -370,7 +398,24 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		A10000000000000000000002 /* XCRemoteSwiftPackageReference "ZIPFoundation" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/weichsel/ZIPFoundation";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.9.19;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
 
+/* Begin XCSwiftPackageProductDependency section */
+		A10000000000000000000003 /* ZIPFoundation */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000002 /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
+			productName = ZIPFoundation;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 000000000000000000000000 /* Project object */;
 }

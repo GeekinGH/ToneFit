@@ -12,6 +12,11 @@ PATCH_FILE="$ROOT/scripts/airlift-read-file.patch"
 # present on the GitHub runner. setup-xcode has already selected the right one.
 export DEVELOPER_DIR="${DEVELOPER_DIR:-$(xcode-select -p)}"
 
+# Preserve the cached Rust target dir across runs; only refresh the source tree.
+TARGET_CACHE="$BUILD_ROOT/rust-core/target"
+if [ -d "$TARGET_CACHE" ]; then
+  cp -R "$TARGET_CACHE" "$BUILD_PARENT/airlift-target-cache"
+fi
 rm -rf "$BUILD_ROOT"
 git clone --quiet --filter=blob:none "$AIRCARD_REPO" "$BUILD_ROOT"
 git -C "$BUILD_ROOT" checkout --quiet --detach "$AIRCARD_COMMIT"
@@ -40,6 +45,11 @@ echo "BUILD_ROOT=$BUILD_ROOT"
 ls -la "$BUILD_ROOT" | head -30
 echo "--- rust-core ---"
 ls -la "$BUILD_ROOT/rust-core" | head -30
+if [ -d "$BUILD_PARENT/airlift-target-cache" ]; then
+  mkdir -p "$BUILD_ROOT/rust-core/target"
+  cp -R "$BUILD_PARENT/airlift-target-cache/." "$BUILD_ROOT/rust-core/target/"
+  echo "==> restored cached Rust target"
+fi
 cd "$BUILD_ROOT/rust-core"
 echo "cd ok"
 # cargo/rustup are already on PATH on the xcode-27 runner; do not source
@@ -55,6 +65,7 @@ cargo build --release --target aarch64-apple-ios-sim
 
 echo "==> creating xcframework"
 cd "$BUILD_ROOT"
+rm -rf "$BUILD_ROOT/AirliftFFI.xcframework"
 xcodebuild -create-xcframework \
   -library rust-core/target/aarch64-apple-ios/release/libairlift_ffi.a \
   -headers rust-core/include \

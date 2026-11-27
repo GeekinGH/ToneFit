@@ -1,0 +1,289 @@
+import SwiftUI
+import AudioToolbox
+import AVFoundation
+import UIKit
+
+// MARK: - App entry (spike build)
+
+@main
+struct ToneFitApp: App {
+    var body: some Scene {
+        WindowGroup { SpikeView() }
+    }
+}
+
+// MARK: - AudioConverter callback context
+
+final class SpikeContext {
+    var pcm: [Int16]
+    var offset = 0
+    init(frames: Int) { pcm = [Int16](repeating: 0, count: frames) }
+}
+
+private func toneFitInputProc(
+    _ converter: AudioConverterRef,
+    _ ioNumberDataPackets: UnsafeMutablePointer<UInt32>,
+    _ ioData: UnsafeMutablePointer<AudioBufferList>,
+    _ outDataPacketDescription: UnsafeMutablePointer<UnsafeMutablePointer<AudioStreamPacketDescription>?>?,
+    _ inUserData: UnsafeMutableRawPointer?
+) -> OSStatus {
+    guard let raw = inUserData else { return OSStatus(kAudioConverterErr_InvalidInputData) }
+    let ctx = Unmanaged<SpikeContext>.fromOpaque(raw).takeUnretainedValue()
+    let give = min(Int(ioNumberDataPackets.pointee), ctx.pcm.count - ctx.offset)
+    ioData.pointee.mNumberBuffers = 1
+    ioData.pointee.mBuffers.mNumberChannels = 1
+    ioData.pointee.mBuffers.mDataByteSize = UInt32(give * 2)
+    ioData.pointee.mBuffers.mData = ctx.pcm.withUnsafeMutableBufferPointer { b in
+        UnsafeMutableRawPointer(b.baseAddress!.advanced(by: ctx.offset))
+    }
+    ioNumberDataPackets.pointee = UInt32(give)
+    ctx.offset += give
+    return noErr
+}
+
+// MARK: - Tone info
+
+struct ToneInfo {
+    var formatID: UInt32 = 0
+    var sampleRate: Double = 0
+    var framesPerPacket: UInt32 = 0
+    var channels: UInt32 = 0
+    var packets: Int = 0
+    var duration: Double = 0
+
+    var formatName: String {
+        let c = [
+            UInt8((formatID >> 24) & 0xff), UInt8((formatID >> 16) & 0xff),
+            UInt8((formatID >> 8) & 0xff), UInt8(formatID & 0xff)
+        ]
+        return String(bytes: c, encoding: .ascii) ?? "0x\(String(format: "%08x", formatID))"
+    }
+}
+
+// MARK: - Spike audio engine
+
+enum SpikeAudio {
+
+    static func pcmASBD(rate: Double = 48000) -> AudioStreamBasicDescription {
+        AudioStreamBasicDescription(
+            mSampleRate: rate, mFormatID: kAudioFormatLinearPCM,
+            mFormatFlags: kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked,
+            mBytesPerPacket: 2, mFramesPerPacket: 1, mBytesPerFrame: 2,
+            mChannelsPerFrame: 1, mBitsPerChannel: 16, mReserved: 0)
+    }
+
+    static func opusASBD(rate: Double = 48000) -> AudioStreamBasicDescription {
+        AudioStreamBasicDescription(
+            mSampleRate: rate, mFormatID: kAudioFormatOpus, mFormatFlags: 0,
+            mBytesPerPacket: 0, mFramesPerPacket: 960, mBytesPerFrame: 0,
+            mChannelsPerFrame: 1, mBitsPerChannel: 0, mReserved: 0)
+    }
+
+    static func aacASBD(rate: Double = 44100) -> AudioStreamBasicDescription {
+        AudioStreamBasicDescription(
+            mSampleRate: rate, mFormatID: kAudioFormatMPEG4AAC, mFormatFlags: 0,
+            mBytesPerPacket: 0, mFramesPerPacket: 1024, mBytesPerFrame: 0,
+            mChannelsPerFrame: 1, mBitsPerChannel: 0, mReserved: 0)
+    }
+
+    static func probe(url: URL) -> Result<ToneInfo, String> {
+        var af: AudioFileID?
+        let st = AudioFileOpenURL(url as CFURL, .readPermission, 0, &af)
+        guard st == noErr, let file = af else { return .failure("AudioFileOpenURL \(st)") }
+        defer { AudioFileClose(file) }
+        var asbd = AudioStreamBasicDescription()
+        var sz = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
+        let pst = AudioFileGetProperty(file, kAudioFilePropertyDataFormat, &sz, &asbd)
+        guard pst == noErr else { return .failure("GetProperty(format) \(pst)") }
+        var packets: UInt64 = 0
+        sz = UInt32(MemoryLayout<UInt64>.size)
+        _ = AudioFileGetProperty(file, kAudioFilePropertyAudioDataPacketCount, &sz, &packets)
+        var info = ToneInfo()
+        info.formatID = asbd.mFormatID
+        info.sampleRate = asbd.mSampleRate
+        info.framesPerPacket = asbd.mFramesPerPacket
+        info.channels = asbd.mChannelsPerFrame
+        info.packets = Int(packets)
+        if asbd.mSampleRate > 0 && asbd.mFramesPerPacket > 0 {
+            info.duration = Double(packets) * Double(asbd.mFramesPerPacket) / asbd.mSampleRate
+        }
+        return .success(info)
+    }
+
+    static func encoderStatus(from: AudioStreamBasicDescription,
+                              to: AudioStreamBasicDescription) -> OSStatus {
+        var pcm = from, out = to
+        var conv: AudioConverterRef?
+        let st = AudioConverterNew(&pcm, &out, &conv)
+        if let c = conv { AudioConverterDispose(c) }
+        return st
+    }
+
+    static func encodeSilence(inputFrames: Int, outputASBD: inout AudioStreamBasicDescription,
+                              fileType: AudioFileTypeID, to url: URL) -> Result<(packets: Int, info: ToneInfo), String> {
+        var pcm = pcmASBD(rate: outputASBD.mSampleRate)
+        var conv: AudioConverterRef?
+        let cst = AudioConverterNew(&pcm, &outputASBD, &conv)
+        guard cst == noErr, let c = conv else { return .failure("AudioConverterNew \(cst)") }
+        defer { AudioConverterDispose(c) }
+
+        let ctx = SpikeContext(frames: inputFrames)
+        let raw = Unmanaged.passUnretained(ctx).toOpaque()
+        try? FileManager.default.removeItem(at: url)
+        var af: AudioFileID?
+        var outFmt = outputASBD
+        let fst = AudioFileCreateWithURL(url as CFURL, fileType, &outFmt, .eraseFile, &af)
+        guard fst == noErr, let file = af else { return .failure("AudioFileCreate \(fst)") }
+        defer { AudioFileClose(file) }
+
+        let maxP = 4096
+        let descs = UnsafeMutableBufferPointer<AudioStreamPacketDescription>.allocate(capacity: maxP)
+        let buf = UnsafeMutableRawPointer.allocate(byteCount: maxP * 4, alignment: 4)
+        defer { descs.deallocate(); buf.deallocate() }
+
+        var pos: Int64 = 0
+        var total = 0
+        while ctx.offset < inputFrames {
+            var np = UInt32(maxP)
+            var abl = AudioBufferList(
+                mNumberBuffers: 1,
+                mBuffers: AudioBuffer(mNumberChannels: 1, mDataByteSize: UInt32(maxP * 4), mData: buf))
+            let est = withUnsafeMutablePointer(to: &np) { n in
+                withUnsafeMutablePointer(to: &abl) { a in
+                    AudioConverterFillComplexBuffer(c, toneFitInputProc, raw, n, a, descs.baseAddress)
+                }
+            }
+            if est != noErr { return .failure("FillComplexBuffer \(est)") }
+            if np == 0 { break }
+            let wst = AudioFileWritePackets(file, false, UInt32(maxP * 4), descs.baseAddress, pos, &np, buf)
+            if wst != noErr { return .failure("WritePackets \(wst)") }
+            pos += Int64(np)
+            total += Int(np)
+        }
+        switch probe(url: url) {
+        case .success(let info): return .success((total, info))
+        case .failure(let e): return .failure("probe \(e)")
+        }
+    }
+}
+
+// MARK: - Diagnostic view
+
+struct SpikeView: View {
+    @State private var lines: [String] = [
+        "ToneFit Spike v0.1 — 等待运行",
+        "点右上角 Run 开始诊断，然后截图发回。",
+        ""
+    ]
+    @State private var running = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(lines.indices, id: \.self) { i in
+                        Text(lines[i])
+                            .font(.system(size: 12, design: .monospaced))
+                            .foregroundColor(color(for: lines[i]))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .padding()
+            }
+            .navigationTitle("ToneFit Spike")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Run") { run() }.disabled(running)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Copy") {
+                        UIPasteboard.general.string = lines.joined(separator: "\n")
+                    }
+                }
+            }
+        }
+    }
+
+    private func color(for line: String) -> Color {
+        if line.hasPrefix("PASS") || line.hasPrefix("OK") { return .green }
+        if line.hasPrefix("FAIL") || line.hasPrefix("ERROR") { return .red }
+        if line.hasPrefix("===") { return .blue }
+        return .primary
+    }
+
+    private func log(_ s: String) {
+        DispatchQueue.main.async { lines.append(s) }
+    }
+
+    private func run() {
+        running = true
+        lines = []
+        DispatchQueue.global(qos: .userInitiated).async {
+            let os = UIDevice.current.systemVersion
+            let model = UIDevice.current.model
+            log("=== DEVICE ===")
+            log("iOS \(os) | \(model)")
+            log("kAudioFormatOpus = \(kAudioFormatOpus)")
+            log("")
+
+            // Test 1: encoder availability
+            log("=== TEST 1: Encoder availability ===")
+            let pcm = SpikeAudio.pcmASBD()
+            var opus = SpikeAudio.opusASBD()
+            var aac = SpikeAudio.aacASBD()
+            let opusSt = SpikeAudio.encoderStatus(from: pcm, to: opus)
+            log(opusSt == noErr ? "PASS  AudioConverterNew PCM->Opus = noErr (0)"
+                                : "FAIL  AudioConverterNew PCM->Opus = \(opusSt)")
+            let aacSt = SpikeAudio.encoderStatus(from: SpikeAudio.pcmASBD(rate: 44100), to: aac)
+            log(aacSt == noErr ? "PASS  AudioConverterNew PCM->AAC = noErr (0)"
+                               : "FAIL  AudioConverterNew PCM->AAC = \(aacSt)")
+            log("")
+
+            // Test 2: generate Opus silence at several input lengths
+            log("=== TEST 2: Opus silence generation ===")
+            let dir = FileManager.default.temporaryDirectory
+            for frames in [72000, 72960] {
+                let url = dir.appendingPathComponent("tonefit-\(frames).caf")
+                let r = SpikeAudio.encodeSilence(inputFrames: frames, outputASBD: &opus,
+                                                 fileType: kAudioFileCAFType, to: url)
+                switch r {
+                case .success(let (packets, info)):
+                    log("PASS  in=\(frames)f (\(String(format: "%.3f", Double(frames)/48000))s) -> \(packets) pkts, \(info.formatName) \(Int(info.sampleRate))Hz, \(String(format: "%.3f", info.duration))s, \(info.framesPerPacket)f/pkt")
+                case .failure(let e):
+                    log("FAIL  in=\(frames)f -> \(e)")
+                }
+            }
+            log("")
+
+            // Test 3: generate AAC silence (Start tone format)
+            log("=== TEST 3: AAC silence generation ===")
+            let aacURL = dir.appendingPathComponent("tonefit-start.m4a")
+            let ar = SpikeAudio.encodeSilence(inputFrames: 44100 * 2, outputASBD: &aac,
+                                              fileType: kAudioFileM4AType, to: aacURL)
+            switch ar {
+            case .success(let (packets, info)):
+                log("PASS  AAC -> \(packets) pkts, \(info.formatName) \(Int(info.sampleRate))Hz, \(String(format: "%.3f", info.duration))s")
+            case .failure(let e):
+                log("FAIL  AAC -> \(e)")
+            }
+            log("")
+
+            // Test 4: probe embedded reference sample if present
+            log("=== TEST 4: Reference sample probe ===")
+            if let ref = Bundle.main.url(forResource: "ref-stop", withExtension: "caf") {
+                switch SpikeAudio.probe(url: ref) {
+                case .success(let info):
+                    log("PASS  ref-stop: \(info.formatName) \(Int(info.sampleRate))Hz, \(info.packets) pkts, \(String(format: "%.3f", info.duration))s, \(info.framesPerPacket)f/pkt")
+                case .failure(let e):
+                    log("FAIL  ref-stop: \(e)")
+                }
+            } else {
+                log("SKIP  ref-stop.caf not bundled")
+            }
+            log("")
+            log("=== DONE — 截图发回 ===")
+
+            DispatchQueue.main.async { running = false }
+        }
+    }
+}

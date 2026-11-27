@@ -31,8 +31,30 @@ echo "==> applying patch"
 git -C "$BUILD_ROOT" apply --check --3way "$PATCH_FILE"
 git -C "$BUILD_ROOT" apply --3way "$PATCH_FILE"
 
-echo "==> running upstream build-ios.sh"
-bash "$BUILD_ROOT/build-ios.sh"
+echo "==> build-ios.sh contents:"
+wc -l "$BUILD_ROOT/build-ios.sh"
+head -5 "$BUILD_ROOT/build-ios.sh"
+
+echo "==> building Rust static libs inline"
+cd "$BUILD_ROOT/rust-core"
+source "$HOME/.cargo/env" 2>/dev/null || true
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=${HOME}=/build"
+export CFLAGS="${CFLAGS:-} -ffile-prefix-map=${HOME}=/build"
+export TARGET_CFLAGS="${TARGET_CFLAGS:-} -ffile-prefix-map=${HOME}=/build"
+rustup target add aarch64-apple-ios aarch64-apple-ios-sim 2>/dev/null || true
+echo "==> cargo build device"
+cargo build --release --target aarch64-apple-ios
+echo "==> cargo build simulator"
+cargo build --release --target aarch64-apple-ios-sim
+
+echo "==> creating xcframework"
+cd "$BUILD_ROOT"
+xcodebuild -create-xcframework \
+  -library rust-core/target/aarch64-apple-ios/release/libairlift_ffi.a \
+  -headers rust-core/include \
+  -library rust-core/target/aarch64-apple-ios-sim/release/libairlift_ffi.a \
+  -headers rust-core/include \
+  -output "$BUILD_ROOT/AirliftFFI.xcframework"
 
 rm -rf "$ROOT/Vendor/AirCard/AirliftFFI.xcframework"
 cp -R "$BUILD_ROOT/AirliftFFI.xcframework" "$ROOT/Vendor/AirCard/AirliftFFI.xcframework"

@@ -2,7 +2,11 @@
 
 > Automatically detect and generate spec-matched silent tones for iOS call recording, replacing AirBeep's fixed-tone files.
 
-**Current stage: spike (v0.1)** — verifying that iOS can encode Opus/AAC silent tones entirely on-device with system APIs. No tone replacement is performed in this build; it only runs diagnostics and displays results.
+**Current stage: spike (v0.4)** — verifying that iOS can encode Opus/AAC silent tones entirely on-device with system APIs. No tone replacement is performed in this build; it only runs diagnostics and displays results.
+
+## Privacy
+
+This repository contains no personal data, device identifiers, device models, or local file paths. Diagnostic output is device-agnostic.
 
 ## License & attribution
 

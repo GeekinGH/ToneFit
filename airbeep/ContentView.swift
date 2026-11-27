@@ -220,7 +220,7 @@ enum SpikeAudio {
 
 struct SpikeView: View {
     @State private var lines: [String] = [
-        "ToneFit Spike v0.3 — 等待运行",
+        "ToneFit Spike v0.4 — 等待运行",
         "点右上角 Run 开始诊断，然后截图发回。",
         ""
     ]
@@ -268,10 +268,8 @@ struct SpikeView: View {
         running = true
         lines = []
         DispatchQueue.global(qos: .userInitiated).async {
-            let os = UIDevice.current.systemVersion
-            let model = UIDevice.current.model
             log("=== DEVICE ===")
-            log("iOS \(os) | \(model)")
+            log("iOS device (details redacted)")
             log("kAudioFormatOpus = \(kAudioFormatOpus)")
             log("")
 

@@ -75,7 +75,7 @@ struct AirliftWiFiRequiredView: View {
                 .font(.largeTitle.bold())
             Text("Airlift requires an active Wi-Fi connection. LocalDevVPN does not work over cellular.")
                 .foregroundStyle(.secondary)
-            Text("Connect this iPhone to a Wi-Fi network to continue.  will continue automatically once Wi-Fi is available.")
+            Text("Connect this iPhone to a Wi-Fi network to continue. ToneFit will continue automatically once Wi-Fi is available.")
                 .foregroundStyle(.secondary)
             Spacer()
         }
@@ -220,7 +220,7 @@ struct AirliftVPNView: View {
                 .foregroundStyle(.tint)
             Text("Connect LocalDevVPN")
                 .font(.largeTitle.bold())
-            Text("Open LocalDevVPN, tap Connect, then return to .")
+            Text("Open LocalDevVPN, tap Connect, then return to ToneFit.")
                 .foregroundStyle(.secondary)
             Button("Open LocalDevVPN", action: openLocalDevVPN)
                 .buttonStyle(.bordered)

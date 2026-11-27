@@ -105,7 +105,7 @@ struct ToneFitAirliftSetupView: View {
                 .foregroundStyle(.green)
             Text("Airlift Ready")
                 .font(.largeTitle.bold())
-            Text("Pairing and LocalDevVPN are ready. Return to  to read or change the recording tones.")
+            Text("Pairing and LocalDevVPN are ready. Return to ToneFit to read or change the recording tones.")
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Spacer()

@@ -27,7 +27,7 @@ private func toneFitInputProc(
     _ outDataPacketDescription: UnsafeMutablePointer<UnsafeMutablePointer<AudioStreamPacketDescription>?>?,
     _ inUserData: UnsafeMutableRawPointer?
 ) -> OSStatus {
-    guard let raw = inUserData else { return OSStatus(kAudioConverterErr_InvalidInputData) }
+    guard let raw = inUserData else { return OSStatus(-1) }
     let ctx = Unmanaged<SpikeContext>.fromOpaque(raw).takeUnretainedValue()
     let give = min(Int(ioNumberDataPackets.pointee), ctx.pcm.count - ctx.offset)
     ioData.pointee.mNumberBuffers = 1
@@ -39,6 +39,15 @@ private func toneFitInputProc(
     ioNumberDataPackets.pointee = UInt32(give)
     ctx.offset += give
     return noErr
+}
+
+// MARK: - Error type
+
+enum SpikeError: LocalizedError {
+    case message(String)
+    var errorDescription: String? {
+        switch self { case .message(let m): return m }
+    }
 }
 
 // MARK: - Tone info
@@ -86,15 +95,15 @@ enum SpikeAudio {
             mChannelsPerFrame: 1, mBitsPerChannel: 0, mReserved: 0)
     }
 
-    static func probe(url: URL) -> Result<ToneInfo, String> {
+    static func probe(url: URL) -> Result<ToneInfo, SpikeError> {
         var af: AudioFileID?
         let st = AudioFileOpenURL(url as CFURL, .readPermission, 0, &af)
-        guard st == noErr, let file = af else { return .failure("AudioFileOpenURL \(st)") }
+        guard st == noErr, let file = af else { return .failure(.message("AudioFileOpenURL \(st)")) }
         defer { AudioFileClose(file) }
         var asbd = AudioStreamBasicDescription()
         var sz = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
         let pst = AudioFileGetProperty(file, kAudioFilePropertyDataFormat, &sz, &asbd)
-        guard pst == noErr else { return .failure("GetProperty(format) \(pst)") }
+        guard pst == noErr else { return .failure(.message("GetProperty(format) \(pst)")) }
         var packets: UInt64 = 0
         sz = UInt32(MemoryLayout<UInt64>.size)
         _ = AudioFileGetProperty(file, kAudioFilePropertyAudioDataPacketCount, &sz, &packets)
@@ -120,11 +129,11 @@ enum SpikeAudio {
     }
 
     static func encodeSilence(inputFrames: Int, outputASBD: inout AudioStreamBasicDescription,
-                              fileType: AudioFileTypeID, to url: URL) -> Result<(packets: Int, info: ToneInfo), String> {
+                              fileType: AudioFileTypeID, to url: URL) -> Result<(packets: Int, info: ToneInfo), SpikeError> {
         var pcm = pcmASBD(rate: outputASBD.mSampleRate)
         var conv: AudioConverterRef?
         let cst = AudioConverterNew(&pcm, &outputASBD, &conv)
-        guard cst == noErr, let c = conv else { return .failure("AudioConverterNew \(cst)") }
+        guard cst == noErr, let c = conv else { return .failure(.message("AudioConverterNew \(cst)")) }
         defer { AudioConverterDispose(c) }
 
         let ctx = SpikeContext(frames: inputFrames)
@@ -133,7 +142,7 @@ enum SpikeAudio {
         var af: AudioFileID?
         var outFmt = outputASBD
         let fst = AudioFileCreateWithURL(url as CFURL, fileType, &outFmt, .eraseFile, &af)
-        guard fst == noErr, let file = af else { return .failure("AudioFileCreate \(fst)") }
+        guard fst == noErr, let file = af else { return .failure(.message("AudioFileCreate \(fst)")) }
         defer { AudioFileClose(file) }
 
         let maxP = 4096
@@ -153,16 +162,16 @@ enum SpikeAudio {
                     AudioConverterFillComplexBuffer(c, toneFitInputProc, raw, n, a, descs.baseAddress)
                 }
             }
-            if est != noErr { return .failure("FillComplexBuffer \(est)") }
+            if est != noErr { return .failure(.message("FillComplexBuffer \(est)")) }
             if np == 0 { break }
             let wst = AudioFileWritePackets(file, false, UInt32(maxP * 4), descs.baseAddress, pos, &np, buf)
-            if wst != noErr { return .failure("WritePackets \(wst)") }
+            if wst != noErr { return .failure(.message("WritePackets \(wst)")) }
             pos += Int64(np)
             total += Int(np)
         }
         switch probe(url: url) {
         case .success(let info): return .success((total, info))
-        case .failure(let e): return .failure("probe \(e)")
+        case .failure(let e): return .failure(.message("probe \(e)"))
         }
     }
 }
@@ -250,7 +259,7 @@ struct SpikeView: View {
                 case .success(let (packets, info)):
                     log("PASS  in=\(frames)f (\(String(format: "%.3f", Double(frames)/48000))s) -> \(packets) pkts, \(info.formatName) \(Int(info.sampleRate))Hz, \(String(format: "%.3f", info.duration))s, \(info.framesPerPacket)f/pkt")
                 case .failure(let e):
-                    log("FAIL  in=\(frames)f -> \(e)")
+                    log("FAIL  in=\(frames)f -> \(e.localizedDescription)")
                 }
             }
             log("")
@@ -264,7 +273,7 @@ struct SpikeView: View {
             case .success(let (packets, info)):
                 log("PASS  AAC -> \(packets) pkts, \(info.formatName) \(Int(info.sampleRate))Hz, \(String(format: "%.3f", info.duration))s")
             case .failure(let e):
-                log("FAIL  AAC -> \(e)")
+                log("FAIL  AAC -> \(e.localizedDescription)")
             }
             log("")
 
@@ -275,7 +284,7 @@ struct SpikeView: View {
                 case .success(let info):
                     log("PASS  ref-stop: \(info.formatName) \(Int(info.sampleRate))Hz, \(info.packets) pkts, \(String(format: "%.3f", info.duration))s, \(info.framesPerPacket)f/pkt")
                 case .failure(let e):
-                    log("FAIL  ref-stop: \(e)")
+                    log("FAIL  ref-stop: \(e.localizedDescription)")
                 }
             } else {
                 log("SKIP  ref-stop.caf not bundled")

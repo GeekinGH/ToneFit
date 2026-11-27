@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: tonefit-${{ github.ref }}
@@ -68,3 +68,15 @@ jobs:
           name: ToneFit-v1.0-unsigned
           path: ${{ runner.temp }}/ToneFit-v1.0-unsigned.ipa
           retention-days: 30
+
+      - name: Publish unsigned IPA to Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0
+          name: ToneFit v1.0 (unsigned)
+          body: |
+            Unsigned IPA of ToneFit v1.0. Sideload with your own certificate.
+
+            This is an unsigned build — it is not notarized and is not on the App Store.
+          files: ${{ runner.temp }}/ToneFit-v1.0-unsigned.ipa
+          fail_on_unmatched_files: true

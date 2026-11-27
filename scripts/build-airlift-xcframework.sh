@@ -36,8 +36,14 @@ wc -l "$BUILD_ROOT/build-ios.sh"
 head -5 "$BUILD_ROOT/build-ios.sh"
 
 echo "==> building Rust static libs inline"
+echo "BUILD_ROOT=$BUILD_ROOT"
+ls -la "$BUILD_ROOT" | head -30
+echo "--- rust-core ---"
+ls -la "$BUILD_ROOT/rust-core" | head -30
 cd "$BUILD_ROOT/rust-core"
+echo "cd ok, pwd=$(pwd)"
 source "$HOME/.cargo/env" 2>/dev/null || true
+echo "cargo env sourced"
 export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=${HOME}=/build"
 export CFLAGS="${CFLAGS:-} -ffile-prefix-map=${HOME}=/build"
 export TARGET_CFLAGS="${TARGET_CFLAGS:-} -ffile-prefix-map=${HOME}=/build"

@@ -113,8 +113,14 @@ enum SpikeAudio {
         info.framesPerPacket = asbd.mFramesPerPacket
         info.channels = asbd.mChannelsPerFrame
         info.packets = Int(packets)
+        // 对有 priming 的格式（AAC），packet*fpp 会包含 priming，用 AVAsset 读精确时长
         if asbd.mSampleRate > 0 && asbd.mFramesPerPacket > 0 {
             info.duration = Double(packets) * Double(asbd.mFramesPerPacket) / asbd.mSampleRate
+        }
+        let avAsset = AVURLAsset(url: url)
+        if avAsset.duration.timescale > 0 {
+            let d = CMTimeGetSeconds(avAsset.duration)
+            if d.isFinite && d > 0 { info.duration = d }
         }
         return .success(info)
     }
@@ -139,15 +145,30 @@ enum SpikeAudio {
         let ctx = SpikeContext(frames: inputFrames)
         let raw = Unmanaged.passUnretained(ctx).toOpaque()
         try? FileManager.default.removeItem(at: url)
+        // 查询编码器实际输出格式（可能与传入的 outputASBD 不同，尤其音频格式有 priming 时）
+        var actualFmt = AudioStreamBasicDescription()
+        var fmtSize = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
+        let qst = AudioConverterGetProperty(c, kAudioConverterCurrentOutputStreamDescription, &fmtSize, &actualFmt)
+        if qst == noErr { outputASBD = actualFmt }
+
         var af: AudioFileID?
-        var outFmt = outputASBD
-        let fst = AudioFileCreateWithURL(url as CFURL, fileType, &outFmt, .eraseFile, &af)
+        let fst = AudioFileCreateWithURL(url as CFURL, fileType, &outputASBD, .eraseFile, &af)
         guard fst == noErr, let file = af else { return .failure(.message("AudioFileCreate \(fst)")) }
         defer { AudioFileClose(file) }
 
+        // 压缩格式（AAC等）必须写入 magic cookie，否则文件损坏
+        var cookieSize: UInt32 = 0
+        if AudioConverterGetPropertyInfo(c, kAudioConverterCompressionMagicCookie, &cookieSize, nil) == noErr && cookieSize > 0 {
+            var cookie = [UInt8](repeating: 0, count: Int(cookieSize))
+            var cs = cookieSize
+            if AudioConverterGetProperty(c, kAudioConverterCompressionMagicCookie, &cs, &cookie) == noErr {
+                _ = AudioFileSetProperty(file, kAudioFilePropertyMagicCookieData, cs, &cookie)
+            }
+        }
+
         let maxP = 4096
         let descs = UnsafeMutableBufferPointer<AudioStreamPacketDescription>.allocate(capacity: maxP)
-        let buf = UnsafeMutableRawPointer.allocate(byteCount: maxP * 4, alignment: 4)
+        let buf = UnsafeMutableRawPointer.allocate(byteCount: maxP * 16, alignment: 4)
         defer { descs.deallocate(); buf.deallocate() }
 
         var pos: Int64 = 0
@@ -156,7 +177,7 @@ enum SpikeAudio {
             var np = UInt32(maxP)
             var abl = AudioBufferList(
                 mNumberBuffers: 1,
-                mBuffers: AudioBuffer(mNumberChannels: 1, mDataByteSize: UInt32(maxP * 4), mData: buf))
+                mBuffers: AudioBuffer(mNumberChannels: 1, mDataByteSize: UInt32(maxP * 16), mData: buf))
             let est = withUnsafeMutablePointer(to: &np) { n in
                 withUnsafeMutablePointer(to: &abl) { a in
                     AudioConverterFillComplexBuffer(c, toneFitInputProc, raw, n, a, descs.baseAddress)
@@ -164,7 +185,11 @@ enum SpikeAudio {
             }
             if est != noErr { return .failure(.message("FillComplexBuffer \(est)")) }
             if np == 0 { break }
-            let wst = AudioFileWritePackets(file, false, UInt32(maxP * 4), descs.baseAddress, pos, &np, buf)
+            var used = 0
+            for i in 0..<Int(np) {
+                used = max(used, Int(descs[i].mStartOffset) + Int(descs[i].mDataByteSize))
+            }
+            let wst = AudioFileWritePackets(file, false, UInt32(used), descs.baseAddress, pos, &np, buf)
             if wst != noErr { return .failure(.message("WritePackets \(wst)")) }
             pos += Int64(np)
             total += Int(np)
@@ -264,16 +289,18 @@ struct SpikeView: View {
             }
             log("")
 
-            // Test 3: generate AAC silence (Start tone format)
-            log("=== TEST 3: AAC silence generation ===")
-            let aacURL = dir.appendingPathComponent("tonefit-start.m4a")
-            let ar = SpikeAudio.encodeSilence(inputFrames: 44100 * 2, outputASBD: &aac,
-                                              fileType: kAudioFileM4AType, to: aacURL)
-            switch ar {
-            case .success(let (packets, info)):
-                log("PASS  AAC -> \(packets) pkts, \(info.formatName) \(Int(info.sampleRate))Hz, \(String(format: "%.3f", info.duration))s")
-            case .failure(let e):
-                log("FAIL  AAC -> \(e.localizedDescription)")
+            // Test 3: generate AAC silence (Start tone format) — with magic cookie fix
+            log("=== TEST 3: AAC silence generation (cookie fix) ===")
+            for frames in [70000, 71382, 72960] {
+                let aacURL = dir.appendingPathComponent("tonefit-start-\(frames).m4a")
+                let ar = SpikeAudio.encodeSilence(inputFrames: frames, outputASBD: &aac,
+                                                  fileType: kAudioFileM4AType, to: aacURL)
+                switch ar {
+                case .success(let (packets, info)):
+                    log("PASS  in=\(frames)f (\(String(format: "%.3f", Double(frames)/44100))s) -> \(packets) pkts, \(info.formatName) \(Int(info.sampleRate))Hz, AV=\(String(format: "%.4f", info.duration))s")
+                case .failure(let e):
+                    log("FAIL  in=\(frames)f -> \(e.localizedDescription)")
+                }
             }
             log("")
 

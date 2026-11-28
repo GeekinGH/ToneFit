@@ -8,36 +8,39 @@ struct ToneFitRootView: View {
     @State private var showingAbout = false
     @State private var showingAirliftSetup = false
     @State private var showingJournal = false
-    @State private var confirmingSilence = false
-    @State private var confirmingRestore = false
+    @State private var pendingWrite: PendingWrite?
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 content.padding(20)
-                    .confirmationDialog(
-                        "Apply Silence?",
-                        isPresented: $confirmingSilence,
-                        titleVisibility: .visible
-                    ) {
-                        Button("Apply Silence") {
-                            Task { await service.applySilentTone() }
+                    .alert(
+                        pendingWriteTitle,
+                        isPresented: Binding(
+                            get: { pendingWrite != nil },
+                            set: { if !$0 { pendingWrite = nil } }
+                        ),
+                        presenting: pendingWrite
+                    ) { prompt in
+                        switch prompt {
+                        case .silence:
+                            Button("Cancel", role: .cancel) {}
+                            Button("Apply Silence") {
+                                Task { await service.applySilentTone() }
+                            }
+                        case .restore:
+                            Button("Cancel", role: .cancel) {}
+                            Button("Restore", role: .destructive) {
+                                Task { await service.restoreSystemTone() }
+                            }
                         }
-                        Button("Cancel", role: .cancel) {}
-                    } message: {
-                        Text("This writes silent tone files into the system recording-tone folder and overwrites what is there now. Your backed-up originals are untouched, so you can restore them at any time.")
-                    }
-                    .confirmationDialog(
-                        "Restore Original Tones?",
-                        isPresented: $confirmingRestore,
-                        titleVisibility: .visible
-                    ) {
-                        Button("Restore", role: .destructive) {
-                            Task { await service.restoreSystemTone() }
+                    } message: { prompt in
+                        switch prompt {
+                        case .silence:
+                            Text("This writes silent tone files into the system recording-tone folder and overwrites what is there now. Your backed-up originals are untouched, so you can restore them at any time.")
+                        case .restore:
+                            Text("This writes the backed-up originals back to the device. The silence effect will be gone until you apply it again.")
                         }
-                        Button("Cancel", role: .cancel) {}
-                    } message: {
-                        Text("This writes the backed-up originals back to the device. The silence effect will be gone until you apply it again.")
                     }
             }
             .background(Color(.systemGroupedBackground))
@@ -216,6 +219,18 @@ struct ToneFitRootView: View {
         return "\(version) (\(build))"
     }
 
+    /// Title for the write confirmation. Built from the pending action so the
+    /// alert stays a single modifier — stacking two `.alert`s on one view made
+    /// the second one silently win, which is how a destructive tap could run
+    /// without ever showing a prompt.
+    private var pendingWriteTitle: Text {
+        switch pendingWrite {
+        case .silence: return Text("Apply Silence?")
+        case .restore: return Text("Restore Original Tones?")
+        case .none: return Text(verbatim: "")
+        }
+    }
+
     /// Two independent actions instead of one switch: silence the tones, and
     /// either back up the originals (when no backup exists yet) or restore
     /// them. The buttons no longer double as state indicators — the card above
@@ -226,7 +241,7 @@ struct ToneFitRootView: View {
             Button {
                 // A mis-tap used to write to the device straight away, so the
                 // actual write now waits for an explicit confirmation.
-                confirmingSilence = true
+                pendingWrite = .silence
             } label: {
                 Label {
                     primaryTitle
@@ -243,7 +258,7 @@ struct ToneFitRootView: View {
 
             if service.backupReady {
                 Button {
-                    confirmingRestore = true
+                    pendingWrite = .restore
                 } label: {
                     Label("Restore original tone", systemImage: "arrow.uturn.backward.circle.fill")
                         .font(.headline)
@@ -454,6 +469,14 @@ struct ToneFitRootView: View {
         .foregroundStyle(.secondary)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+}
+
+/// A write that is waiting for the user to confirm it.
+private enum PendingWrite: String, Identifiable {
+    case silence
+    case restore
+
+    var id: String { rawValue }
 }
 
 #Preview {

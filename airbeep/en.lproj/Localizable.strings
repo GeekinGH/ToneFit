@@ -115,7 +115,7 @@
 "Check the loopback connection, pair again, or import a different pairing file at any time." = "Check the loopback connection, pair again, or import a different pairing file at any time.";
 "Replace the pairing file?" = "Replace the pairing file?";
 "Continue" = "Continue";
-"Pairing writes a new record over the current pairing file. If reading or changing the tones already works on this device, export the pairing file first (About › Backup Files)." = "Pairing writes a new record over the current pairing file. If reading or changing the tones already works on this device, export the pairing file first (About › Backup Files).";
+"Pairing writes a new record over the current pairing file. If reading or changing the tones already works on this device, export the pairing file first (Settings › Backup Files)." = "Pairing writes a new record over the current pairing file. If reading or changing the tones already works on this device, export the pairing file first (Settings › Backup Files).";
 
 /* Backup files screen */
 "Backup Files" = "Backup Files";
@@ -176,3 +176,13 @@
 /* Wi-Fi requirement */
 "ToneFit reaches the system tone files through the LocalDevVPN tunnel, and that tunnel does not work over cellular. Backing up, silencing, restoring and checking all need Wi-Fi." = "ToneFit reaches the system tone files through the LocalDevVPN tunnel, and that tunnel does not work over cellular. Backing up, silencing, restoring and checking all need Wi-Fi.";
 "No Wi-Fi connection was detected. ToneFit reaches the system tone files through the LocalDevVPN tunnel, which does not work over cellular — connect to Wi-Fi and try again." = "No Wi-Fi connection was detected. ToneFit reaches the system tone files through the LocalDevVPN tunnel, which does not work over cellular — connect to Wi-Fi and try again.";
+
+/* Settings sheet and write confirmation */
+"Settings" = "Settings";
+"Apply Silence?" = "Apply Silence?";
+"Apply Silence" = "Apply Silence";
+"This writes silent tone files into the system recording-tone folder and overwrites what is there now. Your backed-up originals are untouched, so you can restore them at any time." = "This writes silent tone files into the system recording-tone folder and overwrites what is there now. Your backed-up originals are untouched, so you can restore them at any time.";
+"Restore Original Tones?" = "Restore Original Tones?";
+"Restore" = "Restore";
+"This writes the backed-up originals back to the device. The silence effect will be gone until you apply it again." = "This writes the backed-up originals back to the device. The silence effect will be gone until you apply it again.";
+"ToneFit detects the exact format and duration of your device's call-recording disclosure tones, generates matching silent tones, and restores the originals on demand. Back up before the first change so the originals are always recoverable." = "ToneFit detects the exact format and duration of your device's call-recording disclosure tones, generates matching silent tones, and restores the originals on demand. Back up before the first change so the originals are always recoverable.";

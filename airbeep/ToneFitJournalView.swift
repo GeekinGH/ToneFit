@@ -51,15 +51,17 @@ struct ToneFitJournalView: View {
                     Button("Done") { dismiss() }
                 }
             }
-            .confirmationDialog(
+            // An alert instead of a confirmation dialog: on iOS 26 the dialog
+            // is drawn as a bubble that hides the cancel action, so a
+            // destructive "Clear" was one tap away with no way back.
+            .alert(
                 "Clear the change log?",
-                isPresented: $confirmingClear,
-                titleVisibility: .visible
+                isPresented: $confirmingClear
             ) {
+                Button("Cancel", role: .cancel) {}
                 Button("Clear", role: .destructive) {
                     status.clearEvents()
                 }
-                Button("Cancel", role: .cancel) {}
             } message: {
                 Text("The current status stays as it is; only the history is removed.")
             }

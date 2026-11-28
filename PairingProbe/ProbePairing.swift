@@ -81,6 +81,14 @@ final class ProbePairing: ObservableObject {
         netDelegate.onStop = { [weak self] name in
             Task { @MainActor in self?.log("bonjour stopped name=\(name)") }
         }
+        netDelegate.onResolve = { [weak self] host, addresses in
+            Task { @MainActor in
+                self?.log("bonjour resolved host=\(host) addrs=\(addresses.isEmpty ? "none" : addresses.joined(separator: ","))")
+            }
+        }
+        netDelegate.onResolveFailed = { [weak self] description in
+            Task { @MainActor in self?.log("bonjour RESOLVE FAILED \(description)") }
+        }
 
         let center = UNUserNotificationCenter.current()
         center.delegate = notificationDelegate
@@ -111,7 +119,9 @@ final class ProbePairing: ObservableObject {
         phase = .starting
 
         UIApplication.shared.isIdleTimerDisabled = true
+        ProbeRustLog.install()
         log("start requested; identity=\(identityState)")
+        log("interfaces: \(ProbeInterfaces.summary())")
 
         Task {
             await localNetwork.request()
@@ -119,6 +129,14 @@ final class ProbePairing: ObservableObject {
             audio.start()
             log("keep-alive audio started")
             runHost()
+
+            // Runs alongside the host: it only proves whether this container can
+            // both publish and receive, so it must not delay advertising.
+            let verdict = await Task.detached(priority: .utility) {
+                ProbeSelfTest().run()
+            }.value
+            log(verdict)
+            refreshLines()
         }
 
         pinDeadline?.cancel()
@@ -254,6 +272,9 @@ final class ProbePairing: ObservableObject {
         service.setTXTRecord(NetService.data(fromTXTRecord: txt))
         service.delegate = netDelegate
         service.publish()
+        // Publishing only proves mDNSResponder accepted the record. Resolving it
+        // back shows the address the pairing client would actually dial.
+        service.resolve(withTimeout: 5)
         netService = service
 
         self.serviceID = serviceID
@@ -300,6 +321,8 @@ private final class ProbeNetServiceDelegate: NSObject, NetServiceDelegate {
     var onPublish: ((String, Int32) -> Void)?
     var onFailure: ((String) -> Void)?
     var onStop: ((String) -> Void)?
+    var onResolve: ((String, [String]) -> Void)?
+    var onResolveFailed: ((String) -> Void)?
 
     func netServiceDidPublish(_ sender: NetService) {
         onPublish?(sender.name, Int32(sender.port))
@@ -311,6 +334,14 @@ private final class ProbeNetServiceDelegate: NSObject, NetServiceDelegate {
 
     func netServiceDidStop(_ sender: NetService) {
         onStop?(sender.name)
+    }
+
+    func netServiceDidResolveAddress(_ sender: NetService) {
+        onResolve?(sender.hostName ?? "?", ProbeAddress.strings(from: sender.addresses ?? []))
+    }
+
+    func netService(_ sender: NetService, didNotResolve errorDict: [String: NSNumber]) {
+        onResolveFailed?(errorDict.description)
     }
 }
 

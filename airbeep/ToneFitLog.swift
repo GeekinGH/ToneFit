@@ -1,3 +1,4 @@
+import AirliftFFI
 import Foundation
 
 /// Thread-safe runtime log collector.
@@ -111,5 +112,21 @@ extension ToneFitLog {
     /// passed from AirliftToneTransport's nonisolated static helpers.
     nonisolated static var ffiCallback: @convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?) -> Void {
         alLogBridge
+    }
+}
+
+/// Bridges the Rust `tracing` output into the on-disk log.
+///
+/// The pairing host lives in Rust: whether a connection was accepted, from which
+/// peer, and where the handshake failed are only reported there. Without this
+/// the log stops at "advertising" and cannot say whether the device ever dialled.
+enum ToneFitRustLog {
+    private static var installed = false
+
+    static func install() {
+        guard !installed else { return }
+        installed = true
+        let rc = al_log_init(alLogBridge, nil)
+        ToneFitLog.shared.append("rust log bridge installed rc=\(rc) (0=ok, 1=already)")
     }
 }

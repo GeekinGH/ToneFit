@@ -1,4 +1,6 @@
 import AVFoundation
+import AirliftFFI
+import Darwin
 import Foundation
 import Network
 
@@ -123,10 +125,15 @@ final class ProbeLocalNetwork {
     private var browser: NWBrowser?
     private var listener: NWListener?
     private var continuation: CheckedContinuation<Void, Never>?
+    private var sawResult = false
 
     private let probeType = "_aircardprobe._tcp"
 
-    func request(timeout: TimeInterval = 1.5) async {
+    /// Returns true when the probe could both publish and browse its own
+    /// throwaway service — i.e. Local Network permission is effectively granted.
+    @discardableResult
+    func request(timeout: TimeInterval = 3) async -> Bool {
+        sawResult = false
         await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
             continuation = cont
 
@@ -136,12 +143,25 @@ final class ProbeLocalNetwork {
             let listener = try? NWListener(using: params)
             listener?.service = NWListener.Service(name: "ProbeCheck", type: probeType)
             listener?.newConnectionHandler = { $0.cancel() }
+            listener?.stateUpdateHandler = { state in
+                if case let .failed(error) = state {
+                    ProbeLog.shared.append("local-network: listener FAILED \(error)")
+                }
+            }
             self.listener = listener
 
             let browser = NWBrowser(for: .bonjour(type: probeType, domain: nil), using: params)
             browser.browseResultsChangedHandler = { [weak self] results, _ in
                 guard !results.isEmpty else { return }
-                Task { @MainActor in self?.finish() }
+                Task { @MainActor in
+                    self?.sawResult = true
+                    self?.finish()
+                }
+            }
+            browser.stateUpdateHandler = { state in
+                if case let .failed(error) = state {
+                    ProbeLog.shared.append("local-network: browser FAILED \(error)")
+                }
             }
             self.browser = browser
 
@@ -152,6 +172,8 @@ final class ProbeLocalNetwork {
                 MainActor.assumeIsolated { self?.finish() }
             }
         }
+        ProbeLog.shared.append("local-network: permission \(sawResult ? "OK (self-service discovered)" : "UNCONFIRMED (nothing found in \(Int(timeout))s)")")
+        return sawResult
     }
 
     private func finish() {
@@ -160,5 +182,213 @@ final class ProbeLocalNetwork {
         continuation.resume()
         browser?.cancel(); browser = nil
         listener?.cancel(); listener = nil
+    }
+}
+
+// MARK: - Address rendering
+
+/// Turns the raw sockaddr blobs NetService hands back into something readable,
+/// so the log shows which address the pairing client would have to dial.
+enum ProbeAddress {
+    static func strings(from data: [Data]) -> [String] {
+        data.map { blob in
+            blob.withUnsafeBytes { raw -> String in
+                guard let base = raw.baseAddress else { return "?" }
+                var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+                let length = socklen_t(raw.count)
+                let status = getnameinfo(
+                    base.assumingMemoryBound(to: sockaddr.self), length,
+                    &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST
+                )
+                guard status == 0 else { return "?" }
+                let portBlob: UInt16 = raw.count >= MemoryLayout<sockaddr_in>.size
+                    ? base.assumingMemoryBound(to: sockaddr_in.self).pointee.sin_port
+                    : 0
+                let port = UInt16(bigEndian: portBlob)
+                return port == 0 ? String(cString: host) : "\(String(cString: host)):\(port)"
+            }
+        }
+    }
+}
+
+// MARK: - Rust log bridge
+
+/// The pairing host is Rust. Its `tracing` output is the only place that says
+/// whether a TCP connection ever arrived (`device connected from …`) or where
+/// the handshake died — none of that is visible from Swift. `al_log_init`
+/// installs the forwarding subscriber and can only be called once per process.
+/// Non-capturing C callback: Rust calls it from arbitrary threads.
+private let probeRustLogBridge: @convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?) -> Void = { _, message in
+    guard let message else { return }
+    ProbeLog.shared.append("rust: " + String(cString: message))
+}
+
+enum ProbeRustLog {
+    private static var installed = false
+
+    static func install() {
+        guard !installed else { return }
+        installed = true
+        let rc = al_log_init(probeRustLogBridge, nil)
+        ProbeLog.shared.append("al_log_init rc=\(rc) (0=installed, 1=already)")
+    }
+}
+
+// MARK: - Interface dump
+
+/// Lists the addresses the pairing client could dial. If the only non-loopback
+/// address is a link-local IPv6 one, or there is nothing but `en0=169.254.x`,
+/// the SRV target has nowhere sensible to resolve to and the client's connect
+/// attempt dies before it ever reaches our listener.
+enum ProbeInterfaces {
+    static func summary() -> String {
+        var head: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&head) == 0, let first = head else { return "getifaddrs failed" }
+        defer { freeifaddrs(head) }
+
+        var parts: [String] = []
+        var index = first
+        while true {
+            let entry = index.pointee
+            let flags = Int32(entry.ifa_flags)
+            if flags & IFF_UP != 0, flags & IFF_LOOPBACK == 0, let address = entry.ifa_addr {
+                let family = address.pointee.sa_family
+                if family == UInt8(AF_INET) || family == UInt8(AF_INET6) {
+                    var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+                    let status = getnameinfo(
+                        address, socklen_t(address.pointee.sa_len),
+                        &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST
+                    )
+                    if status == 0 {
+                        let name = String(cString: entry.ifa_name)
+                        parts.append("\(name)=\(String(cString: host))")
+                    }
+                }
+            }
+            guard let next = entry.ifa_next else { break }
+            index = next
+        }
+        return parts.isEmpty ? "no active non-loopback interface" : parts.joined(separator: " ")
+    }
+}
+
+// MARK: - Self test
+
+/// Answers one question the pairing flow cannot: can this process receive an
+/// inbound TCP connection that was discovered over Bonjour? Uses a throwaway
+/// service type so it never touches the pairing listener or its single accept.
+final class ProbeSelfTest {
+    private let lock = NSLock()
+    private let semaphore = DispatchSemaphore(value: 0)
+    private var settled = false
+    private var verdict = "no attempt"
+    private var listener: NWListener?
+    private var browser: NWBrowser?
+    private var connection: NWConnection?
+    private var started = Date()
+
+    private let serviceType = "_tonefitprobe._tcp"
+
+    /// Blocking; call from a background queue.
+    func run(timeout: TimeInterval = 8) -> String {
+        started = Date()
+        let params = NWParameters.tcp
+        params.includePeerToPeer = true
+
+        guard let listener = try? NWListener(using: params, on: .any) else {
+            return "self-test: could not create listener"
+        }
+        listener.service = NWListener.Service(name: "ToneFitProbeSelfTest", type: serviceType)
+        listener.stateUpdateHandler = { [weak self] state in
+            guard let self else { return }
+            switch state {
+            case .ready:
+                let port = listener.port?.rawValue ?? 0
+                self.startBrowser()
+                ProbeLog.shared.append("self-test: listener ready port=\(port)")
+            case let .failed(error):
+                self.settle("self-test: listener failed \(error)")
+            default:
+                break
+            }
+        }
+        listener.newConnectionHandler = { connection in
+            ProbeLog.shared.append("self-test: inbound connection accepted")
+            connection.start(queue: .global())
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 64) { _, _, _, _ in
+                connection.send(content: Data("pong".utf8), completion: .contentProcessed { _ in
+                    connection.cancel()
+                })
+            }
+        }
+        self.listener = listener
+        listener.start(queue: .global())
+
+        if semaphore.wait(timeout: .now() + timeout) == .timedOut {
+            settle("self-test: TIMEOUT — Bonjour service never resolved back to a working connection")
+        } else {
+            ProbeLog.shared.append("self-test: finished in \(Int(Date().timeIntervalSince(started) * 1000))ms")
+        }
+
+        browser?.cancel(); browser = nil
+        connection?.cancel(); connection = nil
+        listener.cancel()
+        self.listener = nil
+        return verdict
+    }
+
+    private func startBrowser() {
+        let params = NWParameters.tcp
+        params.includePeerToPeer = true
+        let browser = NWBrowser(for: .bonjour(type: serviceType, domain: nil), using: params)
+        browser.browseResultsChangedHandler = { [weak self] results, _ in
+            guard let self, self.connection == nil, let first = results.first else { return }
+            ProbeLog.shared.append("self-test: browse found the service, dialing")
+            self.dial(first.endpoint)
+        }
+        browser.stateUpdateHandler = { [weak self] state in
+            if case let .failed(error) = state {
+                self?.settle("self-test: browser failed \(error)")
+            }
+        }
+        browser.start(queue: .global())
+        self.browser = browser
+    }
+
+    private func dial(_ endpoint: NWEndpoint) {
+        let connection = NWConnection(to: endpoint, using: .tcp)
+        connection.stateUpdateHandler = { [weak self] state in
+            guard let self else { return }
+            switch state {
+            case .ready:
+                connection.send(content: Data("ping".utf8), completion: .contentProcessed { _ in })
+                connection.receive(minimumIncompleteLength: 1, maximumLength: 16) { data, _, _, _ in
+                    let reply = data.map { String(decoding: $0, as: UTF8.self) } ?? ""
+                    self.settle(reply == "pong"
+                        ? "self-test: OK — Bonjour discovery + inbound TCP both work"
+                        : "self-test: connection ready but reply was \"\(reply)\"")
+                    connection.cancel()
+                }
+            case let .failed(error):
+                self.settle("self-test: dial failed \(error)")
+            default:
+                break
+            }
+        }
+        connection.start(queue: .global())
+        self.connection = connection
+    }
+
+    private func settle(_ line: String) {
+        lock.lock()
+        if settled {
+            lock.unlock()
+            return
+        }
+        settled = true
+        verdict = line
+        lock.unlock()
+        ProbeLog.shared.append(line)
+        semaphore.signal()
     }
 }

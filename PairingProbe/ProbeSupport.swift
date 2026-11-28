@@ -272,6 +272,84 @@ enum ProbeInterfaces {
     }
 }
 
+// MARK: - Dual-stack preflight
+
+/// Answers one question before the pairing host binds: on this OS, does a
+/// socket bound to `::` also answer IPv4 clients?
+///
+/// The device's own pairing client resolves the advertised `.local` name to an
+/// AAAA record first. With an IPv4-only bind every one of those attempts is
+/// refused, which looks exactly like "the PIN never appears". This preflight
+/// uses a throwaway socket so it can never disturb the pairing listener.
+enum ProbeDualStack {
+    static func summary() -> String {
+        let fd = socket(AF_INET6, SOCK_STREAM, 0)
+        guard fd >= 0 else { return "dual-stack preflight: socket() failed errno=\(errno)" }
+        defer { close(fd) }
+
+        var one: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, socklen_t(MemoryLayout<Int32>.size))
+
+        var addr = sockaddr_in6()
+        addr.sin6_len = UInt8(MemoryLayout<sockaddr_in6>.size)
+        addr.sin6_family = sa_family_t(AF_INET6)
+        addr.sin6_port = 0
+        addr.sin6_addr = in6addr_any
+
+        let bound = withUnsafePointer(to: &addr) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { sa in
+                Darwin.bind(fd, sa, socklen_t(MemoryLayout<sockaddr_in6>.size))
+            }
+        }
+        guard bound == 0 else { return "dual-stack preflight: bind :: failed errno=\(errno)" }
+        guard Darwin.listen(fd, 4) == 0 else {
+            return "dual-stack preflight: listen failed errno=\(errno)"
+        }
+
+        var name = sockaddr_in6()
+        var length = socklen_t(MemoryLayout<sockaddr_in6>.size)
+        _ = withUnsafeMutablePointer(to: &name) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { sa in
+                getsockname(fd, sa, &length)
+            }
+        }
+        let port = UInt16(bigEndian: name.sin6_port)
+        let v4 = canConnect(port: port, ipv6: false)
+        let v6 = canConnect(port: port, ipv6: true)
+        return "dual-stack preflight: bind :: ok port=\(port) acceptsIPv4=\(v4 ? "yes" : "no") acceptsIPv6=\(v6 ? "yes" : "no")"
+    }
+
+    private static func canConnect(port: UInt16, ipv6: Bool) -> Bool {
+        let fd = socket(ipv6 ? AF_INET6 : AF_INET, SOCK_STREAM, 0)
+        guard fd >= 0 else { return false }
+        defer { close(fd) }
+
+        if ipv6 {
+            var addr = sockaddr_in6()
+            addr.sin6_len = UInt8(MemoryLayout<sockaddr_in6>.size)
+            addr.sin6_family = sa_family_t(AF_INET6)
+            addr.sin6_port = port.bigEndian
+            addr.sin6_addr = in6addr_loopback
+            return withUnsafePointer(to: &addr) { pointer in
+                pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { sa in
+                    Darwin.connect(fd, sa, socklen_t(MemoryLayout<sockaddr_in6>.size)) == 0
+                }
+            }
+        }
+
+        var addr = sockaddr_in()
+        addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        addr.sin_family = sa_family_t(AF_INET)
+        addr.sin_port = port.bigEndian
+        addr.sin_addr.s_addr = inet_addr("127.0.0.1")
+        return withUnsafePointer(to: &addr) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { sa in
+                Darwin.connect(fd, sa, socklen_t(MemoryLayout<sockaddr_in>.size)) == 0
+            }
+        }
+    }
+}
+
 // MARK: - Self test
 
 /// Answers one question the pairing flow cannot: can this process receive an

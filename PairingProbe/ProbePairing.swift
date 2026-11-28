@@ -41,7 +41,11 @@ final class ProbePairing: ObservableObject {
 
     private let hostName = "ToneFitProbe"
     private let hostModel = "Mac17,7"
-    private let bindAddress = "0.0.0.0"
+    /// `::` is dual-stack on Darwin: one socket answers IPv6 and IPv4. The
+    /// advertised `.local` name resolves to AAAA records first, and the old
+    /// IPv4-only bind refused every one of them, so the client gave up before
+    /// the handshake ever started.
+    private let bindAddress = "::"
 
     private var netService: NetService?
     private let audio = ProbeAudioKeeper()
@@ -70,6 +74,8 @@ final class ProbePairing: ObservableObject {
                 self.bonjourPublished = true
                 self.bonjourError = nil
                 self.log("bonjour PUBLISHED name=\(name) port=\(port)")
+                // Now, and only now, does resolving say where the client goes.
+                self.netService?.resolve(withTimeout: 5)
             }
         }
         netDelegate.onFailure = { [weak self] description in
@@ -124,6 +130,7 @@ final class ProbePairing: ObservableObject {
         ProbeRustLog.install()
         log("start requested; identity=\(identityState)")
         log("interfaces: \(ProbeInterfaces.summary())")
+        log(ProbeDualStack.summary())
         startHeartbeat()
         installAppStateObservers()
 
@@ -257,35 +264,29 @@ final class ProbePairing: ObservableObject {
         )
 
         DispatchQueue.global(qos: .userInitiated).async {
-            ProbeLog.shared.append("calling al_pairing_run_host bind=\(bind):0 name=\(name) identity=\(altIRK.isEmpty ? "new" : "reused")")
-            var result = ALPairResult()
-            let rc = bind.withCString { bindC in
-                name.withCString { nameC in
-                    model.withCString { modelC in
-                        outPath.withCString { outC in
-                            altIRK.withCString { irkC in
-                                al_pairing_run_host(
-                                    bindC, 0, nameC, modelC, outC, irkC,
-                                    probeReadyCallback, probePinCallback, ctx, &result)
-                            }
-                        }
-                    }
-                }
+            var attempt = probeRunHostOnce(
+                bind: bind, name: name, model: model,
+                outPath: outPath, altIRK: altIRK, ctx: ctx)
+
+            // If this build's socket layer rejects the IPv6 literal, fall back
+            // to the IPv4-only bind that shipped before — same behaviour as
+            // v1.1.1 rather than a dead end.
+            if attempt.rc != 0, bind != "0.0.0.0" {
+                ProbeLog.shared.append(
+                    "bind=\(bind) rejected rc=\(attempt.rc) msg=\(attempt.message) — falling back to 0.0.0.0")
+                attempt = probeRunHostOnce(
+                    bind: "0.0.0.0", name: name, model: model,
+                    outPath: outPath, altIRK: altIRK, ctx: ctx)
             }
 
-            let issued = probeCStr(result.host_alt_irk_hex)
-            let device = probeCStr(result.device_name)
-            let file = probeCStr(result.pairing_file_path)
-            let message = probeCStr(result.error)
-            al_pairing_result_free(&result)
-
-            if rc == 0, !issued.isEmpty {
-                Self.storedAltIRK = issued
+            if attempt.rc == 0, !attempt.issued.isEmpty {
+                Self.storedAltIRK = attempt.issued
             }
 
             DispatchQueue.main.async {
                 Unmanaged<ProbePairing>.fromOpaque(ctx).release()
-                self.finish(rc: rc, device: device, file: file, message: message)
+                self.finish(rc: attempt.rc, device: attempt.device,
+                            file: attempt.file, message: attempt.message)
             }
         }
     }
@@ -333,9 +334,10 @@ final class ProbePairing: ObservableObject {
         service.setTXTRecord(NetService.data(fromTXTRecord: txt))
         service.delegate = netDelegate
         service.publish()
-        // Publishing only proves mDNSResponder accepted the record. Resolving it
-        // back shows the address the pairing client would actually dial.
-        service.resolve(withTimeout: 5)
+        // Resolving here would always fail: publish() has not reached
+        // mDNSResponder yet, so the lookup comes back ActivityInProgress and
+        // logs a misleading "addrs=none". It is started from netServiceDidPublish
+        // instead.
         netService = service
 
         self.serviceID = serviceID
@@ -454,4 +456,49 @@ private let probePinCallback: ALPairPinCb = { pin, ctx in
 private func probeCStr(_ pointer: UnsafeMutablePointer<CChar>?) -> String {
     guard let pointer else { return "" }
     return String(cString: pointer)
+}
+
+private struct ProbeHostAttempt {
+    var rc: Int32 = -1
+    var device = ""
+    var file = ""
+    var message = ""
+    var issued = ""
+}
+
+/// One blocking `al_pairing_run_host` call. Kept as a free function so the
+/// retry logic in `runHost` stays readable and never runs on the main actor.
+private func probeRunHostOnce(
+    bind: String,
+    name: String,
+    model: String,
+    outPath: String,
+    altIRK: String,
+    ctx: UnsafeMutableRawPointer
+) -> ProbeHostAttempt {
+    ProbeLog.shared.append(
+        "calling al_pairing_run_host bind=\(bind):0 name=\(name) identity=\(altIRK.isEmpty ? "new" : "reused")")
+
+    var result = ALPairResult()
+    let rc = bind.withCString { bindC in
+        name.withCString { nameC in
+            model.withCString { modelC in
+                outPath.withCString { outC in
+                    altIRK.withCString { irkC in
+                        al_pairing_run_host(
+                            bindC, 0, nameC, modelC, outC, irkC,
+                            probeReadyCallback, probePinCallback, ctx, &result)
+                    }
+                }
+            }
+        }
+    }
+
+    var attempt = ProbeHostAttempt(rc: rc)
+    attempt.device = probeCStr(result.device_name)
+    attempt.file = probeCStr(result.pairing_file_path)
+    attempt.message = probeCStr(result.error)
+    attempt.issued = probeCStr(result.host_alt_irk_hex)
+    al_pairing_result_free(&result)
+    return attempt
 }

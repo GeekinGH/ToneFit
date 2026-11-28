@@ -22,8 +22,8 @@ ToneFit 是 [AirBeep](https://github.com/LinkPass888/AirBeep) 的改造版。它
 - [安装](#安装)
 - [使用说明（按顺序）](#使用说明按顺序)
   - [第 0 步 —— Wi-Fi](#第-0-步--wi-fi)
-  - [第 1 步 —— Airlift 设置（配对）](#第-1-步--airlift-设置配对)
-  - [第 2 步 —— 连接 LocalDevVPN](#第-2-步--连接-localdevvpn)
+  - [第 1 步 —— 发起提示音操作，触发 Airlift 设置](#第-1-步--发起提示音操作触发-airlift-设置)
+  - [第 2 步 —— 连接 LocalDevVPN 并在 App 内验证](#第-2-步--连接-localdevvpn-并在-app-内验证)
   - [第 3 步 —— 备份原件](#第-3-步--备份原件)
   - [第 4 步 —— 静音提示音](#第-4-步--静音提示音)
   - [第 5 步 —— 检查结果](#第-5-步--检查结果)
@@ -136,33 +136,40 @@ flowchart LR
 
 首页有三个主要操作：**Silence recording tone**（静音提示音）、**Back Up Original Tones**（备份原件，备份后变为 **Restore original tone** 恢复原件），以及 **Check tone status**（检查提示音状态）。请按下面的顺序使用。
 
+> **重要：设置页里没有 Airlift 入口。** Airlift 设置只会在**某个操作因缺少配对而失败之后**才出现在首页。仅连接 Wi-Fi 不会让它出现。正常的进入方式是：点 **Back Up Original Tones**（或其他提示音操作）——如果 App 没有配对记录，首页就会出现 **Airlift Setup Required** 卡片，在那里点 **Open Airlift Setup**。（**About** 页只有高级设置和日志导出，没有 Airlift 入口。）
+
 ### 第 0 步 —— Wi-Fi
 
-将 iPhone 连接到 Wi-Fi。若 Wi-Fi 未开启，Airlift 设置会显示 "Wi-Fi Required" 并停止继续。
+将 iPhone 连接到 Wi-Fi。LocalDevVPN 无法在蜂窝网络下工作，Airlift 设置在没有 Wi-Fi 时也会显示 "Wi-Fi Required" 拒绝继续。但**仅有 Wi-Fi 并不会触发 Airlift 卡片**——仍需先发起一个提示音操作（第 1 步）。
 
-### 第 1 步 —— Airlift 设置（配对）
+### 第 1 步 —— 发起提示音操作，触发 Airlift 设置
 
-若首页显示 **Airlift Setup Required** 卡片，点 **Open Airlift Setup**。
+在首页点 **Back Up Original Tones**。如果 iPhone 尚未与 App 配对，操作会失败，首页随即出现 **Airlift Setup Required** 卡片。点 **Open Airlift Setup** 进入配对。
 
-**在 iOS 27+ 上（机上配对）：**
+**配对方式（推荐）：导入配对文件**
+
+机上 PIN 配对不可靠——真机上 PIN 始终没有出现（见下方说明）。请改用电脑生成的配对文件：
+
+1. 在电脑上用 iloader 或 `idevice_pair`（1.2.0 可用）生成**纯配对文件**。
+2. 在 Airlift 设置中点 **Import pairing file**，选择该文件。
+3. App 会将该文件纳入沙盒并继续。
+
+**机上 PIN 配对（iOS 27+，可能无法工作）：**
 
 1. 点 **Start pairing**。App 开始广播并等待，按钮显示 "Waiting for pairing…"。
 2. 打开 **设置 › 隐私与安全性 › 开发者模式 › Pair with ToneFit**。
-3. 握手开始后，PIN 会显示在 **ToneFit App 内**（不是设置里）。在设置中输入该 PIN 完成配对。
+3. 理论上握手开始后 PIN 会显示在 **ToneFit App 内**（不是设置里），再到设置中输入。
 
-> 如果一直停在 "Waiting for pairing…" 且始终不出现 PIN，**重启 iPhone 后再试**——通常是后台残留状态导致，真机上已确认重启可解决。不要在设置页面等验证码，码是在 App 里生成的。
+> **真机实测发现：** 测试设备上 PIN **始终没有出现**——App 一直停在 "Waiting for pairing…"。不要浪费时间等待，直接按上面的方式导入配对文件。
 
-**在 iOS 18–26 上（导入配对文件）：**
+### 第 2 步 —— 连接 LocalDevVPN 并在 App 内验证
 
-1. 在电脑上用 iloader 或 `idevice_pair`（1.2.0 可用）生成**纯配对文件**。
-2. 在 ToneFit 的 Airlift 设置中点 **Import pairing file**，选择该文件。
-3. App 会将该文件纳入沙盒并继续。
-
-### 第 2 步 —— 连接 LocalDevVPN
+LocalDevVPN 显示 "Connected" **不等于** ToneFit 能使用隧道。ToneFit 通过隧道实际读取 PosterBoard 容器来验证连接，只有这个检查通过，App 才会进入"已连接"状态。
 
 1. 在 Airlift 设置中点 **Open LocalDevVPN**，在其中点 **Connect**。
 2. 返回 ToneFit，点 **Check and enter**。页面会显示 Wi-Fi 与隧道地址，便于确认隧道已建立。
-3. 出现 "Airlift Ready" 后点 **Done**。
+3. 如果 LocalDevVPN 已显示 Connected，但 ToneFit 仍报告连不上，**重启 iPhone** 后重试该检查——后台隧道状态残留是常见原因。真机上导入配对文件后正是靠重启解决的。
+4. 出现 "Airlift Ready" 后点 **Done**。
 
 ### 第 3 步 —— 备份原件
 
@@ -212,9 +219,10 @@ flowchart LR
 
 | 现象 | 处理方式 |
 |---|---|
-| 一直 "Waiting for pairing…" 且无 PIN | 重启 iPhone 后重新配对。PIN 出现在 App 内，而非设置里。 |
-| 显示 "Wi-Fi Required" | 连接 Wi-Fi；LocalDevVPN 无法在蜂窝网络下工作。 |
-| LocalDevVPN 显示已连接但提示音操作失败 | 在 Airlift 设置中点 **Check and enter**；若隧道地址网段异常，在 **Advanced Settings** 中设置正确的 Device IP。 |
+| 一直 "Waiting for pairing…" 且无 PIN | 不要等 PIN——机上配对不可靠，PIN 可能始终不出现。改用电脑生成的配对文件导入。 |
+| 显示 "Wi-Fi Required" | 连接 Wi-Fi；LocalDevVPN 无法在蜂窝网络下工作。仅有 Wi-Fi 不会打开 Airlift 设置，需先发起提示音操作。 |
+| 设置里找不到 Airlift | 设置页没有该入口。它只会在提示音操作因缺少配对而失败后，作为首页卡片出现。 |
+| LocalDevVPN 显示已连接但 ToneFit 报告连不上 | 在 Airlift 设置中点 **Check and enter**——ToneFit 通过实际读取容器来验证隧道，而非看 LocalDevVPN 的状态。仍失败则**重启 iPhone** 后重试。若隧道地址网段异常，在 **Advanced Settings** 中设置正确的 Device IP。 |
 | 提示 "Refusing to write: … does not match its backup" | 原件在备份后发生变化。先恢复原件，再重新备份。 |
 | 状态检查显示 "unverifiable" | 该 iOS 版本不支持可靠的回读校验。请打测试电话确认，并检查通话录音是否正常。 |
 | 备份丢失 | 切换一次系统语言让 iOS 重新生成原件，然后重新备份。 |

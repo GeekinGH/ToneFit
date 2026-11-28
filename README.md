@@ -31,8 +31,8 @@ safety gate confirms the originals still match the backup.
 - [Install](#install)
 - [Usage — step by step](#usage--step-by-step)
   - [Step 0 — Wi-Fi](#step-0--wi-fi)
-  - [Step 1 — Airlift Setup (pairing)](#step-1--airlift-setup-pairing)
-  - [Step 2 — Connect LocalDevVPN](#step-2--connect-localdevvpn)
+  - [Step 1 — Start a tone action, which opens Airlift Setup](#step-1--start-a-tone-action-which-opens-airlift-setup)
+  - [Step 2 — Connect LocalDevVPN and verify from the app](#step-2--connect-localdevvpn-and-verify-from-the-app)
   - [Step 3 — Back up the originals](#step-3--back-up-the-originals)
   - [Step 4 — Silence the tones](#step-4--silence-the-tones)
   - [Step 5 — Check the result](#step-5--check-the-result)
@@ -165,42 +165,64 @@ The home screen has three main actions: **Silence recording tone**,
 **Back Up Original Tones** (becomes **Restore original tone** once a backup
 exists), and **Check tone status**. Use them in this order.
 
+> **Important: there is no Airlift entry in Settings.** Airlift Setup appears on
+> the home screen **only after an operation fails because pairing is missing**.
+> Connecting to Wi-Fi alone does not show it. The normal way in is to tap
+> **Back Up Original Tones** (or another tone action); if the app has no pairing
+> record, an **Airlift Setup Required** card appears on the home screen. Tap
+> **Open Airlift Setup** there. (The **About** page only has Advanced Settings
+> and the log export — no Airlift entry.)
+
 ### Step 0 — Wi-Fi
 
-Connect the iPhone to a Wi-Fi network. If Wi-Fi is off, Airlift Setup shows
-"Wi-Fi Required" and will not continue.
+Connect the iPhone to a Wi-Fi network. LocalDevVPN does not work over cellular,
+and Airlift Setup itself refuses to continue without Wi-Fi. Wi-Fi alone,
+however, does **not** trigger the Airlift card — you still need to start a tone
+operation (Step 1).
 
-### Step 1 — Airlift Setup (pairing)
+### Step 1 — Start a tone action, which opens Airlift Setup
 
-If the home screen shows an **Airlift Setup Required** card, tap **Open Airlift
-Setup**.
+On the home screen, tap **Back Up Original Tones**. If the iPhone is not paired
+with the app, the operation fails and an **Airlift Setup Required** card appears
+on the home screen. Tap **Open Airlift Setup** to continue with pairing.
 
-**On iOS 27+ (on-device pairing):**
+**Pairing path (recommended): import a pairing file**
+
+On-device PIN pairing is unreliable — on a real device the PIN never appeared
+at all (see the note below). Use a computer-generated pairing file instead:
+
+1. On a computer, generate a **pure pairing file** with iloader or
+   `idevice_pair` (1.2.0 works).
+2. In Airlift Setup, tap **Import pairing file** and pick the file.
+3. The app adopts the file into its sandbox and proceeds.
+
+**On-device PIN pairing (iOS 27+, may not work)**
 
 1. Tap **Start pairing**. The app broadcasts and waits — the button shows
    "Waiting for pairing…".
 2. Open **Settings › Privacy & Security › Developer Mode › Pair with ToneFit**.
-3. A PIN appears **in ToneFit** (not in Settings) once the handshake starts.
-   Enter that PIN in Settings to finish pairing.
+3. In theory a PIN appears **in ToneFit** (not in Settings) once the handshake
+   starts, and you enter it in Settings.
 
-> If pairing stays on "Waiting for pairing…" and no PIN ever appears, reboot
-> the iPhone and try again — a stale background state is the usual cause. This
-> was observed and resolved on a real device. Do not stay on the Settings page
-> waiting for the code; it is generated in the app.
+> **Real-device finding:** on the tested device the PIN **never appeared** — the
+> app stayed on "Waiting for pairing…" indefinitely. Do not spend time waiting
+> for it; import a pairing file as above.
 
-**On iOS 18–26 (import a pairing file):**
+### Step 2 — Connect LocalDevVPN and verify from the app
 
-1. On a computer, generate a **pure pairing file** with iloader or
-   `idevice_pair` (1.2.0 works).
-2. In ToneFit's Airlift Setup, tap **Import pairing file** and pick the file.
-3. The app adopts the file into its sandbox and proceeds.
-
-### Step 2 — Connect LocalDevVPN
+LocalDevVPN showing "Connected" is **not** the same as ToneFit being able to
+use the tunnel. ToneFit verifies the connection by actually reading the
+PosterBoard container through the tunnel; only that check turns the app to
+"Connected" state.
 
 1. In Airlift Setup, tap **Open LocalDevVPN**, then tap **Connect** there.
 2. Return to ToneFit and tap **Check and enter**. The screen shows the Wi-Fi
    and tunnel addresses so you can confirm the tunnel is up.
-3. When it reads "Airlift Ready", tap **Done**.
+3. If ToneFit still reports it cannot connect **even though LocalDevVPN shows
+   Connected**, **reboot the iPhone** and retry the check — a stale background
+   tunnel state is the usual cause. This was observed and resolved on a real
+   device after importing a pairing file.
+4. When it reads "Airlift Ready", tap **Done**.
 
 ### Step 3 — Back up the originals
 
@@ -270,9 +292,10 @@ troubleshooting.
 
 | Symptom | What to do |
 |---|---|
-| "Waiting for pairing…" with no PIN | Reboot the iPhone, then start pairing again. The PIN appears in the app, not in Settings. |
-| "Wi-Fi Required" | Connect to Wi-Fi; LocalDevVPN cannot run over cellular. |
-| LocalDevVPN shows Connected but tone operations fail | Use **Check and enter** in Airlift Setup; if the tunnel address is on an unexpected subnet, set the correct Device IP in **Advanced Settings**. |
+| "Waiting for pairing…" with no PIN | Do not wait for the PIN — on-device pairing is unreliable and the PIN may never appear. Import a computer-generated pairing file instead. |
+| "Wi-Fi Required" | Connect to Wi-Fi; LocalDevVPN cannot run over cellular. Wi-Fi alone does not open Airlift Setup — start a tone action first. |
+| Cannot find Airlift Setup in Settings | It is not in Settings. It only appears as a home-screen card after a tone operation fails for lack of pairing. |
+| LocalDevVPN shows Connected but ToneFit reports it cannot connect | In Airlift Setup tap **Check and enter** — ToneFit verifies the tunnel by reading a container, not by LocalDevVPN's own status. If it still fails, **reboot the iPhone** and retry. If the tunnel address is on an unexpected subnet, set the correct Device IP in **Advanced Settings**. |
 | "Refusing to write: … does not match its backup" | The original changed after backup. Restore the originals, then back up again. |
 | Tone status says "unverifiable" | This iOS release does not reliably support read-back. Make a test call to confirm, and check that call recording still works. |
 | Lost backups | Change the system language once to regenerate the originals, then back up again. |

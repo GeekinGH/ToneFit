@@ -105,9 +105,10 @@
 "Check tone status" = "校验提示音状态";
 "Checking the recording tone status" = "正在校验录音提示音状态，请不要退出软件";
 "Tone Status" = "提示音状态";
-"The recording tones are silenced on this device." = "这台设备上的录音提示音已静音。";
-"The original recording tones are still in place; the silence has not taken effect." = "当前仍是原始录音提示音，静音尚未生效。";
-"The tone status could not be checked: the read channel is unavailable on this iOS release. The last change may or may not have taken effect." = "无法校验提示音状态：此 iOS 版本上的读取通道不可用。上一次更改可能已生效，也可能未生效。";
+"The recording tones are silent on this device: %1$d files checked, the loudest sample is %2$@." = "这台设备上的录音提示音确实没有声音：已检查 %1$d 个文件，最响的一处为 %2$@。";
+"The tones still have sound: %1$@ peaks at %2$@, so the silence has not taken effect." = "提示音仍有声音：%1$@ 的音量峰值达 %2$@，静音没有生效。";
+"Every tone file that could be read is silent, but %@ could not be checked, so this result is only partial. The last recorded state is unchanged." = "所有能读到的提示音都没有声音，但 %@ 无法校验，因此这个结论只覆盖了一部分，上次记录的状态未改动。";
+"The tone status could not be checked: no tone file could be read on this iOS release. The last change may or may not have taken effect." = "无法校验提示音状态：此 iOS 版本上读不到任何提示音文件。上一次更改可能已生效，也可能未生效。";
 "The silence was written, but the result could not be verified automatically. Use \"Check tone status\" to confirm." = "静音已写入，但未能自动校验结果。可使用“校验提示音状态”手动确认。";
 
 /* 配对入口与覆盖警告 */

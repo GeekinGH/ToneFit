@@ -153,16 +153,32 @@ flowchart LR
 
 ## Install
 
-1. Download `ToneFit-v1.1.6-unsigned.ipa` from the
-   [v1.1.6 Release](https://github.com/GeekinGH/ToneFit/releases/tag/v1.1.6).
-   Direct link:
-   `https://github.com/GeekinGH/ToneFit/releases/download/v1.1.6/ToneFit-v1.1.6-unsigned.ipa`
-   (`v1.1` and `v1.0` are still available if you need a previous build.)
+The recommended route is a signing tool with the source added: new versions then
+appear as updates inside the tool, with no IPA to hunt down by hand.
+
+### Option 1 — Add the AltStore source (recommended)
+
+Add this to the sources list in SideStore, AltStore, Feather or LiveContainer:
+
+```
+https://raw.githubusercontent.com/GeekinGH/ToneFit/main/altstore-source.json
+```
+
+ToneFit then appears in the tool, ready to install, and every release here shows
+up as an update. The source file is rewritten by the build after each release and
+only lists installers attached to releases in this repository.
+
+### Option 2 — Download by hand
+
+1. Take the latest `ToneFit-v*-unsigned.ipa` from
+   [Releases](https://github.com/GeekinGH/ToneFit/releases).
 2. Sideload it with your own certificate (e.g. SideStore / LiveContainer).
 3. Open ToneFit. The bundle ID is `com.tonefit.app`, so reinstalling keeps your
    pairing file and backups.
 
-The build is **unsigned** — it is not notarized and is not on the App Store.
+The build is **unsigned** — not notarized, not on the App Store. A signing tool
+re-signs it with your certificate, so the download carries no signature of its
+own.
 
 ## Usage — step by step
 
@@ -263,12 +279,26 @@ breaking call recording. Keep the app open until the operation finishes.
 
 ### Step 5 — Check the result
 
-Tap **Check** in the status card. It reports one of three states:
+Tap **Check** in the status card. ToneFit reads the tone files back, decodes them
+and measures their peak level — it no longer compares them byte-for-byte against
+silence it generated itself, so silence written by another tool, or by an earlier
+install, counts as silence too.
 
-- the recording tones are silenced,
-- the originals are still in place (silence did not take effect), or
-- the silence was written but could not be verified automatically on this iOS
-  release — in that case, confirm by making a test call.
+There are four outcomes:
+
+- **Silenced** — every file it could read peaks at or below −60 dBFS, and it
+  reports the loudest one;
+- **Still audible** — it names the file and the peak, e.g. "StopDisclosure.caf
+  peaks at −3.2 dB";
+- **Partly confirmed** — everything readable is silent, but a required file could
+  not be read or decoded. The last recorded state is left alone;
+- **Could not check** — no file could be read at all, usually because the read
+  channel is unavailable on that iOS release.
+
+Reading a tone is not a true read: underneath, each file is moved to a staging
+area, read out, then written back. That is why Check stays manual and never runs
+on launch. A "could not check" result means this attempt read nothing — not that
+the silence is broken.
 
 ### What the status line means
 
@@ -278,7 +308,7 @@ with a timestamp.
 
 | Line | Meaning |
 |---|---|
-| *Silenced · confirmed* | Silence was written and read back at that time |
+| *Silenced · confirmed* | Silence was written and a later check measured it as silent (peak ≤ −60 dBFS) |
 | *Silenced · not confirmed* | Silence was written, but nothing has confirmed it since |
 | *Silenced · not confirmed after a restart* | Same, and the device restarted afterwards — the most common way silence disappears |
 | *Silence is gone* | A check found the original tones back. Either the device restarted or iOS regenerated them |

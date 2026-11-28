@@ -105,9 +105,10 @@
 "Check tone status" = "Check tone status";
 "Checking the recording tone status" = "Checking the recording tone status. Do not exit the app.";
 "Tone Status" = "Tone Status";
-"The recording tones are silenced on this device." = "The recording tones are silenced on this device.";
-"The original recording tones are still in place; the silence has not taken effect." = "The original recording tones are still in place; the silence has not taken effect.";
-"The tone status could not be checked: the read channel is unavailable on this iOS release. The last change may or may not have taken effect." = "The tone status could not be checked: the read channel is unavailable on this iOS release. The last change may or may not have taken effect.";
+"The recording tones are silent on this device: %1$d files checked, the loudest sample is %2$@." = "The recording tones are silent on this device: %1$d files checked, the loudest sample is %2$@.";
+"The tones still have sound: %1$@ peaks at %2$@, so the silence has not taken effect." = "The tones still have sound: %1$@ peaks at %2$@, so the silence has not taken effect.";
+"Every tone file that could be read is silent, but %@ could not be checked, so this result is only partial. The last recorded state is unchanged." = "Every tone file that could be read is silent, but %@ could not be checked, so this result is only partial. The last recorded state is unchanged.";
+"The tone status could not be checked: no tone file could be read on this iOS release. The last change may or may not have taken effect." = "The tone status could not be checked: no tone file could be read on this iOS release. The last change may or may not have taken effect.";
 "The silence was written, but the result could not be verified automatically. Use \"Check tone status\" to confirm." = "The silence was written, but the result could not be verified automatically. Use \"Check tone status\" to confirm.";
 
 /* Pairing entry point and overwrite warning */

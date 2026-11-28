@@ -1,0 +1,35 @@
+{
+  "name": "ToneFit",
+  "identifier": "com.tonefit.source",
+  "subtitle": "Silence the call recording disclosure tones",
+  "description": "ToneFit replaces the tones iOS plays when a call recording starts and stops, so the other party never hears them.\n\nThe original tones are read off the device first, silence is generated in the same codec, sample rate and duration, and the write is refused if an original no longer matches its backup. A check reports what the tone files actually sound like, measured from the waveform rather than compared byte for byte.\n\nUnsigned builds — sign with your own certificate. The app talks to the device over the LocalDevVPN tunnel, so the phone and this app must be on the same Wi-Fi.\n\nToneFit 把 iOS 在通话录音开始与结束时播放的提示音换成静音，对方听不到。写入前先读取本机原音，按相同的编码、采样率与时长生成静音；原音与备份不一致时拒绝写入。校验会直接测量波形，报告提示音到底有没有声音。\n\n安装包未签名，需自备证书签名。所有设备操作走 LocalDevVPN 隧道，手机与本 App 需在同一 Wi-Fi。",
+  "iconURL": "https://raw.githubusercontent.com/GeekinGH/ToneFit/main/docs/icon.png",
+  "website": "https://github.com/GeekinGH/ToneFit",
+  "tintColor": "#0D2B57",
+  "featuredApps": [
+    "com.tonefit.app"
+  ],
+  "apps": [
+    {
+      "name": "ToneFit",
+      "bundleIdentifier": "com.tonefit.app",
+      "developerName": "GeekinGH",
+      "subtitle": "Silence the call recording disclosure tones",
+      "localizedDescription": "ToneFit replaces the tones iOS plays when a call recording starts and stops, so the other party never hears them.\n\nThe original tones are read off the device first, silence is generated in the same codec, sample rate and duration, and the write is refused if an original no longer matches its backup. A check reports what the tone files actually sound like, measured from the waveform rather than compared byte for byte.\n\nUnsigned builds — sign with your own certificate. The app talks to the device over the LocalDevVPN tunnel, so the phone and this app must be on the same Wi-Fi.\n\nToneFit 把 iOS 在通话录音开始与结束时播放的提示音换成静音，对方听不到。写入前先读取本机原音，按相同的编码、采样率与时长生成静音；原音与备份不一致时拒绝写入。校验会直接测量波形，报告提示音到底有没有声音。\n\n安装包未签名，需自备证书签名。所有设备操作走 LocalDevVPN 隧道，手机与本 App 需在同一 Wi-Fi。",
+      "iconURL": "https://raw.githubusercontent.com/GeekinGH/ToneFit/main/docs/icon.png",
+      "tintColor": "#0D2B57",
+      "category": "utilities",
+      "versions": [
+        {
+          "version": "1.1.6",
+          "buildVersion": "8",
+          "date": "2026-11-28T14:28:44Z",
+          "localizedDescription": "Corrects the pairing story. On-device pairing does work: the six-dot screen asks for the device unlock passcode, and only after that does the pairing code appear inside ToneFit. Also drops the stock orange glyph from the home screen and states what the app does in the title.\n\nUnsigned build — sign it with your own certificate.\n\nRelease notes: https://github.com/GeekinGH/ToneFit/releases/tag/v1.1.6",
+          "downloadURL": "https://github.com/GeekinGH/ToneFit/releases/download/v1.1.6/ToneFit-v1.1.6-unsigned.ipa",
+          "size": 13688142,
+          "minOSVersion": "18.0"
+        }
+      ]
+    }
+  ]
+}

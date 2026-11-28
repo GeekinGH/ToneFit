@@ -135,6 +135,12 @@ final class CallRecordingToneService: ObservableObject {
         /// Not shipped on every iOS release; a missing or unreadable optional
         /// tone never blocks an operation.
         let optional: Bool
+        /// Other places this tone has been seen. Only tried after `systemPath`
+        /// fails, never before it: reading a tone is a move-and-restore through
+        /// AirTraffic, so each extra path is another chance to leave a file in
+        /// Media. Probing every candidate on every check would trade a wrong
+        /// answer for a broken device.
+        var fallbackPaths: [String] = []
         /// The original file's own extension — used as a container hint when
         /// probing the on-device original to generate a matching silent tone.
         var originalExtension: String {
@@ -352,10 +358,18 @@ final class CallRecordingToneService: ObservableObject {
         }
     }
 
-    /// Reads the disclosure tones on demand and reports what could be
-    /// determined. This is deliberately a manual action: the read channel is
-    /// unreliable on some iOS releases (see readTonesTolerant), so it must
-    /// never run automatically or gate an operation.
+    /// Reads the disclosure tones on demand and reports what they actually
+    /// sound like.
+    ///
+    /// The verdict now comes from the decoded waveform, not from a byte
+    /// comparison against regenerated silence. The old comparison answered "is
+    /// this the same file I wrote last time", so any silence this app had not
+    /// produced itself — another tool's, an earlier install's, one generated
+    /// before the fingerprint cache was cleared — was reported as "the original
+    /// tones are still in place" on a device that was already silent.
+    ///
+    /// Still a manual action: the read channel moves each file out of place and
+    /// back, so it must never run automatically or gate an operation.
     func verifyToneStatus() async {
         guard !isBusy else { return }
         isBusy = true
@@ -369,31 +383,86 @@ final class CallRecordingToneService: ObservableObject {
 
                 let backend = try accessBackend()
                 let current = await readTonesTolerant(using: backend)
-                let silent = try silentTones(for: current)
 
-                let anyReadable = current.contains { $0 != nil }
-                guard anyReadable else {
-                    // An all-nil table is a read failure, not a state. The
-                    // write may or may not have taken effect.
+                var measured: [(file: ToneFile, loudness: ToneLoudness)] = []
+                var missingRequired: [String] = []
+
+                for (index, file) in files.enumerated() {
+                    let data = current.indices.contains(index) ? current[index] : nil
+                    guard let data, !data.isEmpty else {
+                        if !file.optional { missingRequired.append(file.name) }
+                        continue
+                    }
+                    guard let loudness = ToneLoudnessMeter.measure(
+                        data, pathExtension: file.originalExtension
+                    ) else {
+                        // Undecodable is not silence. Treat it as unmeasured so
+                        // it can never be reported as a quiet tone.
+                        ToneFitLog.shared.append(
+                            "verifyToneStatus: \(file.name) is not decodable audio (\(data.count) bytes)"
+                        )
+                        if !file.optional { missingRequired.append(file.name) }
+                        continue
+                    }
+                    ToneFitLog.shared.append(
+                        "verifyToneStatus: \(file.name) peak \(loudness.peakLabel), "
+                        + "\(loudness.durationLabel), \(data.count) bytes"
+                    )
+                    measured.append((file, loudness))
+                }
+
+                guard !measured.isEmpty else {
                     verificationMessage = String(
-                        localized: "The tone status could not be checked: the read channel is unavailable on this iOS release. The last change may or may not have taken effect."
+                        localized: "The tone status could not be checked: no tone file could be read on this iOS release. The last change may or may not have taken effect."
                     )
                     ToneFitLog.shared.append("verifyToneStatus: unreadable")
                     return
                 }
-                if Self.tones(current, equal: silent, requireAll: false) {
-                    ToneFitStatusStore.shared.noteVerified(silenced: true)
-                    verificationMessage = String(
-                        localized: "The recording tones are silenced on this device."
-                    )
-                    ToneFitLog.shared.append("verifyToneStatus: silenced")
-                } else {
+
+                if let audible = measured
+                    .filter({ !$0.loudness.isSilent })
+                    .max(by: { $0.loudness.peakDBFS < $1.loudness.peakDBFS }) {
                     ToneFitStatusStore.shared.noteVerified(silenced: false)
                     verificationMessage = String(
-                        localized: "The original recording tones are still in place; the silence has not taken effect."
+                        format: String(
+                            localized: "The tones still have sound: %1$@ peaks at %2$@, so the silence has not taken effect."
+                        ),
+                        audible.file.name,
+                        audible.loudness.peakLabel
                     )
-                    ToneFitLog.shared.append("verifyToneStatus: originals")
+                    ToneFitLog.shared.append(
+                        "verifyToneStatus: audible \(audible.file.name) \(audible.loudness.peakLabel)"
+                    )
+                    return
                 }
+
+                let loudestSilent = measured.max(by: { $0.loudness.peakDBFS < $1.loudness.peakDBFS })
+
+                if !missingRequired.isEmpty {
+                    // Everything readable is quiet, but a required file was not
+                    // measured — refuse to claim a verified silence on partial
+                    // evidence, and leave the recorded state alone.
+                    verificationMessage = String(
+                        format: String(
+                            localized: "Every tone file that could be read is silent, but %@ could not be checked, so this result is only partial. The last recorded state is unchanged."
+                        ),
+                        missingRequired.joined(separator: ", ")
+                    )
+                    ToneFitLog.shared.append(
+                        "verifyToneStatus: partial, unmeasured \(missingRequired.joined(separator: ","))"
+                    )
+                    return
+                }
+
+                ToneFitStatusStore.shared.noteVerified(silenced: true)
+                verificationMessage = String(
+                    format: String(
+                        localized: "The recording tones are silent on this device: %1$d files checked, the loudest sample is %2$@."
+                    ),
+                    measured.count,
+                    loudestSilent?.loudness.peakLabel ?? "−∞ dB"
+                )
+                ToneFitLog.shared.append("verifyToneStatus: silenced")
             } catch {
                 reportOperationError(error)
             }
@@ -575,15 +644,7 @@ final class CallRecordingToneService: ObservableObject {
 
         for file in files {
             do {
-                switch backend {
-                case .airlift(let pairingPath):
-                    tones.append(
-                        try await AirliftToneTransport.shared.read(
-                            path: file.systemPath,
-                            pairingPath: pairingPath
-                        )
-                    )
-                }
+                tones.append(try await readTone(file, using: backend))
             } catch {
                 if file.optional {
                     ToneFitLog.shared.append(
@@ -599,6 +660,34 @@ final class CallRecordingToneService: ObservableObject {
         }
 
         return tones
+    }
+
+    /// Reads one tone, trying the documented path first and any recorded
+    /// fallbacks only after it fails. A missing file costs a full AirTraffic
+    /// round trip before it gives up, so the fallback list stays empty by
+    /// default — guessing at paths would make every failed check slower without
+    /// making it more accurate.
+    private func readTone(_ file: ToneFile, using backend: AccessBackend) async throws -> Data {
+        var lastError: Error = CallRecordingToneError.toneReadFailed(file.name, "unreadable")
+
+        for path in [file.systemPath] + file.fallbackPaths {
+            do {
+                switch backend {
+                case .airlift(let pairingPath):
+                    return try await AirliftToneTransport.shared.read(
+                        path: path,
+                        pairingPath: pairingPath
+                    )
+                }
+            } catch {
+                lastError = error
+                ToneFitLog.shared.append(
+                    "readTones: \(file.name) not readable at \(path) (\(error.localizedDescription))"
+                )
+            }
+        }
+
+        throw lastError
     }
 
     /// Element-wise comparison of tone arrays. `nil` entries (unread tone or
@@ -626,9 +715,17 @@ final class CallRecordingToneService: ObservableObject {
     /// same codec, sample rate, channel count and duration as that original —
     /// this is the fix for AirBeep's fixed-file format mismatch that could
     /// disable call recording. If a tone cannot be read, we fall back to the
-    /// legacy bundled file for that slot. Silence we generated earlier is
-    /// recognized by its fingerprint hash and returned unchanged, so repeated
-    /// "already silent" checks stay stable.
+    /// legacy bundled file for that slot.
+    ///
+    /// A slot that is *already* silent returns its own bytes, whoever produced
+    /// them. Identifying silence by waveform rather than only by this app's own
+    /// fingerprint matters twice over: every caller compares `current` against
+    /// this table to decide "already silent", and `ensureBackup` uses the same
+    /// comparison to decide what is not an original. Before this, a silence
+    /// written by another tool — or by this app before its fingerprint cache was
+    /// cleared — mismatched here, so a silent device was reported as
+    /// un-silenced, and its silent file could be filed away as the "original"
+    /// to restore later.
     private func silentTones(for current: [Data?]) throws -> [Data?] {
         try files.enumerated().map { index, file in
             let data = current.indices.contains(index) ? current[index] : nil
@@ -641,6 +738,11 @@ final class CallRecordingToneService: ObservableObject {
             let hash = SilenceGenerator.sha256(data)
             if SilenceFingerprintCache.contains(hash) {
                 ToneFitLog.shared.append("silentTones: \(file.name) already matches generated silence")
+                return data
+            }
+            if ToneLoudnessMeter.measure(data, pathExtension: file.originalExtension)?.isSilent == true {
+                SilenceFingerprintCache.insert(hash)
+                ToneFitLog.shared.append("silentTones: \(file.name) is already silent by waveform")
                 return data
             }
             do {
@@ -755,8 +857,8 @@ final class CallRecordingToneService: ObservableObject {
     /// skipped) through the airlift write channel. The write channel is
     /// independent of the flaky read channel, so it stays the source of
     /// truth: its return code decides success. The read-back verification
-    /// runs best-effort — it still fails the operation when a read succeeds
-    /// but returns different bytes, while an unavailable read only logs.
+    /// runs best-effort — it still fails the operation when the re-read tone is
+    /// audible, while an unavailable read only logs.
     ///
     /// Returns `true` when every expected tone was re-read and matched. A
     /// `false` return means the re-read was unavailable, not that the write
@@ -784,10 +886,36 @@ final class CallRecordingToneService: ObservableObject {
                 allVerified = false
                 continue
             }
-            guard actual == expected else {
+            guard actual == expected || Self.isSilent(actual, file: file) else {
                 throw CallRecordingToneError.verificationFailed(file.name)
             }
         }
         return allVerified
+    }
+
+    /// True when the bytes decode to a quiet waveform.
+    ///
+    /// The payload we sent is silence, so what matters afterwards is whether the
+    /// file still sounds silent — not whether the codec reproduced our bytes bit
+    /// for bit. A re-encode, a different but equally silent encoder, or a file
+    /// the system rewrote identically are all successes. Anything audible, or
+    /// anything that cannot be decoded, falls back to the byte comparison.
+    private static func isSilent(_ data: Data, file: ToneFile) -> Bool {
+        guard let loudness = ToneLoudnessMeter.measure(
+            data, pathExtension: file.originalExtension
+        ) else {
+            ToneFitLog.shared.append("writeTones: \(file.name) re-read is not decodable")
+            return false
+        }
+        guard loudness.isSilent else {
+            ToneFitLog.shared.append(
+                "writeTones: \(file.name) still peaks at \(loudness.peakLabel) after the write"
+            )
+            return false
+        }
+        ToneFitLog.shared.append(
+            "writeTones: \(file.name) reads back silent (peak \(loudness.peakLabel))"
+        )
+        return true
     }
 }

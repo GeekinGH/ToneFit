@@ -123,13 +123,25 @@ flowchart LR
 
 ## 安装
 
-1. 从 [v1.1.6 Release](https://github.com/GeekinGH/ToneFit/releases/tag/v1.1.6) 下载 `ToneFit-v1.1.6-unsigned.ipa`。
-   直链：`https://github.com/GeekinGH/ToneFit/releases/download/v1.1.6/ToneFit-v1.1.6-unsigned.ipa`
-   （需要旧版时 `v1.1`、`v1.0` 仍然保留。）
+推荐用签名工具从源安装：之后有新版本，工具里会直接显示更新，不必再手动找安装包。
+
+### 方式一：添加 AltStore 源（推荐）
+
+在 SideStore、AltStore、Feather 或 LiveContainer 的「源」里添加：
+
+```
+https://raw.githubusercontent.com/GeekinGH/ToneFit/main/altstore-source.json
+```
+
+添加后即可在工具内看到 ToneFit、安装它；本仓库发布新版本时，它也会作为更新出现。源文件在每次发版后由构建自动更新，只列出本仓库 Releases 里的安装包。
+
+### 方式二：手动下载
+
+1. 从 [Releases](https://github.com/GeekinGH/ToneFit/releases) 下载最新的 `ToneFit-v*-unsigned.ipa`。
 2. 用自有证书侧载（如 SideStore / LiveContainer）。
 3. 打开 ToneFit。bundle id 为 `com.tonefit.app`，覆盖安装会保留配对文件和备份。
 
-该构建为 **unsigned**，未经公证，也不在 App Store 上架。
+该构建为 **unsigned**，未经公证，也不在 App Store 上架。签名工具会用你自己的证书重新签名，安装包里不需要也不包含任何签名。
 
 ## 使用说明（按顺序）
 
@@ -200,11 +212,16 @@ LocalDevVPN 显示 "Connected" **不等于** ToneFit 能使用隧道。ToneFit �
 
 ### 第 5 步 —— 检查结果
 
-点状态行右侧的 **检查**，会返回三种结果之一：
+点状态行右侧的 **检查**。ToneFit 会把设备上的提示音文件读回来，解码成波形，测量峰值音量——不再和自己生成的那份静音逐字节比对，所以别的工具写的静音、重装前写的静音，同样会被认定为静音。
 
-- 提示音已静音；
-- 原件仍在（静音未生效）；
-- 静音已写入，但该 iOS 版本无法自动校验——此时请打一通测试电话确认，并检查通话录音是否正常。
+结论有四种：
+
+- **已静音**：检查到的文件峰值都在 −60 dBFS 以下，并给出最响的那一处；
+- **仍有声音**：会点名是哪个文件、峰值多高，例如「StopDisclosure.caf 的音量峰值达 −3.2 dB」；
+- **只确认了一部分**：能读到的都是静音，但有必需文件没读到或无法解码，此时不改动上次记录的状态；
+- **无法检查**：一个文件都读不到，通常是读取通道在该 iOS 版本上不可用。
+
+读文件并不是真正的只读操作：底层要把文件搬到中转目录、读出来、再写回原位，所以检查刻意保持手动，也不会在启动时自动运行。任何一次「无法检查」都不代表提示音坏了，只代表这次没读到。
 
 ### 状态行怎么读
 
@@ -212,7 +229,7 @@ LocalDevVPN 显示 "Connected" **不等于** ToneFit 能使用隧道。ToneFit �
 
 | 显示 | 含义 |
 |---|---|
-| *已静音 · 已确认* | 静音写入后成功回读确认过 |
+| *已静音 · 已确认* | 静音写入后，检查实测到静音（峰值 ≤ −60 dBFS） |
 | *已静音 · 未确认* | 静音写入过，但此后没有任何确认 |
 | *已静音 · 重启后未确认* | 同上，且此后设备重启过——这是静音失效最常见的原因 |
 | *静音已失效* | 检查发现已变回原声。可能设备重启过，也可能 iOS 重新生成了提示音 |

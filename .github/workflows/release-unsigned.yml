@@ -7,9 +7,15 @@ on:
     # The diagnostic probe lives in its own workflow. Without this filter every
     # probe change would also ship a new ToneFit release, and every ToneFit
     # change would re-upload a probe that had not moved.
+    #
+    # The source file and the docs folder are excluded for a different reason:
+    # the release job rewrites altstore-source.json and commits it back, so a
+    # push of that file must never start another release.
     paths-ignore:
       - "PairingProbe/**"
       - ".github/workflows/probe-unsigned.yml"
+      - "altstore-source.json"
+      - "docs/**"
   workflow_dispatch:
 
 permissions:
@@ -61,40 +67,72 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
 
+      # The version is read back from the built app instead of being written
+      # here. A hard-coded number in this file drifts from the project, and when
+      # it does, the tag, the IPA name and the AltStore source all disagree with
+      # the binary — which makes the source offer an update that never arrives.
       - name: Package unsigned IPA
         id: package
         run: |
           set -euo pipefail
 
+          APP="$RUNNER_TEMP/tonefit.xcarchive/Products/Applications/airbeep.app"
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist")
+          BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist")
+          NAME="ToneFit-v${VERSION}-unsigned"
+
           mkdir -p "$RUNNER_TEMP/Payload"
-          cp -R "$RUNNER_TEMP/tonefit.xcarchive/Products/Applications/airbeep.app" "$RUNNER_TEMP/Payload/"
+          cp -R "$APP" "$RUNNER_TEMP/Payload/"
           cd "$RUNNER_TEMP"
-          zip -qry "ToneFit-v1.1.6-unsigned.ipa" Payload
+          zip -qry "${NAME}.ipa" Payload
           rm -rf Payload
 
-          SHA=$(shasum -a 256 "ToneFit-v1.1.6-unsigned.ipa" | cut -d' ' -f1)
-          SIZE=$(stat -f%z "ToneFit-v1.1.6-unsigned.ipa")
+          SHA=$(shasum -a 256 "${NAME}.ipa" | cut -d' ' -f1)
+          SIZE=$(stat -f%z "${NAME}.ipa")
           BUILT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
           echo "size=$SIZE" >> "$GITHUB_OUTPUT"
           echo "built=$BUILT" >> "$GITHUB_OUTPUT"
-          echo "ToneFit sha256=$SHA ($SIZE bytes)"
+          echo "ToneFit $VERSION ($BUILD) sha256=$SHA ($SIZE bytes)"
 
       - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ToneFit-v1.1.6-unsigned
-          path: ${{ runner.temp }}/ToneFit-v1.1.6-unsigned.ipa
+          name: ${{ steps.package.outputs.name }}
+          path: ${{ runner.temp }}/${{ steps.package.outputs.name }}.ipa
           retention-days: 30
 
       - name: Publish unsigned IPA to Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.6
-          name: ToneFit v1.1.6 (unsigned)
+          tag_name: v${{ steps.package.outputs.version }}
+          name: ToneFit v${{ steps.package.outputs.version }} (unsigned)
           overwrite_files: true
           body: |
             Unsigned IPA. Sideload with your own certificate.
+
+            v1.1.7 changes how the tone check reaches its verdict. It used to
+            compare each file on the device byte-for-byte against silence this
+            app had generated, which only answered "is this the file I wrote".
+            Any silence it had not produced itself — another tool's, an earlier
+            install's, one written before the fingerprint cache was cleared —
+            read as "the original tones are still in place" on a device that was
+            already silent. The same comparison decided what to back up, so a
+            silent file could be filed away as the "original" and restored as
+            silence later. The check now decodes the tone and measures its
+            waveform: −60 dBFS or below is silent, anything above is audible and
+            the result names the file and its peak. A file that cannot be decoded
+            is reported as unmeasured rather than quiet, and a partial read no
+            longer claims a verified silence.
+
+            This release also adds an AltStore source. SideStore, AltStore and
+            Feather can install ToneFit from it and update from inside the tool,
+            without downloading an IPA by hand:
+
+            `https://raw.githubusercontent.com/GeekinGH/ToneFit/main/altstore-source.json`
 
             v1.1.6 corrects v1.1.5. On-device pairing does work: the six-dot
             screen in Settings asks for the device unlock passcode, and only
@@ -156,5 +194,33 @@ jobs:
 
             These are unsigned builds — not notarized, not on the App Store.
           files: |
-            ${{ runner.temp }}/ToneFit-v1.1.6-unsigned.ipa
+            ${{ runner.temp }}/${{ steps.package.outputs.name }}.ipa
           fail_on_unmatched_files: true
+
+      # Runs after the release so the download URL in the source already points
+      # at a published asset. The commit carries [skip ci] and the file sits in
+      # paths-ignore, so this cannot start another release.
+      - name: Publish the AltStore source
+        if: success()
+        run: |
+          set -euo pipefail
+
+          python3 scripts/update-altstore-source.py \
+            --version "${{ steps.package.outputs.version }}" \
+            --build "${{ steps.package.outputs.build }}" \
+            --url "https://github.com/${{ github.repository }}/releases/download/v${{ steps.package.outputs.version }}/${{ steps.package.outputs.name }}.ipa" \
+            --size "${{ steps.package.outputs.size }}" \
+            --date "${{ steps.package.outputs.built }}"
+
+          if git diff --quiet -- altstore-source.json; then
+            echo "altstore-source.json already lists this version"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add altstore-source.json
+          git commit -m "chore(source): list ToneFit v${{ steps.package.outputs.version }} [skip ci]"
+          # A push-triggered checkout is a detached HEAD, so name the branch
+          # explicitly instead of relying on `git push`.
+          git push origin HEAD:main

@@ -227,9 +227,12 @@ struct AirliftVPNView: View {
                 .controlSize(.large)
             if let connectionError {
                 Text(connectionError).foregroundStyle(.red)
-                Button("Pair again", action: onPairAgain)
-                    .font(.footnote)
             }
+            // Always offered, not only after a failed check: re-pairing is the
+            // only way to replace an unusable pairing record, and hiding it
+            // behind an error left users with no entry point at all.
+            Button("Pair again", action: onPairAgain)
+                .font(.footnote)
             networkStatusRow
             Spacer()
             Button(action: onCheck) {

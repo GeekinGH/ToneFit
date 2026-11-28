@@ -19,6 +19,7 @@ struct ToneFitAirliftSetupView: View {
     @State private var pairingError: String?
     @State private var connectionError: String?
     @State private var isImportingPairingFile = false
+    @State private var pendingAction: PairingAction?
 
     var body: some View {
         NavigationStack {
@@ -36,18 +37,14 @@ struct ToneFitAirliftSetupView: View {
                             connectionError: connectionError,
                             checking: checking,
                             onCheck: checkConnection,
-                            onPairAgain: {
-                                paired = false
-                                pairingError = nil
-                                connectionError = nil
-                            }
+                            onPairAgain: requestRepair
                         )
                     } else {
                         AirliftPairingView(
                             running: pairing.running,
                             pin: pairing.pairingPIN,
                             error: pairingError,
-                            onStart: startPairing,
+                            onStart: requestStart,
                             onImportPairingFile: {
                                 isImportingPairingFile = true
                             },
@@ -73,7 +70,60 @@ struct ToneFitAirliftSetupView: View {
                     }
                 }
             }
+            .alert(
+                "Replace the pairing file?",
+                isPresented: Binding(
+                    get: { pendingAction != nil },
+                    set: { if !$0 { pendingAction = nil } }
+                )
+            ) {
+                Button("Cancel", role: .cancel) { pendingAction = nil }
+                Button("Continue", role: .destructive) { performPendingAction() }
+            } message: {
+                Text("Pairing writes a new record over the current pairing file. If reading or changing the tones already works on this device, export the pairing file first (About › Backup Files).")
+            }
         }
+    }
+
+    /// Identifies which action was waiting for the overwrite confirmation.
+    private enum PairingAction: Int, Identifiable {
+        case repair
+        case start
+
+        var id: Int { rawValue }
+    }
+
+    private func requestRepair() {
+        // Re-pairing keeps the existing file until the new pairing succeeds,
+        // but it can still be overwritten or left half-written, so warn first.
+        pendingAction = .repair
+    }
+
+    private func requestStart() {
+        if existingPairingFileSize() > 0 {
+            pendingAction = .start
+        } else {
+            beginPairing()
+        }
+    }
+
+    private func performPendingAction() {
+        guard let action = pendingAction else { return }
+        pendingAction = nil
+        switch action {
+        case .repair:
+            paired = false
+            pairingError = nil
+            connectionError = nil
+        case .start:
+            beginPairing()
+        }
+    }
+
+    private func existingPairingFileSize() -> Int {
+        let path = PairingController.pairingFilePath()
+        let attrs = try? FileManager.default.attributesOfItem(atPath: path)
+        return attrs?[.size] as? Int ?? 0
     }
 
     private func importPairingFile(from url: URL) {
@@ -119,14 +169,38 @@ struct ToneFitAirliftSetupView: View {
         .padding(24)
     }
 
-    private func startPairing() {
+    private func beginPairing() {
         guard !pairing.running else { return }
         pairingError = nil
+
+        let fm = FileManager.default
+        let target = URL(fileURLWithPath: PairingController.pairingFilePath())
+        // Kept in a subfolder so the "any plist in Documents" adoption scan
+        // never mistakes this safety copy for the real pairing record.
+        let safetyDirectory = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appending(path: "PairingSafety", directoryHint: .isDirectory)
+        let safety = safetyDirectory.appending(path: "aircard_pairing.plist")
+        let hadExisting = existingPairingFileSize() > 0
+        if hadExisting {
+            try? fm.createDirectory(at: safetyDirectory, withIntermediateDirectories: true)
+            try? fm.removeItem(at: safety)
+            try? fm.copyItem(at: target, to: safety)
+            ToneFitLog.shared.append("pairing: saved pre-pairing safety copy")
+        }
+
         Task {
             do {
                 _ = try await pairing.startAndWait()
                 paired = true
+                try? fm.removeItem(at: safety)
             } catch {
+                // A failed pairing must never cost a pairing record that was
+                // already usable, so put the previous one back.
+                if hadExisting, fm.fileExists(atPath: safety.path) {
+                    try? fm.removeItem(at: target)
+                    try? fm.copyItem(at: safety, to: target)
+                    ToneFitLog.shared.append("pairing: restored previous pairing file after failure")
+                }
                 pairingError = error.localizedDescription
             }
         }

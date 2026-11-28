@@ -1,0 +1,344 @@
+import SwiftUI
+import UIKit
+
+/// Lists and exports the two things ToneFit keeps inside its Documents folder:
+/// the original-tone backup and the pairing file.
+///
+/// Both live in the app sandbox, so deleting or reinstalling ToneFit destroys
+/// them — the original tones can then only be recovered by changing the system
+/// language once. This screen exists so that data can be taken out first.
+struct ToneFitBackupView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var entries: [StoredFile] = []
+    @State private var pairing = StoredFile.missing
+    @State private var shareItems: [Any] = []
+    @State private var showingShare = false
+    @State private var notice: String?
+    @State private var errorText: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(entries) { entry in
+                        fileRow(entry)
+                    }
+                    if entries.isEmpty {
+                        Text("No original tone backup found on this device.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("Original Tone Backup")
+                } footer: {
+                    Text("Three files: the start tone, the optional start tone and the stop tone. Restoring writes these back to the system.")
+                        .font(.footnote)
+                }
+
+                Section {
+                    Button {
+                        openBackupFolder()
+                    } label: {
+                        Label("Open backup folder", systemImage: "folder")
+                    }
+
+                    Button {
+                        exportArchive()
+                    } label: {
+                        Label("Export backup as ZIP", systemImage: "square.and.arrow.up")
+                    }
+                    .disabled(entries.isEmpty)
+
+                    if let notice {
+                        Label(notice, systemImage: "checkmark.circle.fill")
+                            .font(.footnote)
+                            .foregroundStyle(.green)
+                    }
+                }
+
+                Section {
+                    fileRow(pairing)
+                    Button {
+                        sharePairingFile()
+                    } label: {
+                        Label("Share pairing file", systemImage: "doc.on.doc")
+                    }
+                    .disabled(!pairing.exists)
+                } header: {
+                    Text("Pairing File")
+                } footer: {
+                    Text("Airlift uses this file to reach the system volume. Keep a copy: without it, reading or changing the tones needs a new pairing.")
+                        .font(.footnote)
+                }
+
+                Section {
+                    Button {
+                        reload()
+                    } label: {
+                        Label("Refresh", systemImage: "arrow.clockwise")
+                    }
+                }
+            }
+            .navigationTitle("Backup Files")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+            .onAppear(perform: reload)
+            .sheet(isPresented: $showingShare) {
+                ActivitySheet(items: shareItems)
+            }
+            .alert(
+                "Export Failed",
+                isPresented: Binding(
+                    get: { errorText != nil },
+                    set: { if !$0 { errorText = nil } }
+                )
+            ) {
+                Button("OK") { errorText = nil }
+            } message: {
+                Text(errorText ?? "")
+            }
+        }
+    }
+
+    private func fileRow(_ entry: StoredFile) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
+                Image(systemName: entry.exists ? "doc.fill" : "doc")
+                    .foregroundStyle(entry.exists ? Color.accentColor : Color.secondary)
+                Text(verbatim: entry.name)
+                    .font(.subheadline.monospaced())
+                Spacer(minLength: 8)
+                Text(verbatim: entry.sizeText)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            if let date = entry.modified {
+                Text(verbatim: Self.dateFormatter.string(from: date))
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
+        }
+    }
+
+    // MARK: - Actions
+
+    private func reload() {
+        let fm = FileManager.default
+        let dir = CallRecordingToneService.backupDirectoryURL
+
+        let names = ["StartDisclosureWithTone.m4a", "StartDisclosure.caf", "StopDisclosure.caf"]
+        entries = names.map { name in
+            let url = dir.appending(path: name)
+            return StoredFile(url: url, displayName: name, fm: fm)
+        }
+        pairing = StoredFile(
+            url: URL(fileURLWithPath: PairingController.pairingFilePath()),
+            displayName: "aircard_pairing.plist",
+            fm: fm
+        )
+        notice = nil
+    }
+
+    private func openBackupFolder() {
+        let dir = CallRecordingToneService.backupDirectoryURL
+        guard FileManager.default.fileExists(atPath: dir.path) else {
+            errorText = String(localized: "There is no backup folder yet. Back up the original tones first.")
+            return
+        }
+        // Opens the system Files app at this folder when the host makes the
+        // app's Documents visible; inside container-based loaders it usually
+        // cannot, so the export path below stays the reliable option.
+        UIApplication.shared.open(dir, options: [:]) { opened in
+            guard !opened else { return }
+            errorText = String(localized: "This environment cannot open the folder directly. Use \"Export backup as ZIP\" instead.")
+        }
+    }
+
+    private func exportArchive() {
+        do {
+            let url = try BackupArchive.make()
+            notice = String(localized: "Backup archive ready.")
+            shareItems = [url]
+            showingShare = true
+        } catch {
+            errorText = error.localizedDescription
+        }
+    }
+
+    private func sharePairingFile() {
+        let url = URL(fileURLWithPath: PairingController.pairingFilePath())
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        shareItems = [url]
+        showingShare = true
+    }
+
+    private static let dateFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateStyle = .medium
+        f.timeStyle = .short
+        return f
+    }()
+}
+
+/// One file inside the app sandbox.
+struct StoredFile: Identifiable {
+    let url: URL
+    let displayName: String
+    let exists: Bool
+    let size: Int
+    let modified: Date?
+
+    var id: String { displayName }
+
+    var sizeText: String {
+        guard exists else { return String(localized: "Missing") }
+        return ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)
+    }
+
+    static let missing = StoredFile(url: URL(fileURLWithPath: "/"), displayName: "", exists: false, size: 0, modified: nil)
+
+    init(url: URL, displayName: String, fm: FileManager) {
+        self.url = url
+        self.displayName = displayName
+        let attrs = try? fm.attributesOfItem(atPath: url.path)
+        self.exists = fm.fileExists(atPath: url.path)
+        self.size = attrs?[.size] as? Int ?? 0
+        self.modified = attrs?[.modificationDate] as? Date
+    }
+
+    init(url: URL, displayName: String, exists: Bool, size: Int, modified: Date?) {
+        self.url = url
+        self.displayName = displayName
+        self.exists = exists
+        self.size = size
+        self.modified = modified
+    }
+}
+
+/// Builds a single ZIP holding the original tones, the pairing file and a short
+/// README, so one share action preserves everything needed for a reinstall.
+enum BackupArchive {
+    enum ArchiveError: LocalizedError {
+        case nothingToExport
+        case archiveFailed(String)
+
+        var errorDescription: String? {
+            switch self {
+            case .nothingToExport:
+                return String(localized: "There is nothing to export yet.")
+            case .archiveFailed(let reason):
+                return String(format: String(localized: "Could not create the archive: %@"), reason)
+            }
+        }
+    }
+
+    static func make() throws -> URL {
+        let fm = FileManager.default
+        let backupDir = CallRecordingToneService.backupDirectoryURL
+        let pairingURL = URL(fileURLWithPath: PairingController.pairingFilePath())
+
+        let hasBackup = fm.fileExists(atPath: backupDir.path)
+        let hasPairing = fm.fileExists(atPath: pairingURL.path)
+        guard hasBackup || hasPairing else { throw ArchiveError.nothingToExport }
+
+        let stamp = timestamp()
+        let staging = fm.temporaryDirectory
+            .appending(path: "ToneFitBackup-\(stamp)", directoryHint: .isDirectory)
+        try? fm.removeItem(at: staging)
+        try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+
+        if hasBackup {
+            let originals = staging.appending(path: "OriginalTones", directoryHint: .isDirectory)
+            try fm.copyItem(at: backupDir, to: originals)
+        }
+        if hasPairing {
+            try? fm.copyItem(at: pairingURL, to: staging.appending(path: "aircard_pairing.plist"))
+        }
+
+        try readmeText().write(
+            to: staging.appending(path: "README.txt"),
+            atomically: true,
+            encoding: .utf8
+        )
+
+        // `.forUploading` turns the staged folder into a ZIP on the fly; the
+        // temporary URL it hands back only lives for the duration of the block,
+        // so the archive must be copied out before returning.
+        let coordinator = NSFileCoordinator()
+        var coordinationError: NSError?
+        var produced: URL?
+        var copyError: Error?
+        coordinator.coordinate(readingItemAt: staging, options: .forUploading, error: &coordinationError) { temporary in
+            let destination = fm.temporaryDirectory.appending(path: "ToneFit-Backup-\(stamp).zip")
+            try? fm.removeItem(at: destination)
+            do {
+                try fm.copyItem(at: temporary, to: destination)
+                produced = destination
+            } catch {
+                copyError = error
+            }
+        }
+
+        try? fm.removeItem(at: staging)
+
+        if let coordinationError { throw coordinationError }
+        if let copyError { throw copyError }
+        guard let produced else {
+            throw ArchiveError.archiveFailed("no archive was produced")
+        }
+        return produced
+    }
+
+    private static func timestamp() -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone.current
+        f.dateFormat = "yyyyMMdd-HHmmss"
+        return f.string(from: Date())
+    }
+
+    /// Written in both languages on purpose: this note is read on a computer
+    /// after a reinstall, when the app itself may no longer be there to
+    /// translate it.
+    private static func readmeText() -> String {
+        """
+        ToneFit backup
+
+        OriginalTones/         the system disclosure tones saved before the first change
+        aircard_pairing.plist  the pairing record Airlift uses to reach the system volume
+
+        Keep both. Reinstalling ToneFit clears its Documents folder, and without
+        OriginalTones the only way back is changing the system language once.
+
+        ---
+
+        ToneFit 备份
+
+        OriginalTones/         首次修改前保存的系统录音提示音原始文件
+        aircard_pairing.plist  Airlift 访问系统卷所用的配对文件
+
+        两者都要保留。重装 ToneFit 会清空其 Documents 目录；若没有 OriginalTones，
+        只能通过更改一次系统语言让 iOS 重新生成原始提示音。
+        """
+    }
+}
+
+/// Minimal share sheet for exporting files.
+struct ActivitySheet: UIViewControllerRepresentable {
+    let items: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+#Preview {
+    ToneFitBackupView()
+}

@@ -109,3 +109,30 @@
 "The original recording tones are still in place; the silence has not taken effect." = "The original recording tones are still in place; the silence has not taken effect.";
 "The tone status could not be checked: the read channel is unavailable on this iOS release. The last change may or may not have taken effect." = "The tone status could not be checked: the read channel is unavailable on this iOS release. The last change may or may not have taken effect.";
 "The silence was written, but the result could not be verified automatically. Use \"Check tone status\" to confirm." = "The silence was written, but the result could not be verified automatically. Use \"Check tone status\" to confirm.";
+
+/* Pairing entry point and overwrite warning */
+"Pairing & Files" = "Pairing & Files";
+"Check the loopback connection, pair again, or import a different pairing file at any time." = "Check the loopback connection, pair again, or import a different pairing file at any time.";
+"Replace the pairing file?" = "Replace the pairing file?";
+"Continue" = "Continue";
+"Pairing writes a new record over the current pairing file. If reading or changing the tones already works on this device, export the pairing file first (About › Backup Files)." = "Pairing writes a new record over the current pairing file. If reading or changing the tones already works on this device, export the pairing file first (About › Backup Files).";
+
+/* Backup files screen */
+"Backup Files" = "Backup Files";
+"Inspect the original-tone backup and the pairing file, open their folder, or export everything as a ZIP." = "Inspect the original-tone backup and the pairing file, open their folder, or export everything as a ZIP.";
+"Original Tone Backup" = "Original Tone Backup";
+"No original tone backup found on this device." = "No original tone backup found on this device.";
+"Three files: the start tone, the optional start tone and the stop tone. Restoring writes these back to the system." = "Three files: the start tone, the optional start tone and the stop tone. Restoring writes these back to the system.";
+"Open backup folder" = "Open backup folder";
+"Export backup as ZIP" = "Export backup as ZIP";
+"Pairing File" = "Pairing File";
+"Airlift uses this file to reach the system volume. Keep a copy: without it, reading or changing the tones needs a new pairing." = "Airlift uses this file to reach the system volume. Keep a copy: without it, reading or changing the tones needs a new pairing.";
+"Share pairing file" = "Share pairing file";
+"Refresh" = "Refresh";
+"Missing" = "Missing";
+"There is no backup folder yet. Back up the original tones first." = "There is no backup folder yet. Back up the original tones first.";
+"This environment cannot open the folder directly. Use \"Export backup as ZIP\" instead." = "This environment cannot open the folder directly. Use \"Export backup as ZIP\" instead.";
+"Backup archive ready." = "Backup archive ready.";
+"There is nothing to export yet." = "There is nothing to export yet.";
+"Could not create the archive: %@" = "Could not create the archive: %@";
+"Export Failed" = "Export Failed";

@@ -1,0 +1,365 @@
+import AudioToolbox
+import AVFoundation
+import AirliftFFI
+import Combine
+import Foundation
+import Network
+import UIKit
+import UserNotifications
+
+/// Drives the same RPPairing host ToneFit uses, stripped of everything else.
+///
+/// The point is a clean control experiment for "no PIN ever appears inside
+/// LocalContainer": this app has no VPN, no file access, no tone logic — only
+/// Bonjour advertising and the pairing host. If it reaches the PIN stage, the
+/// problem is in ToneFit; if it does not, the problem is the container or the
+/// system, and the on-screen timeline shows exactly which step stalls.
+@MainActor
+final class ProbePairing: ObservableObject {
+
+    static let shared = ProbePairing()
+
+    enum Phase: String {
+        case idle = "Idle"
+        case starting = "Starting host…"
+        case broadcasting = "Advertising — open Settings"
+        case pinShown = "PIN received"
+        case paired = "Paired"
+        case failed = "Failed"
+    }
+
+    @Published private(set) var phase: Phase = .idle
+    @Published private(set) var running = false
+    @Published private(set) var pin: String?
+    @Published private(set) var serviceID: String?
+    @Published private(set) var servicePort: Int32 = 0
+    @Published private(set) var bonjourPublished = false
+    @Published private(set) var bonjourError: String?
+    @Published private(set) var lastOutcome: String?
+    @Published private(set) var lines: [String] = []
+    @Published private(set) var identityState: String = "unknown"
+
+    private let hostName = "ToneFitProbe"
+    private let hostModel = "Mac17,7"
+    private let bindAddress = "0.0.0.0"
+
+    private var netService: NetService?
+    private let audio = ProbeAudioKeeper()
+    private let localNetwork = ProbeLocalNetwork()
+    private let speech = AVSpeechSynthesizer()
+
+    nonisolated private static let altIRKKey = "probePairingAltIRK"
+    nonisolated private static var storedAltIRK: String {
+        get { UserDefaults.standard.string(forKey: altIRKKey) ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: altIRKKey) }
+    }
+
+    private var pinDeadline: Task<Void, Never>?
+    private let netDelegate = ProbeNetServiceDelegate()
+    private let notificationDelegate = ProbeNotificationDelegate()
+
+    private init() {
+        identityState = Self.storedAltIRK.isEmpty ? "new" : "reused"
+        lines = ProbeLog.shared.snapshot()
+
+        netDelegate.onPublish = { [weak self] name, port in
+            Task { @MainActor in
+                guard let self else { return }
+                self.bonjourPublished = true
+                self.bonjourError = nil
+                self.log("bonjour PUBLISHED name=\(name) port=\(port)")
+            }
+        }
+        netDelegate.onFailure = { [weak self] description in
+            Task { @MainActor in
+                guard let self else { return }
+                self.bonjourPublished = false
+                self.bonjourError = description
+                self.log("bonjour PUBLISH FAILED \(description)")
+            }
+        }
+        netDelegate.onStop = { [weak self] name in
+            Task { @MainActor in self?.log("bonjour stopped name=\(name)") }
+        }
+
+        let center = UNUserNotificationCenter.current()
+        center.delegate = notificationDelegate
+        center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
+    }
+
+    var pairingFilePath: String {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("probe_pairing.plist").path
+    }
+
+    var pairingFileSize: Int {
+        let attrs = try? FileManager.default.attributesOfItem(atPath: pairingFilePath)
+        return attrs?[.size] as? Int ?? 0
+    }
+
+    // MARK: - Control
+
+    func start() {
+        guard !running else { return }
+        running = true
+        pin = nil
+        serviceID = nil
+        servicePort = 0
+        bonjourPublished = false
+        bonjourError = nil
+        lastOutcome = nil
+        phase = .starting
+
+        UIApplication.shared.isIdleTimerDisabled = true
+        log("start requested; identity=\(identityState)")
+
+        Task {
+            await localNetwork.request()
+            log("local-network probe finished")
+            audio.start()
+            log("keep-alive audio started")
+            runHost()
+        }
+
+        pinDeadline?.cancel()
+        pinDeadline = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 45 * 1_000_000_000)
+            guard let self, self.running, self.pin == nil else { return }
+            self.log("no PIN after 45s — host is up but no client reached the PIN stage")
+        }
+    }
+
+    func stop() {
+        pinDeadline?.cancel()
+        pinDeadline = nil
+        netService?.stop()
+        netService = nil
+        audio.stop()
+        running = false
+        UIApplication.shared.isIdleTimerDisabled = false
+        if phase != .paired { phase = .idle }
+        log("stopped by user")
+    }
+
+    func resetIdentity() {
+        Self.storedAltIRK = ""
+        identityState = "new"
+        log("host identity cleared — next start advertises as a new host")
+    }
+
+    func replayPIN() {
+        guard let pin else { return }
+        announce(pin)
+    }
+
+    func refreshLines() {
+        lines = ProbeLog.shared.snapshot()
+    }
+
+    func clearLog() {
+        ProbeLog.shared.clear()
+        lines = []
+    }
+
+    // MARK: - Host
+
+    private func log(_ text: String) {
+        ProbeLog.shared.append(text)
+        lines = ProbeLog.shared.snapshot()
+    }
+
+    private func runHost() {
+        let bind = bindAddress
+        let name = hostName
+        let model = hostModel
+        let outPath = pairingFilePath
+        let altIRK = Self.storedAltIRK
+        nonisolated(unsafe) let ctx = UnsafeMutableRawPointer(
+            Unmanaged.passRetained(self).toOpaque()
+        )
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            ProbeLog.shared.append("calling al_pairing_run_host bind=\(bind):0 name=\(name) identity=\(altIRK.isEmpty ? "new" : "reused")")
+            var result = ALPairResult()
+            let rc = bind.withCString { bindC in
+                name.withCString { nameC in
+                    model.withCString { modelC in
+                        outPath.withCString { outC in
+                            altIRK.withCString { irkC in
+                                al_pairing_run_host(
+                                    bindC, 0, nameC, modelC, outC, irkC,
+                                    probeReadyCallback, probePinCallback, ctx, &result)
+                            }
+                        }
+                    }
+                }
+            }
+
+            let issued = probeCStr(result.host_alt_irk_hex)
+            let device = probeCStr(result.device_name)
+            let file = probeCStr(result.pairing_file_path)
+            let message = probeCStr(result.error)
+            al_pairing_result_free(&result)
+
+            if rc == 0, !issued.isEmpty {
+                Self.storedAltIRK = issued
+            }
+
+            DispatchQueue.main.async {
+                Unmanaged<ProbePairing>.fromOpaque(ctx).release()
+                self.finish(rc: rc, device: device, file: file, message: message)
+            }
+        }
+    }
+
+    private func finish(rc: Int32, device: String, file: String, message: String) {
+        netService?.stop()
+        netService = nil
+        pinDeadline?.cancel()
+        pinDeadline = nil
+        running = false
+        UIApplication.shared.isIdleTimerDisabled = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+            self?.audio.stop()
+        }
+
+        if rc == 0 {
+            identityState = Self.storedAltIRK.isEmpty ? "new" : "reused"
+            let size = pairingFileSize
+            phase = .paired
+            lastOutcome = "rc=0 device=\(device.isEmpty ? "?" : device) file=\((file as NSString).lastPathComponent) size=\(size)B"
+            log("host returned OK — \(lastOutcome ?? "")")
+            if size == 0 {
+                phase = .failed
+                lastOutcome = "rc=0 but the pairing file is empty"
+                log("host returned OK but wrote an empty file")
+            }
+        } else {
+            phase = .failed
+            lastOutcome = "rc=\(rc) \(message)"
+            log("host returned FAILURE rc=\(rc) msg=\(message)")
+        }
+    }
+
+    // MARK: - Bonjour
+
+    fileprivate func startAdvertising(serviceID: String, port: Int32, txt: [String: Data]) {
+        netService?.stop()
+        let service = NetService(
+            domain: "",
+            type: "_remotepairing-pairable-host._tcp.",
+            name: serviceID,
+            port: port
+        )
+        service.setTXTRecord(NetService.data(fromTXTRecord: txt))
+        service.delegate = netDelegate
+        service.publish()
+        netService = service
+
+        self.serviceID = serviceID
+        self.servicePort = port
+        phase = .broadcasting
+        log("advertising serviceID=\(serviceID) port=\(port) txtKeys=\(txt.keys.sorted())")
+    }
+
+    fileprivate func presentPIN(_ value: String) {
+        pin = value
+        phase = .pinShown
+        log("PIN callback fired: \(value)")
+        announce(value)
+        notifyPIN(value)
+    }
+
+    private func announce(_ value: String) {
+        AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+        let digits = value.map(String.init).joined(separator: " ")
+        let utterance = AVSpeechUtterance(string: "PIN \(digits)")
+        utterance.rate = 0.42
+        speech.speak(utterance)
+    }
+
+    private func notifyPIN(_ value: String) {
+        let content = UNMutableNotificationContent()
+        content.title = "Pairing PIN"
+        content.body = value
+        content.sound = .default
+        let request = UNNotificationRequest(
+            identifier: "probe-pin-\(value)",
+            content: content,
+            trigger: nil
+        )
+        UNUserNotificationCenter.current().add(request)
+    }
+}
+
+// MARK: - NetService delegate
+
+/// Kept as its own object rather than an extension on the controller so the
+/// delegate callbacks stay plain Objective-C methods on a plain NSObject.
+private final class ProbeNetServiceDelegate: NSObject, NetServiceDelegate {
+    var onPublish: ((String, Int32) -> Void)?
+    var onFailure: ((String) -> Void)?
+    var onStop: ((String) -> Void)?
+
+    func netServiceDidPublish(_ sender: NetService) {
+        onPublish?(sender.name, Int32(sender.port))
+    }
+
+    func netService(_ sender: NetService, didNotPublish errorDict: [String: NSNumber]) {
+        onFailure?(errorDict.description)
+    }
+
+    func netServiceDidStop(_ sender: NetService) {
+        onStop?(sender.name)
+    }
+}
+
+/// Shows the PIN as a banner even while the probe app is in the foreground, so
+/// the number is readable on the way back from Settings.
+private final class ProbeNotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .sound, .list])
+    }
+}
+
+// MARK: - C callbacks
+
+private let probeReadyCallback: ALPairReadyCb = { ctx, serviceID, port, keys, vals, count in
+    guard let ctx, let serviceID else { return }
+    let controller = Unmanaged<ProbePairing>.fromOpaque(ctx).takeUnretainedValue()
+    let id = String(cString: serviceID)
+
+    var txt: [String: Data] = [:]
+    if let keys, let vals {
+        for index in 0..<Int(count) {
+            guard let key = keys[index], let value = vals[index] else { continue }
+            txt[String(cString: key)] = Data(String(cString: value).utf8)
+        }
+    }
+    Task { @MainActor in
+        ProbeLog.shared.append("listener ready serviceID=\(id) port=\(port) txtKeys=\(txt.keys.sorted())")
+        controller.startAdvertising(serviceID: id, port: Int32(port), txt: txt)
+        controller.refreshLines()
+    }
+}
+
+private let probePinCallback: ALPairPinCb = { pin, ctx in
+    guard let ctx, let pin else { return }
+    let controller = Unmanaged<ProbePairing>.fromOpaque(ctx).takeUnretainedValue()
+    let value = String(cString: pin)
+    // Log from the callback thread: the main queue can be suspended while the
+    // user is inside Settings, which is exactly when this fires.
+    ProbeLog.shared.append("PIN callback (background thread): \(value)")
+    Task { @MainActor in
+        controller.presentPIN(value)
+    }
+}
+
+private func probeCStr(_ pointer: UnsafeMutablePointer<CChar>?) -> String {
+    guard let pointer else { return "" }
+    return String(cString: pointer)
+}

@@ -109,3 +109,30 @@
 "The original recording tones are still in place; the silence has not taken effect." = "当前仍是原始录音提示音，静音尚未生效。";
 "The tone status could not be checked: the read channel is unavailable on this iOS release. The last change may or may not have taken effect." = "无法校验提示音状态：此 iOS 版本上的读取通道不可用。上一次更改可能已生效，也可能未生效。";
 "The silence was written, but the result could not be verified automatically. Use \"Check tone status\" to confirm." = "静音已写入，但未能自动校验结果。可使用“校验提示音状态”手动确认。";
+
+/* 配对入口与覆盖警告 */
+"Pairing & Files" = "配对与文件";
+"Check the loopback connection, pair again, or import a different pairing file at any time." = "随时检查回环连接、重新配对，或导入另一份配对文件。";
+"Replace the pairing file?" = "要覆盖配对文件吗？";
+"Continue" = "继续";
+"Pairing writes a new record over the current pairing file. If reading or changing the tones already works on this device, export the pairing file first (About › Backup Files)." = "配对准会写入新记录并覆盖当前的配对文件。如果这台设备已经能正常读取或修改提示音，请先到“关于 › 备份文件”导出配对文件。";
+
+/* 备份文件界面 */
+"Backup Files" = "备份文件";
+"Inspect the original-tone backup and the pairing file, open their folder, or export everything as a ZIP." = "查看原始提示音备份与配对文件、打开它们所在的文件夹，或将全部内容导出为 ZIP。";
+"Original Tone Backup" = "原始提示音备份";
+"No original tone backup found on this device." = "这台设备上没有找到原始提示音备份。";
+"Three files: the start tone, the optional start tone and the stop tone. Restoring writes these back to the system." = "共三个文件：开始提示音、可选的开始提示音、结束提示音。恢复时会把这些文件写回系统。";
+"Open backup folder" = "打开备份文件夹";
+"Export backup as ZIP" = "导出备份为 ZIP";
+"Pairing File" = "配对文件";
+"Airlift uses this file to reach the system volume. Keep a copy: without it, reading or changing the tones needs a new pairing." = "Airlift 依靠这个文件访问系统卷。请留一份副本：丢失后必须重新配对才能读写提示音。";
+"Share pairing file" = "分享配对文件";
+"Refresh" = "刷新";
+"Missing" = "缺失";
+"There is no backup folder yet. Back up the original tones first." = "还没有备份文件夹。请先备份原始提示音。";
+"This environment cannot open the folder directly. Use \"Export backup as ZIP\" instead." = "当前环境无法直接打开文件夹，请改用“导出备份为 ZIP”。";
+"Backup archive ready." = "备份压缩包已生成。";
+"There is nothing to export yet." = "目前还没有可导出的内容。";
+"Could not create the archive: %@" = "无法创建压缩包：%@";
+"Export Failed" = "导出失败";

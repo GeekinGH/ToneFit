@@ -55,26 +55,54 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
 
-      - name: Package unsigned IPA
+      - name: Build unsigned probe archive
+        run: |
+          xcodebuild archive \
+            -project airbeep.xcodeproj \
+            -scheme PairingProbe \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/probe.xcarchive" \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPAs
         id: package
         run: |
+          set -euo pipefail
+
           mkdir -p "$RUNNER_TEMP/Payload"
           cp -R "$RUNNER_TEMP/tonefit.xcarchive/Products/Applications/airbeep.app" "$RUNNER_TEMP/Payload/"
           cd "$RUNNER_TEMP"
           zip -qry "ToneFit-v1.0-unsigned.ipa" Payload
+          rm -rf Payload
+
+          mkdir -p "$RUNNER_TEMP/Payload"
+          cp -R "$RUNNER_TEMP/probe.xcarchive/Products/Applications/PairingProbe.app" "$RUNNER_TEMP/Payload/"
+          zip -qry "PairingProbe-unsigned.ipa" Payload
+          rm -rf Payload
+
           SHA=$(shasum -a 256 "ToneFit-v1.0-unsigned.ipa" | cut -d' ' -f1)
           SIZE=$(stat -f%z "ToneFit-v1.0-unsigned.ipa")
+          PROBE_SHA=$(shasum -a 256 "PairingProbe-unsigned.ipa" | cut -d' ' -f1)
+          PROBE_SIZE=$(stat -f%z "PairingProbe-unsigned.ipa")
           BUILT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
           echo "size=$SIZE" >> "$GITHUB_OUTPUT"
+          echo "probe_sha256=$PROBE_SHA" >> "$GITHUB_OUTPUT"
+          echo "probe_size=$PROBE_SIZE" >> "$GITHUB_OUTPUT"
           echo "built=$BUILT" >> "$GITHUB_OUTPUT"
-          echo "IPA sha256=$SHA ($SIZE bytes)"
+          echo "ToneFit sha256=$SHA ($SIZE bytes)"
+          echo "PairingProbe sha256=$PROBE_SHA ($PROBE_SIZE bytes)"
 
       - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: ToneFit-v1.0-unsigned
-          path: ${{ runner.temp }}/ToneFit-v1.0-unsigned.ipa
+          path: |
+            ${{ runner.temp }}/ToneFit-v1.0-unsigned.ipa
+            ${{ runner.temp }}/PairingProbe-unsigned.ipa
           retention-days: 30
 
       - name: Publish unsigned IPA to Releases
@@ -84,15 +112,22 @@ jobs:
           name: ToneFit v1.0 (unsigned)
           overwrite_files: true
           body: |
-            Unsigned IPA of ToneFit v1.0. Sideload with your own certificate.
+            Unsigned IPAs. Sideload with your own certificate.
 
-            **Build info — use this to verify you have the latest file:**
+            **Build info — use this to verify you have the latest files:**
 
             - Commit: `${{ github.sha }}`
             - Built (UTC): ${{ steps.package.outputs.built }}
-            - Size: ${{ steps.package.outputs.size }} bytes
-            - SHA-256: `${{ steps.package.outputs.sha256 }}`
+            - ToneFit: ${{ steps.package.outputs.size }} bytes, SHA-256 `${{ steps.package.outputs.sha256 }}`
+            - PairingProbe: ${{ steps.package.outputs.probe_size }} bytes, SHA-256 `${{ steps.package.outputs.probe_sha256 }}`
 
-            This is an unsigned build — it is not notarized and is not on the App Store.
-          files: ${{ runner.temp }}/ToneFit-v1.0-unsigned.ipa
+            `PairingProbe` is a diagnostic build: it only advertises a pairing host
+            and shows the PIN, the Bonjour state and a timestamped timeline. It does
+            not read or write any tone files and it never touches ToneFit's pairing
+            record, so it is safe to install alongside ToneFit.
+
+            These are unsigned builds — not notarized, not on the App Store.
+          files: |
+            ${{ runner.temp }}/ToneFit-v1.0-unsigned.ipa
+            ${{ runner.temp }}/PairingProbe-unsigned.ipa
           fail_on_unmatched_files: true

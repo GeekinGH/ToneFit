@@ -10,18 +10,25 @@
 		A10000000000000000000001 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000003 /* ZIPFoundation */; };
 		B10000000000000000000001 /* Vendor/AirCard/AirliftFFI.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* Vendor/AirCard/AirliftFFI.xcframework */; };
 		D1664C2D303161240037E861 /* Appicon.icon in Resources */ = {isa = PBXBuildFile; fileRef = D1664C2C303161240037E861 /* Appicon.icon */; };
+		A20000000000000000000009 /* Vendor/AirCard/AirliftFFI.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* Vendor/AirCard/AirliftFFI.xcframework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		000000000000000000000120 /* airbeep.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = airbeep.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000000000000000000002 /* Vendor/AirCard/AirliftFFI.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = Vendor/AirCard/AirliftFFI.xcframework; sourceTree = "<group>"; };
 		D1664C2C303161240037E861 /* Appicon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Appicon.icon; sourceTree = "<group>"; };
+		A20000000000000000000002 /* PairingProbe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PairingProbe.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		000000000000000000000010 /* airbeep */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = airbeep;
+			sourceTree = "<group>";
+		};
+		A20000000000000000000010 /* PairingProbe */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PairingProbe;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -34,8 +41,13 @@
 				B10000000000000000000001 /* Vendor/AirCard/AirliftFFI.xcframework in Frameworks */,
 			);
 		};
+		A20000000000000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				A20000000000000000000009 /* Vendor/AirCard/AirliftFFI.xcframework in Frameworks */,
+			);
+		};
 /* End PBXFrameworksBuildPhase section */
-
 /* Begin PBXGroup section */
 		000000000000000000000001 = {
 			isa = PBXGroup;
@@ -43,6 +55,7 @@
 				D1664C2C303161240037E861 /* Appicon.icon */,
 				B10000000000000000000002 /* Vendor/AirCard/AirliftFFI.xcframework */,
 				000000000000000000000010 /* airbeep */,
+				A20000000000000000000010 /* PairingProbe */,
 				000000000000000000000020 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -51,6 +64,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000120 /* airbeep.app */,
+				A20000000000000000000002 /* PairingProbe.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -79,8 +93,27 @@
 			productReference = 000000000000000000000120 /* airbeep.app */;
 			productType = "com.apple.product-type.application";
 		};
+		A20000000000000000000001 /* PairingProbe */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A20000000000000000000006 /* Build configuration list for PBXNativeTarget "PairingProbe" */;
+			buildPhases = (
+				A20000000000000000000003 /* Sources */,
+				A20000000000000000000004 /* Frameworks */,
+				A20000000000000000000005 /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				A20000000000000000000010 /* PairingProbe */,
+			);
+			name = PairingProbe;
+			packageProductDependencies = (
+			);
+			productName = PairingProbe;
+			productReference = A20000000000000000000002 /* PairingProbe.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
-
 /* Begin PBXProject section */
 		000000000000000000000000 /* Project object */ = {
 			isa = PBXProject;
@@ -90,6 +123,9 @@
 				LastUpgradeCheck = 2700;
 				TargetAttributes = {
 					000000000000000100000000 = {
+						CreatedOnToolsVersion = 26.3;
+					};
+					A20000000000000000000001 = {
 						CreatedOnToolsVersion = 26.3;
 					};
 				};
@@ -113,6 +149,7 @@
 			projectRoot = "";
 			targets = (
 				000000000000000100000000 /* airbeep */,
+				A20000000000000000000001 /* PairingProbe */,
 			);
 		};
 /* End PBXProject section */
@@ -124,10 +161,20 @@
 				D1664C2D303161240037E861 /* Appicon.icon in Resources */,
 			);
 		};
+		A20000000000000000000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		000000000000000120000000 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		A20000000000000000000003 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
 			);
@@ -379,6 +426,94 @@
 			};
 			name = Release;
 		};
+		A20000000000000000000007 /* Debug configuration for PBXNativeTarget "PairingProbe" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Probe-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Pairing Probe";
+				INFOPLIST_KEY_CFBundleName = PairingProbe;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				MARKETING_VERSION = 1.0.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lc++",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tonefit.pairingprobe;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRIP_STYLE = "non-global";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A20000000000000000000008 /* Release configuration for PBXNativeTarget "PairingProbe" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Probe-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Pairing Probe";
+				INFOPLIST_KEY_CFBundleName = PairingProbe;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				MARKETING_VERSION = 1.0.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lc++",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tonefit.pairingprobe;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRIP_STYLE = "non-global";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -395,6 +530,14 @@
 			buildConfigurations = (
 				000000000000000111000000 /* Debug configuration for PBXNativeTarget "airbeep" */,
 				000000000000000112000000 /* Release configuration for PBXNativeTarget "airbeep" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		A20000000000000000000006 /* Build configuration list for PBXNativeTarget "PairingProbe" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A20000000000000000000007 /* Debug configuration for PBXNativeTarget "PairingProbe" */,
+				A20000000000000000000008 /* Release configuration for PBXNativeTarget "PairingProbe" */,
 			);
 			defaultConfigurationName = Release;
 		};

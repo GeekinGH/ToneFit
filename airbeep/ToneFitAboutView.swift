@@ -3,6 +3,8 @@ import SwiftUI
 struct ToneFitAboutView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showingAdvanced = false
+    @State private var showingAirliftSetup = false
+    @State private var showingBackupFiles = false
 
     var body: some View {
         NavigationStack {
@@ -35,6 +37,26 @@ struct ToneFitAboutView: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
+                }
+
+                Section("Pairing & Files") {
+                    Button {
+                        showingAirliftSetup = true
+                    } label: {
+                        Label("Airlift Setup", systemImage: "link.badge.plus")
+                    }
+                    Text("Check the loopback connection, pair again, or import a different pairing file at any time.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+
+                    Button {
+                        showingBackupFiles = true
+                    } label: {
+                        Label("Backup Files", systemImage: "externaldrive")
+                    }
+                    Text("Inspect the original-tone backup and the pairing file, open their folder, or export everything as a ZIP.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
 
                 Section("Advanced") {
@@ -73,6 +95,12 @@ struct ToneFitAboutView: View {
             }
             .sheet(isPresented: $showingAdvanced) {
                 ToneFitAdvancedSettingsView()
+            }
+            .sheet(isPresented: $showingAirliftSetup) {
+                ToneFitAirliftSetupView()
+            }
+            .sheet(isPresented: $showingBackupFiles) {
+                ToneFitBackupView()
             }
         }
     }

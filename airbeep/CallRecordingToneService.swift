@@ -164,10 +164,15 @@ final class CallRecordingToneService: ObservableObject {
         )
     ]
 
-    private var backupDirectory: URL {
+    /// Backup location. The folder keeps its original AirBeep name so backups
+    /// taken before the rename keep working, and so the backup-management
+    /// screen can point at the exact folder the service reads.
+    static var backupDirectoryURL: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appending(path: "AirBeepBackups", directoryHint: .isDirectory)
     }
+
+    private var backupDirectory: URL { Self.backupDirectoryURL }
 
     private init() {}
 

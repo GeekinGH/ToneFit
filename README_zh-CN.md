@@ -136,7 +136,7 @@ flowchart TB
 ## 系统要求
 
 - **iPhone 或 iPad**，系统 **iOS/iPadOS 18.0 – 27.2 B2**。更高版本可能关闭底层文件访问通道，不要升级到支持范围之外。
-- 必须开启 **Wi-Fi**，而且**不只是设置阶段需要**：LocalDevVPN 无法在蜂窝网络下工作，而备份、静音、恢复、检查状态这四个操作都要通过该隧道读写提示音文件。没有 Wi-Fi 时首页会先显示 **Wi-Fi Required** 提示卡片，不会等操作失败了才说。
+- 必须开启 **Wi-Fi**，而且**不只是设置阶段需要**：LocalDevVPN 无法在蜂窝网络下工作，而备份、静音、恢复、检查状态这四个操作都要通过该隧道读写提示音文件。没有 Wi-Fi 时首页会先显示 **需要连接 Wi-Fi** 提示卡片，不会等操作失败了才说。
 - 与 App **配对**：iOS 27+ 可直接在机上配对（设置 › 开发者模式），**前提是先在系统页面输入手机解锁密码**，配对码才会出现；也可以在电脑上用 [iloader](https://github.com/nab138/iloader) 或 [idevice_pair](https://github.com/jkcoxson/idevice_pair) 生成配对文件后导入。
 - 连接 **LocalDevVPN**（设置流程中会跳转到该 App）。
 - 用自有证书侧载 unsigned IPA（SideStore、LiveContainer 等）。
@@ -176,20 +176,20 @@ https://raw.githubusercontent.com/GeekinGH/ToneFit/main/altstore-source.json
 
 请按下面的顺序使用。
 
-> **重要：设置页里没有 Airlift 入口。** Airlift 设置只会在**某个操作因缺少配对而失败之后**才出现在首页。仅连接 Wi-Fi 不会让它出现。正常的进入方式是：点 **Back Up Original Tones**（或其他提示音操作）——如果 App 没有配对记录，首页就会出现 **Airlift Setup Required** 卡片，在那里点 **Open Airlift Setup**。也可以随时从 **设置（右上角齿轮）› 配对与文件 › Airlift 设置** 主动进入。
+> **重要：设置页里没有 Airlift 入口。** Airlift 设置只会在**某个操作因缺少配对而失败之后**才出现在首页。仅连接 Wi-Fi 不会让它出现。正常的进入方式是：点 **备份原始提示音**（或其他提示音操作）——如果 App 没有配对记录，首页就会出现 **需要完成 Airlift 设置** 卡片，在那里点 **打开 Airlift 设置**。也可以随时从 **设置（右上角齿轮）› 配对与文件 › Airlift 设置** 主动进入。
 
 ### 第 0 步 —— Wi-Fi
 
-将 iPhone 连接到 Wi-Fi。LocalDevVPN 无法在蜂窝网络下工作，因此没有 Wi-Fi 时首页会显示 **Wi-Fi Required** 卡片，Airlift 设置页也会显示 "Wi-Fi Required" 拒绝继续。但**仅有 Wi-Fi 并不会触发 Airlift 卡片**——仍需先发起一个提示音操作（第 1 步）。
+将 iPhone 连接到 Wi-Fi。LocalDevVPN 无法在蜂窝网络下工作，因此没有 Wi-Fi 时首页会显示 **需要连接 Wi-Fi** 卡片，Airlift 设置页也会显示 "需要连接 Wi-Fi" 拒绝继续。但**仅有 Wi-Fi 并不会触发 Airlift 卡片**——仍需先发起一个提示音操作（第 1 步）。
 
 ### 第 1 步 —— 发起提示音操作，触发 Airlift 设置
 
-在首页点 **Back Up Original Tones**。如果 iPhone 尚未与 App 配对，操作会失败，首页随即出现 **Airlift Setup Required** 卡片。点 **Open Airlift Setup** 进入配对。
+在首页点 **备份原始提示音**。如果 iPhone 尚未与 App 配对，操作会失败，首页随即出现 **需要完成 Airlift 设置** 卡片。点 **打开 Airlift 设置** 进入配对。
 
 **配对方式一：机上配对（iOS 27+）**
 
-1. 点 **Start pairing**。App 开始广播并等待，按钮显示 "Waiting for pairing…"。
-2. 打开 **设置 › 隐私与安全性 › 开发者模式 › Pair with ToneFit**。
+1. 点 **开始配对**。App 开始广播并等待，按钮显示 "等待配对…"。
+2. 打开 **设置 › 隐私与安全性 › 开发者模式 › 与 ToneFit 配对**。
 3. **先输入手机解锁密码**——页面上的六个圆圈要的是锁屏密码，不是配对码。
 4. 输入后设备才会连上 App，配对码随即显示在 **ToneFit App 内**（不是设置里），把它填回设置页即可完成。
 
@@ -200,21 +200,21 @@ https://raw.githubusercontent.com/GeekinGH/ToneFit/main/altstore-source.json
 机上配对走不通时（例如系统版本低于 iOS 27），用这条路：
 
 1. 在电脑上用 iloader 或 `idevice_pair`（1.2.0 可用）生成**纯配对文件**。
-2. 在 Airlift 设置中点 **Import pairing file**，选择该文件。
+2. 在 Airlift 设置中点 **导入配对文件**，选择该文件。
 3. App 会将该文件纳入沙盒并继续。
 
 ### 第 2 步 —— 连接 LocalDevVPN 并在 App 内验证
 
-LocalDevVPN 显示 "Connected" **不等于** ToneFit 能使用隧道。ToneFit 通过隧道实际读取 PosterBoard 容器来验证连接，只有这个检查通过，App 才会进入"已连接"状态。
+LocalDevVPN 显示 "Connected"（已连接） **不等于** ToneFit 能使用隧道。ToneFit 通过隧道实际读取 PosterBoard 容器来验证连接，只有这个检查通过，App 才会进入"已连接"状态。
 
-1. 在 Airlift 设置中点 **Open LocalDevVPN**，在其中点 **Connect**。
-2. 返回 ToneFit，点 **Check and enter**。页面会显示 Wi-Fi 与隧道地址，便于确认隧道已建立。
-3. 如果 LocalDevVPN 已显示 Connected，但 ToneFit 仍报告连不上，**重启 iPhone** 后重试该检查——后台隧道状态残留是常见原因。真机上导入配对文件后正是靠重启解决的。
-4. 出现 "Airlift Ready" 后点 **Done**。
+1. 在 Airlift 设置中点 **打开 LocalDevVPN**，在其中点 Connect（连接）。
+2. 返回 ToneFit，点 **检查并进入**。页面会显示 Wi-Fi 与隧道地址，便于确认隧道已建立。
+3. 如果 LocalDevVPN 已显示 Connected（已连接），但 ToneFit 仍报告连不上，**重启 iPhone** 后重试该检查——后台隧道状态残留是常见原因。真机上导入配对文件后正是靠重启解决的。
+4. 出现 "Airlift 已就绪" 后点 **完成**。
 
 ### 第 3 步 —— 备份原件
 
-在首页点 **Back Up Original Tones**，将当前的开始／结束提示音复制到 App 的 Documents 目录（`AirBeepBackups` —— 该名称保留以兼容已有备份）。
+在首页点 **备份原始提示音**，将当前的开始／结束提示音复制到 App 的 Documents 目录（`AirBeepBackups` —— 该名称保留以兼容已有备份）。
 
 备份只收**波形上真的有声音**的文件：如果设备上已经是静音（例如别的工具写的、或上次没恢复干净），它不会被当作"原件"存起来，所以以后点恢复不会把静音再写一遍。
 
@@ -222,7 +222,7 @@ LocalDevVPN 显示 "Connected" **不等于** ToneFit 能使用隧道。ToneFit �
 
 ### 第 4 步 —— 静音提示音
 
-点 **Silence recording tone**。ToneFit 会依次：
+点 **静音录音提示音**。ToneFit 会依次：
 
 - 读取原件；
 - 探测其精确格式与时长；
@@ -261,13 +261,13 @@ LocalDevVPN 显示 "Connected" **不等于** ToneFit 能使用隧道。ToneFit �
 
 ### 第 6 步 —— 随时恢复
 
-备份存在后，第二个按钮变为 **Restore original tone**，点它即可写回原件。
+备份存在后，第二个按钮变为 **恢复原始提示音**，点它即可写回原件。
 
 若备份丢失，将系统语言切换一次（设置 › 通用 › 语言与地区），iOS 会重新生成原始提示音，之后再打开 ToneFit 即可。
 
 ### 高级设置
 
-**设置（右上角齿轮）› Advanced Settings** 可设置回环连接的自定义 **Device IP**（默认 `10.7.0.1`），并查看实时网络接口。仅当你的 LocalDevVPN 使用不同设备 IP 时才需要修改。**设置（右上角齿轮）› Runtime Log › Export Log** 可导出配对／隧道／文件操作日志用于排障。
+**设置（右上角齿轮）› 高级设置** 可设置回环连接的 **自定义设备 IP**（默认 `10.7.0.1`），并查看实时网络接口。仅当你的 LocalDevVPN 使用不同设备 IP 时才需要修改。**设置（右上角齿轮）› 运行日志 › 导出日志** 可导出配对／隧道／文件操作日志用于排障。
 
 ## 限制与须知
 
@@ -281,13 +281,13 @@ LocalDevVPN 显示 "Connected" **不等于** ToneFit 能使用隧道。ToneFit �
 
 | 现象 | 处理方式 |
 |---|---|
-| 设置页停在六个圆圈 / 一直 "Waiting for pairing…" 且无配对码 | 那个页面要的是**手机解锁密码**，不是配对码。先输锁屏密码，设备才会连上，配对码随后显示在 ToneFit 内。仍不通时改用电脑生成的配对文件导入。 |
-| 首页出现 **Wi-Fi Required**，或操作失败且提示未检测到 Wi-Fi | 连接 Wi-Fi。提示音文件要通过 LocalDevVPN 隧道访问，该隧道无法在蜂窝网络下工作，所以备份、静音、恢复、检查在没有 Wi-Fi 时都会失败。Wi-Fi 连上后回到 App（或重新打开）卡片会自动消失。仅有 Wi-Fi 不会打开 Airlift 设置，仍需先发起提示音操作。 |
+| 设置页停在六个圆圈 / 一直 "等待配对…" 且无配对码 | 那个页面要的是**手机解锁密码**，不是配对码。先输锁屏密码，设备才会连上，配对码随后显示在 ToneFit 内。仍不通时改用电脑生成的配对文件导入。 |
+| 首页出现 **需要连接 Wi-Fi**，或操作失败且提示未检测到 Wi-Fi | 连接 Wi-Fi。提示音文件要通过 LocalDevVPN 隧道访问，该隧道无法在蜂窝网络下工作，所以备份、静音、恢复、检查在没有 Wi-Fi 时都会失败。Wi-Fi 连上后回到 App（或重新打开）卡片会自动消失。仅有 Wi-Fi 不会打开 Airlift 设置，仍需先发起提示音操作。 |
 | 设置里找不到 Airlift | 系统设置页没有该入口。它在 App 内：首页卡片（提示音操作因缺少配对失败后出现），或 **设置（右上角齿轮）› 配对与文件 › Airlift 设置**。 |
-| LocalDevVPN 显示已连接但 ToneFit 报告连不上 | 在 Airlift 设置中点 **Check and enter**——ToneFit 通过实际读取容器来验证隧道，而非看 LocalDevVPN 的状态。仍失败则**重启 iPhone** 后重试。若隧道地址网段异常，在 **Advanced Settings** 中设置正确的 Device IP。 |
-| 提示 "Refusing to write: … does not match its backup" | 原件在备份后发生了变化。先恢复原件，再重新备份。 |
-| 检查显示「无法校验提示音状态：读不到任何提示音文件」 | 这次一个文件都没读到，通常是该 iOS 版本上读取通道不可用。稍后重试；仍不行就打一通测试电话确认听感，并检查通话录音是否正常。 |
-| 检查显示「只覆盖了一部分」 | 有必需文件读不到，或读到了但无法解码。ToneFit 不会凭不完整的证据宣布已静音，重试一次检查即可。 |
+| LocalDevVPN 显示已连接但 ToneFit 报告连不上 | 在 Airlift 设置中点 **检查并进入**——ToneFit 通过实际读取容器来验证隧道，而非看 LocalDevVPN 的状态。仍失败则**重启 iPhone** 后重试。若隧道地址网段异常，在 **高级设置** 中设置正确的自定义设备 IP。 |
+| 提示 "已拒绝写入：… 与备份不一致" | 原件在备份后发生了变化。先恢复原件，再重新备份。 |
+| 检查显示「无法校验提示音状态：此 iOS 版本上读不到任何提示音文件」 | 这次一个文件都没读到，通常是该 iOS 版本上读取通道不可用。稍后重试；仍不行就打一通测试电话确认听感，并检查通话录音是否正常。 |
+| 检查显示「这个结论只覆盖了一部分」 | 有必需文件读不到，或读到了但无法解码。ToneFit 不会凭不完整的证据宣布已静音，重试一次检查即可。 |
 | 备份丢失 | 切换一次系统语言让 iOS 重新生成原件，然后重新备份。 |
 
 ## 隐私

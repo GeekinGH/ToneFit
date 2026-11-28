@@ -10,14 +10,25 @@ struct ToneFitAboutView: View {
         NavigationStack {
             List {
                 Section("Introduction") {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("ToneFit detects the exact format and duration of your device's call-recording disclosure tones, generates matching silent tones, and restores the originals on demand. Back up before the first change so the originals are always recoverable.")
-                        Text("Supported system: \(SystemCompatibility.supportedRangeDescription)")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        Text("Later system versions cannot be supported.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 14) {
+                        introPoint(
+                            "Spec-matched silence",
+                            "ToneFit reads the disclosure tones on this device, detects their exact format, and generates silence with the same codec, sample rate, channels and frame count — so call recording keeps working."
+                        )
+                        introPoint(
+                            "Backup-hash gate",
+                            "Before writing, a SHA-256 check confirms each original still matches its backup, and a file that is already silent is never stored as an original. If they differ, nothing is written."
+                        )
+                        introPoint(
+                            "Judged by waveform",
+                            "Check decodes the tone into a waveform and measures its peak level; at or below −60 dBFS it is silent. Silence written by another tool is recognized too."
+                        )
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Supported system: \(SystemCompatibility.supportedRangeDescription)")
+                            Text("Later system versions cannot be supported.")
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                     }
                 }
 
@@ -84,6 +95,18 @@ struct ToneFitAboutView: View {
             .sheet(isPresented: $showingBackupFiles) {
                 ToneFitBackupView()
             }
+        }
+    }
+
+    /// One introduction item: a short label plus a paragraph of detail. The
+    /// label stays in body text so the three design points can be skimmed.
+    private func introPoint(_ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+            Text(detail)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
     }
 }

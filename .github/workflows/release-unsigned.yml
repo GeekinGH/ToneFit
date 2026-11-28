@@ -11,11 +11,15 @@ on:
     # The source file and the docs folder are excluded for a different reason:
     # the release job rewrites altstore-source.json and commits it back, so a
     # push of that file must never start another release.
+    #
+    # Documentation is excluded so that editing a README does not publish a
+    # release for a version that did not change.
     paths-ignore:
       - "PairingProbe/**"
       - ".github/workflows/probe-unsigned.yml"
       - "altstore-source.json"
       - "docs/**"
+      - "**/*.md"
   workflow_dispatch:
 
 permissions:
@@ -113,6 +117,15 @@ jobs:
           overwrite_files: true
           body: |
             Unsigned IPA. Sideload with your own certificate.
+
+            v1.1.8 is a documentation release with one in-app change.
+            Settings › Introduction now states the three things ToneFit does
+            differently: silence generated on the device to the original's exact
+            spec, a SHA-256 backup gate before anything is written, and a check
+            that judges silence by the waveform's peak instead of by comparing
+            bytes with a file the app wrote itself. The READMEs were rewritten
+            to match the 1.1.7 check, including a top-down How it works diagram.
+            Nothing about pairing, writing or checking behaves differently.
 
             v1.1.7 changes how the tone check reaches its verdict. It used to
             compare each file on the device byte-for-byte against silence this

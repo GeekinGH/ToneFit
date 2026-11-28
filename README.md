@@ -7,15 +7,26 @@ generated **from the device's own originals** — same codec, sample rate,
 channels and duration.
 
 ToneFit is a rework of [AirBeep](https://github.com/LinkPass888/AirBeep). It keeps
-AirBeep's on-device pairing / tunnel / container-access pipeline, but replaces
-the core idea: instead of writing a fixed bundled silence file, it reads the
-original tone on your device, detects its exact audio format, generates a
-matching silent tone with iOS system audio APIs, and only writes after a SHA-256
-safety gate confirms the originals still match the backup.
+AirBeep's on-device pairing / tunnel / container-access pipeline and replaces the
+core with three ideas:
 
-> **Status: v1.0** — verified on a real device: pairing, silencing and normal
-> call recording all work together. The unsigned IPA is published on the
-> [Releases page](https://github.com/GeekinGH/ToneFit/releases/tag/v1.0).
+- **Dynamic, spec-matched silence.** It reads the tone actually on your device,
+  detects its real format, and generates a silent tone with the same codec, sample
+  rate, channels and frame count through iOS system audio APIs. A bundled fixed
+  file is never written.
+- **A backup-hash safety gate.** Before writing, a SHA-256 check confirms every
+  original still matches its backup; if it does not, nothing is written. The same
+  test runs when backing up, so a silent file is never filed away as an
+  "original" — a restore cannot put silence back.
+- **Silence judged by waveform.** Check decodes the file on the device and
+  measures its peak level: at or below −60 dBFS it is silent. Nothing is compared
+  byte-for-byte with a file ToneFit wrote, so silence from another tool or an
+  earlier install is recognized too.
+
+> **Status: v1.1.8** — pairing, silencing and normal call recording verified
+> together on a real device. The unsigned IPA is published on the
+> [Releases page](https://github.com/GeekinGH/ToneFit/releases), or add the
+> [source](#install) in your signing tool and update from there.
 
 ---
 
@@ -60,6 +71,15 @@ ToneFit removes that mismatch by never shipping a "one size fits all" silence
 file for the actual write. It builds the replacement from the original it just
 read, so the format and length always fit that device.
 
+There was a quieter problem too. AirBeep decided "is it silent?" by comparing the
+file with its own bundled silence. Silence written by another tool, or written
+before the app's cache was cleared, never matched — so an already-silent device
+reported "the originals are still in place". The same comparison decided what to
+back up, so a silent file could be stored as the original, and a restore would
+put silence back. ToneFit stops asking "is this the file I wrote" and asks "does
+this file have sound": decode the waveform and measure the peak. That is the
+main change in v1.1.7.
+
 ## ToneFit vs AirBeep
 
 ### Side-by-side flow
@@ -67,21 +87,23 @@ read, so the format and length always fit that device.
 ```mermaid
 flowchart TB
     subgraph A["AirBeep — bundled fixed silence"]
-        A1["Read original tone"] --> A2["Ignore its format"]
-        A2 --> A3["Take fixed silence file<br/>from app bundle"]
-        A3 --> A4["Write fixed file to device"]
-        A4 --> A5{"Format matches<br/>this device?"}
-        A5 -- Yes --> A6["Tone silent"]
-        A5 -- No --> A7["Tone silent, but<br/>recording may break"]
+        A1["Read original tone"] --> A2["Ignore its format<br/>take the bundled silence"]
+        A2 --> A3["Write the fixed file"]
+        A3 --> A4{"Format fits<br/>this device?"}
+        A4 -- Yes --> A5["Tone silent<br/>recording fine"]
+        A4 -- No --> A6["Tone silent<br/>recording may break"]
+        A5 --> A7["Is it silent?<br/>byte-compare with the bundle"]
+        A6 --> A7
     end
 
     subgraph T["ToneFit — generated, spec-matched silence"]
-        T1["Read original tone"] --> T2["Detect codec / rate /<br/>channels / duration"]
-        T2 --> T3["Generate silence with<br/>iOS system audio APIs"]
-        T3 --> T4["SHA-256 gate:<br/>original still matches backup?"]
-        T4 -- Yes --> T5["Write matching silent tone"]
+        T1["Read original tone"] --> T2["Detect codec · rate<br/>channels · frames"]
+        T2 --> T3["Generate matching silence<br/>same container · codec · frames"]
+        T3 --> T4{"SHA-256 gate<br/>original still matches backup?"}
+        T4 -- Yes --> T5["Write the silent tone"]
         T4 -- No --> T6["Refuse to write"]
-        T5 --> T7["Tone silent,<br/>recording stays intact"]
+        T5 --> T7["Is it silent?<br/>decode the waveform, read the peak"]
+        T6 --> T7
     end
 ```
 
@@ -90,11 +112,15 @@ flowchart TB
 | | AirBeep | ToneFit |
 |---|---|---|
 | Silence source | Fixed files in app bundle (`*.caf` / `*.m4a`) | Generated on the device from the original tone |
-| Format detection | None | Detects codec, sample rate, channels, duration at runtime |
-| Multi-language support | Needs a silence file for each known asset | Automatic — adapts to whatever format the device uses |
+| Format detection | None | Detects codec, sample rate, channels, frames at runtime |
 | Duration | Fixed by the bundled file | Matched to the original's frame count |
-| Write safety | Backup, then write; write proceeds even if backup is incomplete | **SHA-256 gate** — if the current original no longer matches the backup, or the format is unsupported, the write is refused |
-| Recognizing "already silent" | Compares against fixed bundled files | Tracks the fingerprint of the silence it generated |
+| Languages / OS versions | Needs a silence file for each known asset | Automatic — adapts to whatever format the device uses |
+| Write safety | Backup, then write; write proceeds even if backup is incomplete | **SHA-256 gate** — refuses to write when an original no longer matches its backup, or the format cannot be matched safely |
+| What counts as an "original" (backup) | Whatever could be read is stored | Only a file with an audible waveform is stored as an original; a silent file is never filed as one |
+| Recognizing "already silent" | Compares against the bundled files | **Decodes the waveform and measures the peak**; ≤ −60 dBFS is silent |
+| Files that cannot be decoded | Not distinguished | Reported as unmeasured — never as silence |
+| Read-back after writing | Not verified | Bytes equal, or waveform silent, both count as written |
+| Result of one check | Yes / no | Silenced (with the loudest point) · still audible (names the file and dB) · partly confirmed · could not check |
 | Call recording | Can stop working when a fixed file does not match | Designed to keep recording intact by preserving the exact format |
 | Pairing / tunnel / file access | AirTraffic + Airlift | Same pipeline, retained from AirBeep |
 | Backup & restore | Automatic backup, one-tap restore | Same, with incomplete-backup protection |
@@ -111,27 +137,43 @@ That is the exact failure mode ToneFit is built to avoid: the generated silence
 is re-encoded into the same format the original used (Opus CAF or AAC M4A),
 with the same number of frames.
 
+It also never assumes "the stop tone is Opus": the format is measured from the
+file on the device on every run, so if a system update changes the codec or the
+sample rate, the generated silence follows.
+
 ## How it works
 
 ```mermaid
-flowchart LR
-    A["Pair iPhone<br/>with the app"] --> B["Connect<br/>LocalDevVPN"]
-    B --> C["Read original<br/>disclosure tones"]
-    C --> D["Backup originals<br/>to app Documents"]
-    D --> E["Detect format<br/>& duration"]
-    E --> F["Generate<br/>matching silence"]
-    F --> G{"SHA-256 gate"}
-    G -- match --> H["Write silence"]
-    G -- mismatch --> I["Abort with error"]
-    H --> J["Check status"]
-    J --> K["Restore from backup<br/>whenever needed"]
+flowchart TB
+    A["① Pair · connect LocalDevVPN<br/>verify by reading a container"]
+    A --> B["② Read the original tones<br/>back up to AirBeepBackups"]
+    B --> C["③ Detect the format<br/>codec · rate · channels"]
+    C --> D["④ Generate the silence<br/>same codec · same frames"]
+    D --> E{"⑤ SHA-256 gate<br/>original matches backup?"}
+    E -- match --> F["⑥ Write the silent tone"]
+    E -- mismatch --> G["Refuse to write"]
+    F --> H["⑦ Check: read back<br/>and decode the waveform"]
+    H --> I{"⑧ Peak ≤ −60 dBFS?"}
+    I -- yes --> J["Silenced<br/>loudest point is named"]
+    I -- no --> K["Still audible<br/>file and dB are named"]
+    B -. restore anytime .-> L["Write the originals back"]
 ```
 
-1. Back up the original tones from the device.
-2. Read each original and detect codec / sample rate / channels / duration.
-3. Generate a silent file with identical specifications (Opus CAF or AAC M4A).
-4. Verify each required original still matches its backup (SHA-256), then write.
-5. Restore the originals from backup at any time.
+1. Pair the device and connect LocalDevVPN. ToneFit confirms the tunnel by
+   actually reading a system container, not by trusting LocalDevVPN's own status.
+2. Read the start and stop tones and back them up to `Documents/AirBeepBackups`.
+   Only files with an audible waveform are kept as originals, so a tone that is
+   already silent is never filed as the original.
+3. Detect each original's codec, sample rate, channels and frame count.
+4. Generate silence with the same parameters — same container, same codec, same
+   frame count. This is what keeps call recording intact.
+5. The SHA-256 gate confirms every required original still matches its backup,
+   and only then is anything written. The write is read back immediately: equal
+   bytes, or a silent waveform, count as success.
+6. Tapping **Check** reads the files back, decodes them and measures the peak.
+   At or below −60 dBFS the tone is silent; otherwise the result names the file
+   and how loud it is.
+7. The originals can be written back from the backup at any time.
 
 ## Requirements
 
@@ -260,6 +302,10 @@ On the home screen, tap **Back Up Original Tones**. This copies the current
 start and stop tones into the app's Documents directory (`AirBeepBackups` —
 the name is kept for compatibility with existing backups).
 
+Only files with an **audible waveform** are backed up. If the device is already
+silent — because another tool wrote it, or a restore did not finish — that file
+is not filed as an "original", so a later restore cannot write silence back.
+
 Do this **before** silencing. ToneFit also backs up automatically when you
 silence, but an explicit first backup is the safest path.
 
@@ -361,7 +407,8 @@ troubleshooting.
 | Cannot find Airlift Setup in Settings | It is not in system Settings. It lives in the app: as a home-screen card after a tone operation fails for lack of pairing, or under **Settings (gear icon) › Pairing & Files › Airlift Setup**. |
 | LocalDevVPN shows Connected but ToneFit reports it cannot connect | In Airlift Setup tap **Check and enter** — ToneFit verifies the tunnel by reading a container, not by LocalDevVPN's own status. If it still fails, **reboot the iPhone** and retry. If the tunnel address is on an unexpected subnet, set the correct Device IP in **Advanced Settings**. |
 | "Refusing to write: … does not match its backup" | The original changed after backup. Restore the originals, then back up again. |
-| Tone status says "unverifiable" | This iOS release does not reliably support read-back. Make a test call to confirm, and check that call recording still works. |
+| Check says no tone file could be read | Nothing was read this time — usually the read channel is unavailable on that iOS release. Retry later; if it persists, make a test call to judge by ear and confirm recording still works. |
+| Check says the result is only partial | A required file could not be read, or could not be decoded. ToneFit will not claim a verified silence on partial evidence; run the check again. |
 | Lost backups | Change the system language once to regenerate the originals, then back up again. |
 
 ## Privacy
@@ -380,6 +427,10 @@ The GitHub Actions workflow builds an unsigned IPA from source:
   committed, to avoid a ~128 MB binary in the repository).
 - `xcodebuild archive` runs with code signing disabled.
 - The IPA is packaged, uploaded as an artifact and published to Releases.
+- The version is read from the archived `Info.plist`, so the file name, the tag
+  and the source cannot drift apart.
+- After publishing, `altstore-source.json` is rewritten and committed back to
+  main, so updates in signing tools need no manual upkeep.
 
 Run the **Release unsigned IPA** workflow in this repository to produce a new
 build.

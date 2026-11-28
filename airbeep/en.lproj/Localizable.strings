@@ -186,7 +186,12 @@
 "Restore Original Tones?" = "Restore Original Tones?";
 "Restore" = "Restore";
 "This writes the backed-up originals back to the device. The silence effect will be gone until you apply it again." = "This writes the backed-up originals back to the device. The silence effect will be gone until you apply it again.";
-"ToneFit detects the exact format and duration of your device's call-recording disclosure tones, generates matching silent tones, and restores the originals on demand. Back up before the first change so the originals are always recoverable." = "ToneFit detects the exact format and duration of your device's call-recording disclosure tones, generates matching silent tones, and restores the originals on demand. Back up before the first change so the originals are always recoverable.";
+"Spec-matched silence" = "Spec-matched silence";
+"ToneFit reads the disclosure tones on this device, detects their exact format, and generates silence with the same codec, sample rate, channels and frame count — so call recording keeps working." = "ToneFit reads the disclosure tones on this device, detects their exact format, and generates silence with the same codec, sample rate, channels and frame count — so call recording keeps working.";
+"Backup-hash gate" = "Backup-hash gate";
+"Before writing, a SHA-256 check confirms each original still matches its backup, and a file that is already silent is never stored as an original. If they differ, nothing is written." = "Before writing, a SHA-256 check confirms each original still matches its backup, and a file that is already silent is never stored as an original. If they differ, nothing is written.";
+"Judged by waveform" = "Judged by waveform";
+"Check decodes the tone into a waveform and measures its peak level; at or below −60 dBFS it is silent. Silence written by another tool is recognized too." = "Check decodes the tone into a waveform and measures its peak level; at or below −60 dBFS it is silent. Silence written by another tool is recognized too.";
 
 /* Pairing screen: importing a pairing file is the primary route */
 

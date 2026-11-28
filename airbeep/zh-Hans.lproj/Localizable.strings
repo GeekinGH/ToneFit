@@ -186,7 +186,12 @@
 "Restore Original Tones?" = "要恢复原始提示音吗？";
 "Restore" = "恢复";
 "This writes the backed-up originals back to the device. The silence effect will be gone until you apply it again." = "这会把备份的原件写回设备，静音效果将消失，直到你再次应用。";
-"ToneFit detects the exact format and duration of your device's call-recording disclosure tones, generates matching silent tones, and restores the originals on demand. Back up before the first change so the originals are always recoverable." = "ToneFit 会识别设备录音提示音的确切格式与时长，生成等长静音来替换，并可随时恢复原件。请在第一次修改前先备份，确保原件始终可以恢复。";
+"Spec-matched silence" = "同规格静音";
+"ToneFit reads the disclosure tones on this device, detects their exact format, and generates silence with the same codec, sample rate, channels and frame count — so call recording keeps working." = "读取这台设备上的录音提示音并探测确切格式，生成编码、采样率、声道、帧数都一致的静音件，通话录音因此不受影响。";
+"Backup-hash gate" = "备份哈希闸门";
+"Before writing, a SHA-256 check confirms each original still matches its backup, and a file that is already silent is never stored as an original. If they differ, nothing is written." = "写入前用 SHA-256 核对原件是否仍与备份一致；本身没有声音的文件绝不会被存成原件。对不上就不写。";
+"Judged by waveform" = "按波形判断";
+"Check decodes the tone into a waveform and measures its peak level; at or below −60 dBFS it is silent. Silence written by another tool is recognized too." = "检查会把提示音解码成波形并测量峰值音量，−60 dBFS 及以下才算静音；别的工具写的静音同样认。";
 
 /* 配对页：以导入配对文件为主路径 */
 

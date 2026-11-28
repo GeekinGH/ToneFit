@@ -55,6 +55,8 @@ final class ProbePairing: ObservableObject {
     }
 
     private var pinDeadline: Task<Void, Never>?
+    private var heartbeat: Task<Void, Never>?
+    private var appStateObservers: [NSObjectProtocol] = []
     private let netDelegate = ProbeNetServiceDelegate()
     private let notificationDelegate = ProbeNotificationDelegate()
 
@@ -122,6 +124,8 @@ final class ProbePairing: ObservableObject {
         ProbeRustLog.install()
         log("start requested; identity=\(identityState)")
         log("interfaces: \(ProbeInterfaces.summary())")
+        startHeartbeat()
+        installAppStateObservers()
 
         Task {
             await localNetwork.request()
@@ -150,6 +154,7 @@ final class ProbePairing: ObservableObject {
     func stop() {
         pinDeadline?.cancel()
         pinDeadline = nil
+        stopHeartbeat()
         netService?.stop()
         netService = nil
         audio.stop()
@@ -180,6 +185,61 @@ final class ProbePairing: ObservableObject {
     }
 
     // MARK: - Host
+
+    /// Writes a line every five seconds while the host is up.
+    ///
+    /// This is the direct answer to "is LiveContainer freezing the guest while
+    /// the user is in Settings": if the beats keep coming with the same spacing
+    /// while the app reports `background`, the process kept running and the
+    /// missing PIN is not a suspension problem.
+    private func startHeartbeat() {
+        heartbeat?.cancel()
+        let began = Date()
+        heartbeat = Task { [weak self] in
+            var tick = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 5 * 1_000_000_000)
+                guard let self, self.running else { return }
+                tick += 1
+                self.log("heartbeat #\(tick) t=\(Int(Date().timeIntervalSince(began)))s state=\(self.appStateText()) pin=\(self.pin == nil ? "none" : "shown")")
+            }
+        }
+    }
+
+    private func stopHeartbeat() {
+        heartbeat?.cancel()
+        heartbeat = nil
+        for observer in appStateObservers {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        appStateObservers.removeAll()
+    }
+
+    private func appStateText() -> String {
+        switch UIApplication.shared.applicationState {
+        case .active: return "active"
+        case .inactive: return "inactive"
+        case .background: return "background"
+        @unknown default: return "unknown"
+        }
+    }
+
+    private func installAppStateObservers() {
+        guard appStateObservers.isEmpty else { return }
+        let center = NotificationCenter.default
+        let names: [(Notification.Name, String)] = [
+            (UIApplication.didBecomeActiveNotification, "didBecomeActive"),
+            (UIApplication.willResignActiveNotification, "willResignActive"),
+            (UIApplication.didEnterBackgroundNotification, "didEnterBackground"),
+            (UIApplication.willEnterForegroundNotification, "willEnterForeground"),
+        ]
+        for (name, label) in names {
+            let observer = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.log("app \(label)") }
+            }
+            appStateObservers.append(observer)
+        }
+    }
 
     private func log(_ text: String) {
         ProbeLog.shared.append(text)
@@ -235,6 +295,7 @@ final class ProbePairing: ObservableObject {
         netService = nil
         pinDeadline?.cancel()
         pinDeadline = nil
+        stopHeartbeat()
         running = false
         UIApplication.shared.isIdleTimerDisabled = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in

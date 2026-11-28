@@ -145,7 +145,9 @@ final class ToneFitStatusStore: ObservableObject {
             // First run: adopt the current boot time as the baseline. No event —
             // we cannot tell whether a restart happened before the journal existed.
             record.bootAtLastLook = boot
-            changed = true
+            // Only counts as a change when the probe actually returned something,
+            // otherwise every launch would rewrite the file for nothing.
+            changed = boot != nil
         } else if let boot, let stored = record.bootAtLastLook,
                   boot.timeIntervalSince(stored) > 30 {
             record.bootAtLastLook = boot

@@ -142,22 +142,21 @@ flowchart LR
   restoring and checking the tone status all read or write the tone files
   through that tunnel. The home screen shows a **Wi-Fi Required** banner when
   no Wi-Fi interface is up, before anything is attempted.
-- **Pairing** with the app: **always** generate a pairing file on a computer
-  with [iloader](https://github.com/nab138/iloader) or
+- **Pairing** with the app: on **iOS 27+** pair on the device (Settings ›
+  Developer Mode) — the system asks for the **unlock passcode** first, and only
+  then does the pairing code appear. Alternatively generate a pairing file on a
+  computer with [iloader](https://github.com/nab138/iloader) or
   [idevice_pair](https://github.com/jkcoxson/idevice_pair) and import it.
-  iOS 27 offers on-device pairing, but with a sideloaded build the device lists
-  ToneFit and then never connects, so no code appears; it stays as an
-  experimental entry only.
 - **LocalDevVPN** connected (the app links to it in setup).
 - An unsigned IPA sideloaded with your own certificate (SideStore,
   LiveContainer, etc.).
 
 ## Install
 
-1. Download `ToneFit-v1.1.5-unsigned.ipa` from the
-   [v1.1.5 Release](https://github.com/GeekinGH/ToneFit/releases/tag/v1.1.5).
+1. Download `ToneFit-v1.1.6-unsigned.ipa` from the
+   [v1.1.6 Release](https://github.com/GeekinGH/ToneFit/releases/tag/v1.1.6).
    Direct link:
-   `https://github.com/GeekinGH/ToneFit/releases/download/v1.1.5/ToneFit-v1.1.5-unsigned.ipa`
+   `https://github.com/GeekinGH/ToneFit/releases/download/v1.1.6/ToneFit-v1.1.6-unsigned.ipa`
    (`v1.1` and `v1.0` are still available if you need a previous build.)
 2. Sideload it with your own certificate (e.g. SideStore / LiveContainer).
 3. Open ToneFit. The bundle ID is `com.tonefit.app`, so reinstalling keeps your
@@ -199,31 +198,29 @@ On the home screen, tap **Back Up Original Tones**. If the iPhone is not paired
 with the app, the operation fails and an **Airlift Setup Required** card appears
 on the home screen. Tap **Open Airlift Setup** to continue with pairing.
 
-**Pairing path (recommended): import a pairing file**
+**Path one: pair on the device (iOS 27+)**
 
-On-device PIN pairing is unreliable — on a real device the PIN never appeared
-at all (see the note below). Use a computer-generated pairing file instead:
+1. Tap **Start pairing**. The app broadcasts and waits — the button shows
+   "Waiting for pairing…".
+2. Open **Settings › Privacy & Security › Developer Mode › Pair with ToneFit**.
+3. **Enter the unlock passcode first.** The six-dot screen wants the device
+   passcode, not a pairing code.
+4. Only then does the device connect, and a pairing code appears **inside
+   ToneFit** (not in Settings). Type it back into the Settings page.
+
+> **Do not wait for a code on that page.** Those six dots are the unlock
+> passcode. An earlier version of this README wrongly concluded that on-device
+> pairing was broken, because the passcode prompt was mistaken for the pairing
+> code and the flow never went past it.
+
+**Path two: import a computer-generated pairing file**
+
+Use this when on-device pairing is not available (for example below iOS 27):
 
 1. On a computer, generate a **pure pairing file** with iloader or
    `idevice_pair` (1.2.0 works).
 2. In Airlift Setup, tap **Import pairing file** and pick the file.
 3. The app adopts the file into its sandbox and proceeds.
-
-**On-device PIN pairing (experimental, does not currently work)**
-
-It is the secondary button, **Try on-device pairing**, below the import button.
-Tap it, the app broadcasts, then open **Settings › Privacy & Security ›
-Developer Mode › Pair with ToneFit**; if a handshake starts, the PIN appears
-**inside ToneFit**, not in Settings.
-
-> **Real device, iOS 27.0.1, sideloaded: the PIN never appeared.** Ruled out one
-> by one: Bonjour advertising is live (visible with `dns-sd`), the port accepts
-> connections over IPv4 and IPv6 from the LAN, the dual-stack bind was verified,
-> a fresh random host identity changed nothing, turning Developer Mode off and
-> on with two reboots changed nothing, and Reset Location & Privacy changed
-> nothing. The device lists ToneFit and shows the code prompt, but never opens a
-> TCP connection — the host logs no `device connected` at all. That is system
-> behaviour, not something the app can fix. **Import a pairing file instead.**
 
 ### Step 2 — Connect LocalDevVPN and verify from the app
 
@@ -329,7 +326,7 @@ troubleshooting.
 
 | Symptom | What to do |
 |---|---|
-| "Waiting for pairing…" with no PIN | Do not wait. On a sideloaded iOS 27 build the system lists ToneFit but never connects, so the PIN never appears; advertising, the port, dual-stack, a fresh identity, a Developer Mode reset and Reset Location & Privacy were all verified as not the cause. Import a computer-generated pairing file instead. |
+| Stuck on six dots, or "Waiting for pairing…" with no code | That page wants the **unlock passcode**, not the pairing code. Enter the passcode; the device then connects and the pairing code appears inside ToneFit. If it still fails, import a computer-generated pairing file. |
 | "Wi-Fi Required" banner, or operations failing with a note that no Wi-Fi was detected | Connect to Wi-Fi. The tone files are reached through the LocalDevVPN tunnel, which cannot run over cellular, so backup, silence, restore and check all fail without it. The banner clears by itself once Wi-Fi is up (return to the app, or reopen it). |
 | Cannot find Airlift Setup in Settings | It is not in system Settings. It lives in the app: as a home-screen card after a tone operation fails for lack of pairing, or under **Settings (gear icon) › Pairing & Files › Airlift Setup**. |
 | LocalDevVPN shows Connected but ToneFit reports it cannot connect | In Airlift Setup tap **Check and enter** — ToneFit verifies the tunnel by reading a container, not by LocalDevVPN's own status. If it still fails, **reboot the iPhone** and retry. If the tunnel address is on an unexpected subnet, set the correct Device IP in **Advanced Settings**. |

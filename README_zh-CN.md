@@ -117,14 +117,14 @@ flowchart LR
 
 - **iPhone 或 iPad**，系统 **iOS/iPadOS 18.0 – 27.2 B2**。更高版本可能关闭底层文件访问通道，不要升级到支持范围之外。
 - 必须开启 **Wi-Fi**，而且**不只是设置阶段需要**：LocalDevVPN 无法在蜂窝网络下工作，而备份、静音、恢复、检查状态这四个操作都要通过该隧道读写提示音文件。没有 Wi-Fi 时首页会先显示 **Wi-Fi Required** 提示卡片，不会等操作失败了才说。
-- 与 App **配对**：**统一推荐**在电脑上用 [iloader](https://github.com/nab138/iloader) 或 [idevice_pair](https://github.com/jkcoxson/idevice_pair) 生成配对文件后导入。iOS 27 起系统提供「机上配对」，但在侧载环境下设备会列出 ToneFit 却始终不发起连接，配对码不出现，因此机上配对只作为实验入口保留。
+- 与 App **配对**：iOS 27+ 可直接在机上配对（设置 › 开发者模式），**前提是先在系统页面输入手机解锁密码**，配对码才会出现；也可以在电脑上用 [iloader](https://github.com/nab138/iloader) 或 [idevice_pair](https://github.com/jkcoxson/idevice_pair) 生成配对文件后导入。
 - 连接 **LocalDevVPN**（设置流程中会跳转到该 App）。
 - 用自有证书侧载 unsigned IPA（SideStore、LiveContainer 等）。
 
 ## 安装
 
-1. 从 [v1.1.5 Release](https://github.com/GeekinGH/ToneFit/releases/tag/v1.1.5) 下载 `ToneFit-v1.1.5-unsigned.ipa`。
-   直链：`https://github.com/GeekinGH/ToneFit/releases/download/v1.1.5/ToneFit-v1.1.5-unsigned.ipa`
+1. 从 [v1.1.6 Release](https://github.com/GeekinGH/ToneFit/releases/tag/v1.1.6) 下载 `ToneFit-v1.1.6-unsigned.ipa`。
+   直链：`https://github.com/GeekinGH/ToneFit/releases/download/v1.1.6/ToneFit-v1.1.6-unsigned.ipa`
    （需要旧版时 `v1.1`、`v1.0` 仍然保留。）
 2. 用自有证书侧载（如 SideStore / LiveContainer）。
 3. 打开 ToneFit。bundle id 为 `com.tonefit.app`，覆盖安装会保留配对文件和备份。
@@ -154,19 +154,22 @@ flowchart LR
 
 在首页点 **Back Up Original Tones**。如果 iPhone 尚未与 App 配对，操作会失败，首页随即出现 **Airlift Setup Required** 卡片。点 **Open Airlift Setup** 进入配对。
 
-**配对方式（推荐）：导入配对文件**
+**配对方式一：机上配对（iOS 27+）**
 
-机上 PIN 配对不可靠——真机上 PIN 始终没有出现（见下方说明）。请改用电脑生成的配对文件：
+1. 点 **Start pairing**。App 开始广播并等待，按钮显示 "Waiting for pairing…"。
+2. 打开 **设置 › 隐私与安全性 › 开发者模式 › Pair with ToneFit**。
+3. **先输入手机解锁密码**——页面上的六个圆圈要的是锁屏密码，不是配对码。
+4. 输入后设备才会连上 App，配对码随即显示在 **ToneFit App 内**（不是设置里），把它填回设置页即可完成。
+
+> **不要在这一步等配对码。** 六位输入框是解锁密码；配对码出现在 App 里。之前一度误判「机上配对不可用」，其实是在这一页把解锁密码当成了配对码，一直没有往下走。
+
+**配对方式二：导入电脑生成的配对文件**
+
+机上配对走不通时（例如系统版本低于 iOS 27），用这条路：
 
 1. 在电脑上用 iloader 或 `idevice_pair`（1.2.0 可用）生成**纯配对文件**。
 2. 在 Airlift 设置中点 **Import pairing file**，选择该文件。
 3. App 会将该文件纳入沙盒并继续。
-
-**机上 PIN 配对（实验性，当前实测不可用）：**
-
-界面上它叫 **Try on-device pairing**，排在导入按钮下方，只作实验入口。步骤是：点它 → App 开始广播 → 打开 **设置 › 隐私与安全性 › 开发者模式 › Pair with ToneFit** → 若握手开始，PIN 会显示在 **ToneFit App 内**（不是设置里）。
-
-> **真机实测（iOS 27.0.1，侧载）：PIN 始终没有出现。** 已逐项排除：Bonjour 广播正常（`dns-sd` 可见）、端口从局域网 IPv4 与 IPv6 均可连入、双栈绑定已验证、改用全新随机主机身份无效、关闭开发者模式并重启两轮无效、还原「位置与隐私」无效。设备在设置里能列出 ToneFit 并弹出输入密码框，但从不发起 TCP 连接，宿主侧一条 `device connected` 都没有。结论：这是系统侧行为，App 无法修复。**请直接用上面的导入方式。**
 
 ### 第 2 步 —— 连接 LocalDevVPN 并在 App 内验证
 
@@ -239,7 +242,7 @@ LocalDevVPN 显示 "Connected" **不等于** ToneFit 能使用隧道。ToneFit �
 
 | 现象 | 处理方式 |
 |---|---|
-| 一直 "Waiting for pairing…" 且无 PIN | 不要等 PIN。iOS 27 侧载环境下系统会列出 ToneFit 却不发起连接，PIN 不会出现；已验证广播、端口、双栈、身份重置、开发者模式重置、还原位置与隐私均无效。改用电脑生成的配对文件导入。 |
+| 设置页停在六个圆圈 / 一直 "Waiting for pairing…" 且无配对码 | 那个页面要的是**手机解锁密码**，不是配对码。先输锁屏密码，设备才会连上，配对码随后显示在 ToneFit 内。仍不通时改用电脑生成的配对文件导入。 |
 | 首页出现 **Wi-Fi Required**，或操作失败且提示未检测到 Wi-Fi | 连接 Wi-Fi。提示音文件要通过 LocalDevVPN 隧道访问，该隧道无法在蜂窝网络下工作，所以备份、静音、恢复、检查在没有 Wi-Fi 时都会失败。Wi-Fi 连上后回到 App（或重新打开）卡片会自动消失。仅有 Wi-Fi 不会打开 Airlift 设置，仍需先发起提示音操作。 |
 | 设置里找不到 Airlift | 系统设置页没有该入口。它在 App 内：首页卡片（提示音操作因缺少配对失败后出现），或 **设置（右上角齿轮）› 配对与文件 › Airlift 设置**。 |
 | LocalDevVPN 显示已连接但 ToneFit 报告连不上 | 在 Airlift 设置中点 **Check and enter**——ToneFit 通过实际读取容器来验证隧道，而非看 LocalDevVPN 的状态。仍失败则**重启 iPhone** 后重试。若隧道地址网段异常，在 **Advanced Settings** 中设置正确的 Device IP。 |

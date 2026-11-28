@@ -188,11 +188,13 @@
 "ToneFit detects the exact format and duration of your device's call-recording disclosure tones, generates matching silent tones, and restores the originals on demand. Back up before the first change so the originals are always recoverable." = "ToneFit detects the exact format and duration of your device's call-recording disclosure tones, generates matching silent tones, and restores the originals on demand. Back up before the first change so the originals are always recoverable.";
 
 /* Pairing screen: importing a pairing file is the primary route */
-"A pairing file generated on a computer is the reliable route on iOS 26 and later." = "A pairing file generated on a computer is the reliable route on iOS 26 and later.";
-"Try on-device pairing" = "Try on-device pairing";
-"Then open Settings › Privacy & Security › Developer Mode › Pair with ToneFit. If no code appears within a minute, stop and import a pairing file instead." = "Then open Settings › Privacy & Security › Developer Mode › Pair with ToneFit. If no code appears within a minute, stop and import a pairing file instead.";
-"Experimental. On iOS 26 and later the device can list ToneFit in Settings and still never connect, so no code is shown. Import a pairing file if that happens." = "Experimental. On iOS 26 and later the device can list ToneFit in Settings and still never connect, so no code is shown. Import a pairing file if that happens.";
 
 /* Safety gate refusals */
 "Refusing to write: %@ does not match its backup. The original tone may have changed after backup. Restore the originals first, then back up again." = "Refusing to write: %@ does not match its backup. The original tone may have changed after backup. Restore the originals first, then back up again.";
 "Refusing to write: %@ uses an unsupported format and cannot be matched safely." = "Refusing to write: %@ uses an unsupported format and cannot be matched safely.";
+
+/* Pairing screen: unlock passcode versus pairing code */
+"Tap Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneFit. The system asks for your unlock passcode first; the pairing code appears here afterwards." = "Tap Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneFit. The system asks for your unlock passcode first; the pairing code appears here afterwards.";
+"The six-dot screen in Settings wants your unlock passcode, not a pairing code. The pairing code is shown in this app once the device connects." = "The six-dot screen in Settings wants your unlock passcode, not a pairing code. The pairing code is shown in this app once the device connects.";
+/* Home title */
+"Silence Call Recording Tones" = "Silence Call Recording Tones";

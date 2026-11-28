@@ -179,18 +179,12 @@ struct ToneFitRootView: View {
     }
 
     private var header: some View {
-        VStack(spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(.orange.gradient)
-                    .frame(width: 88, height: 88)
-                Image(systemName: "waveform.badge.mic")
-                    .font(.system(size: 38, weight: .semibold))
-                    .foregroundStyle(.white)
-            }
-
-            Text("Call Recording Tone")
+        VStack(spacing: 10) {
+            // No logo mark here: the app has no icon of its own, and a stock
+            // orange glyph read as branding. The title carries the meaning.
+            Text("Silence Call Recording Tones")
                 .font(.title2.bold())
+                .multilineTextAlignment(.center)
             Text("Back up the original disclosure tones, then silence them. Restore the originals at any time.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)

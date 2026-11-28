@@ -188,11 +188,13 @@
 "ToneFit detects the exact format and duration of your device's call-recording disclosure tones, generates matching silent tones, and restores the originals on demand. Back up before the first change so the originals are always recoverable." = "ToneFit 会识别设备录音提示音的确切格式与时长，生成等长静音来替换，并可随时恢复原件。请在第一次修改前先备份，确保原件始终可以恢复。";
 
 /* 配对页：以导入配对文件为主路径 */
-"A pairing file generated on a computer is the reliable route on iOS 26 and later." = "在 iOS 26 及更高版本上，用电脑生成配对文件是可靠的方式。";
-"Try on-device pairing" = "试试本机配对";
-"Then open Settings › Privacy & Security › Developer Mode › Pair with ToneFit. If no code appears within a minute, stop and import a pairing file instead." = "然后前往“设置 › 隐私与安全性 › 开发者模式 › 与 ToneFit 配对”。若一分钟内没有出现配对码，请停止并改用导入配对文件。";
-"Experimental. On iOS 26 and later the device can list ToneFit in Settings and still never connect, so no code is shown. Import a pairing file if that happens." = "实验性功能。在 iOS 26 及更高版本上，设备可能在设置里列出 ToneFit 却始终不发起连接，于是不会显示配对码。遇到这种情况请改用手动导入配对文件。";
 
 /* 安全闸门拒绝写入 */
 "Refusing to write: %@ does not match its backup. The original tone may have changed after backup. Restore the originals first, then back up again." = "已拒绝写入：%@ 与备份不一致。原件可能在备份后被改动。请先恢复原始提示音，再重新备份。";
 "Refusing to write: %@ uses an unsupported format and cannot be matched safely." = "已拒绝写入：%@ 的格式不受支持，无法安全匹配。";
+
+/* 配对页：解锁密码与配对码的区别 */
+"Tap Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneFit. The system asks for your unlock passcode first; the pairing code appears here afterwards." = "点「开始配对」，然后打开“设置 › 隐私与安全性 › 开发者模式 › 与 ToneFit 配对”。系统会先要求输入手机解锁密码，之后配对码才会显示在本 App 内。";
+"The six-dot screen in Settings wants your unlock passcode, not a pairing code. The pairing code is shown in this app once the device connects." = "设置里那个六个圆圈的页面要的是手机解锁密码，不是配对码。配对码会在设备连上后显示在本 App 内。";
+/* 首页标题 */
+"Silence Call Recording Tones" = "静音通话录音提示音";

@@ -1,8 +1,8 @@
 name: Build PairingProbe IPA
 
-# The probe is a diagnostic build, not part of ToneFit. It gets its own
-# workflow so a ToneFit release no longer carries an unchanged probe, and a
-# probe change no longer bumps the ToneFit version.
+# The probe is a private diagnostic build, not part of ToneFit. It gets its own
+# workflow so a ToneFit release never carries it, and a probe change never bumps
+# the ToneFit version. Artifacts only — nothing is published to Releases.
 on:
   push:
     branches:
@@ -86,30 +86,3 @@ jobs:
           name: PairingProbe-unsigned
           path: ${{ runner.temp }}/PairingProbe-unsigned.ipa
           retention-days: 90
-
-      - name: Publish probe to Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: probe
-          name: PairingProbe (latest diagnostic build)
-          overwrite_files: true
-          body: |
-            Diagnostic build, not an app you need for daily use. Install it
-            outside LiveContainer — the container's process holds the local
-            network permission, so Bonjour behaves differently there.
-
-            It only advertises a pairing host and reports the PIN, the Bonjour
-            state and a timestamped timeline. It reads and writes no tone files
-            and never touches ToneFit's pairing record, so it is safe to install
-            alongside ToneFit.
-
-            **Build info — use this to verify you have the latest file:**
-
-            - Commit: `${{ github.sha }}`
-            - Built (UTC): ${{ steps.package.outputs.built }}
-            - PairingProbe: ${{ steps.package.outputs.size }} bytes, SHA-256 `${{ steps.package.outputs.sha256 }}`
-
-            Unsigned build — sideload with your own certificate.
-          files: |
-            ${{ runner.temp }}/PairingProbe-unsigned.ipa
-          fail_on_unmatched_files: true

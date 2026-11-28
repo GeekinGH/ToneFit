@@ -96,10 +96,6 @@ jobs:
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            The diagnostic probe is no longer attached to every ToneFit release.
-            It lives in the `probe` release and is rebuilt only when its own
-            source changes.
-
             v1.1.4 drops the logo, name and version block from the top of
             Settings, since the home screen already states all three.
 

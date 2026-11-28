@@ -8,22 +8,49 @@ struct ToneFitRootView: View {
     @State private var showingAbout = false
     @State private var showingAirliftSetup = false
     @State private var showingJournal = false
+    @State private var confirmingSilence = false
+    @State private var confirmingRestore = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 content.padding(20)
+                    .confirmationDialog(
+                        "Apply Silence?",
+                        isPresented: $confirmingSilence,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Apply Silence") {
+                            Task { await service.applySilentTone() }
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("This writes silent tone files into the system recording-tone folder and overwrites what is there now. Your backed-up originals are untouched, so you can restore them at any time.")
+                    }
+                    .confirmationDialog(
+                        "Restore Original Tones?",
+                        isPresented: $confirmingRestore,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Restore", role: .destructive) {
+                            Task { await service.restoreSystemTone() }
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("This writes the backed-up originals back to the device. The silence effect will be gone until you apply it again.")
+                    }
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("ToneFit")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showingAbout = true
                     } label: {
-                        Image(systemName: "info.circle")
+                        Image(systemName: "gearshape")
                     }
-                    .accessibilityLabel("About")
+                    .accessibilityLabel("Settings")
                 }
             }
         }
@@ -197,7 +224,9 @@ struct ToneFitRootView: View {
     private var toneActions: some View {
         VStack(spacing: 14) {
             Button {
-                Task { await service.applySilentTone() }
+                // A mis-tap used to write to the device straight away, so the
+                // actual write now waits for an explicit confirmation.
+                confirmingSilence = true
             } label: {
                 Label {
                     primaryTitle
@@ -214,7 +243,7 @@ struct ToneFitRootView: View {
 
             if service.backupReady {
                 Button {
-                    Task { await service.restoreSystemTone() }
+                    confirmingRestore = true
                 } label: {
                     Label("Restore original tone", systemImage: "arrow.uturn.backward.circle.fill")
                         .font(.headline)

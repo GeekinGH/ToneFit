@@ -84,7 +84,7 @@ struct ToneFitAboutView: View {
                 }
 
             }
-            .navigationTitle("About ToneFit")
+            .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

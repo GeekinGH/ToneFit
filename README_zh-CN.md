@@ -146,7 +146,7 @@ flowchart LR
 
 请按下面的顺序使用。
 
-> **重要：设置页里没有 Airlift 入口。** Airlift 设置只会在**某个操作因缺少配对而失败之后**才出现在首页。仅连接 Wi-Fi 不会让它出现。正常的进入方式是：点 **Back Up Original Tones**（或其他提示音操作）——如果 App 没有配对记录，首页就会出现 **Airlift Setup Required** 卡片，在那里点 **Open Airlift Setup**。也可以随时从 **关于 › 配对与文件 › Airlift 设置** 主动进入。
+> **重要：设置页里没有 Airlift 入口。** Airlift 设置只会在**某个操作因缺少配对而失败之后**才出现在首页。仅连接 Wi-Fi 不会让它出现。正常的进入方式是：点 **Back Up Original Tones**（或其他提示音操作）——如果 App 没有配对记录，首页就会出现 **Airlift Setup Required** 卡片，在那里点 **Open Airlift Setup**。也可以随时从 **设置（右上角齿轮）› 配对与文件 › Airlift 设置** 主动进入。
 
 ### 第 0 步 —— Wi-Fi
 
@@ -229,7 +229,7 @@ LocalDevVPN 显示 "Connected" **不等于** ToneFit 能使用隧道。ToneFit �
 
 ### 高级设置
 
-**About › Advanced Settings** 可设置回环连接的自定义 **Device IP**（默认 `10.7.0.1`），并查看实时网络接口。仅当你的 LocalDevVPN 使用不同设备 IP 时才需要修改。**About › Runtime Log › Export Log** 可导出配对／隧道／文件操作日志用于排障。
+**设置（右上角齿轮）› Advanced Settings** 可设置回环连接的自定义 **Device IP**（默认 `10.7.0.1`），并查看实时网络接口。仅当你的 LocalDevVPN 使用不同设备 IP 时才需要修改。**设置（右上角齿轮）› Runtime Log › Export Log** 可导出配对／隧道／文件操作日志用于排障。
 
 ## 限制与须知
 
@@ -245,7 +245,7 @@ LocalDevVPN 显示 "Connected" **不等于** ToneFit 能使用隧道。ToneFit �
 |---|---|
 | 一直 "Waiting for pairing…" 且无 PIN | 不要等 PIN——机上配对不可靠，PIN 可能始终不出现。改用电脑生成的配对文件导入。 |
 | 首页出现 **Wi-Fi Required**，或操作失败且提示未检测到 Wi-Fi | 连接 Wi-Fi。提示音文件要通过 LocalDevVPN 隧道访问，该隧道无法在蜂窝网络下工作，所以备份、静音、恢复、检查在没有 Wi-Fi 时都会失败。Wi-Fi 连上后回到 App（或重新打开）卡片会自动消失。仅有 Wi-Fi 不会打开 Airlift 设置，仍需先发起提示音操作。 |
-| 设置里找不到 Airlift | 系统设置页没有该入口。它在 App 内：首页卡片（提示音操作因缺少配对失败后出现），或 **关于 › 配对与文件 › Airlift 设置**。 |
+| 设置里找不到 Airlift | 系统设置页没有该入口。它在 App 内：首页卡片（提示音操作因缺少配对失败后出现），或 **设置（右上角齿轮）› 配对与文件 › Airlift 设置**。 |
 | LocalDevVPN 显示已连接但 ToneFit 报告连不上 | 在 Airlift 设置中点 **Check and enter**——ToneFit 通过实际读取容器来验证隧道，而非看 LocalDevVPN 的状态。仍失败则**重启 iPhone** 后重试。若隧道地址网段异常，在 **Advanced Settings** 中设置正确的 Device IP。 |
 | 提示 "Refusing to write: … does not match its backup" | 原件在备份后发生变化。先恢复原件，再重新备份。 |
 | 状态检查显示 "unverifiable" | 该 iOS 版本不支持可靠的回读校验。请打测试电话确认，并检查通话录音是否正常。 |

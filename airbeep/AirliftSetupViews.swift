@@ -97,53 +97,78 @@ struct AirliftPairingView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             Spacer()
+            header
+            intro
+            PairingToolLinks()
+            if let error {
+                Text(error).foregroundStyle(.red)
+            }
+            Spacer()
+            // Import first: a file made on a computer is the route that works
+            // on every system version this app runs on. On-device pairing stays
+            // available below as an experiment, never as the suggested path.
+            importPairingButton
+                .buttonStyle(.borderedProminent)
+            if onDevicePairingSupported {
+                onDeviceSection
+            }
+        }
+        .padding(24)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 12) {
             Image(systemName: "iphone.gen3.radiowaves.left.and.right")
                 .font(.system(size: 44))
                 .foregroundStyle(.tint)
             Text("Pair this iPhone")
                 .font(.largeTitle.bold())
-            if onDevicePairingSupported {
-                Text("Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneFit.")
-                    .foregroundStyle(.secondary)
-                if let pin {
-                    Text(pin).font(.largeTitle.monospacedDigit())
-                }
-            } else {
-                Text("This system version cannot pair directly on the iPhone. Generate a pairing file on a computer with iloader or idevice_pair, then import it here.")
-                    .foregroundStyle(.secondary)
-                PairingToolLinks()
-            }
-            if let error {
-                Text(error).foregroundStyle(.red)
-            }
-            Spacer()
-            if onDevicePairingSupported {
-                Button(action: onStart) {
-                    if running {
-                        ProgressView("Waiting for pairing…")
-                            .frame(maxWidth: .infinity)
-                    } else {
-                        Text("Start pairing")
-                            .frame(maxWidth: .infinity)
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(running)
-            }
-
-            // Conditional modifiers cannot use a ternary between two different
-            // ButtonStyle types (Swift infers against ButtonStyle itself, which
-            // has no .bordered). Apply each branch separately instead.
-            if onDevicePairingSupported {
-                importPairingButton
-                    .buttonStyle(.bordered)
-            } else {
-                importPairingButton
-                    .buttonStyle(.borderedProminent)
-            }
         }
-        .padding(24)
+    }
+
+    private var intro: some View {
+        Text(introText)
+            .foregroundStyle(.secondary)
+    }
+
+    private var introText: String {
+        if onDevicePairingSupported {
+            return String(localized: "A pairing file generated on a computer is the reliable route on iOS 26 and later.")
+        }
+        return String(localized: "This system version cannot pair directly on the iPhone. Generate a pairing file on a computer with iloader or idevice_pair, then import it here.")
+    }
+
+    private var onDeviceSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button(action: onStart) {
+                if running {
+                    ProgressView("Waiting for pairing…")
+                        .frame(maxWidth: .infinity)
+                } else {
+                    Text("Try on-device pairing")
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .disabled(running)
+
+            if let pin {
+                Text(pin).font(.largeTitle.monospacedDigit())
+            }
+            Text(onDeviceHint)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    /// Says what the experiment cannot promise, in the place the person taps,
+    /// so nobody waits on a code that never arrives.
+    private var onDeviceHint: String {
+        if running {
+            return String(localized: "Then open Settings › Privacy & Security › Developer Mode › Pair with ToneFit. If no code appears within a minute, stop and import a pairing file instead.")
+        }
+        return String(localized: "Experimental. On iOS 26 and later the device can list ToneFit in Settings and still never connect, so no code is shown. Import a pairing file if that happens.")
     }
 
     private var importPairingButton: some View {

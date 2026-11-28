@@ -69,11 +69,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/Payload"
           cp -R "$RUNNER_TEMP/tonefit.xcarchive/Products/Applications/airbeep.app" "$RUNNER_TEMP/Payload/"
           cd "$RUNNER_TEMP"
-          zip -qry "ToneFit-v1.1.4-unsigned.ipa" Payload
+          zip -qry "ToneFit-v1.1.5-unsigned.ipa" Payload
           rm -rf Payload
 
-          SHA=$(shasum -a 256 "ToneFit-v1.1.4-unsigned.ipa" | cut -d' ' -f1)
-          SIZE=$(stat -f%z "ToneFit-v1.1.4-unsigned.ipa")
+          SHA=$(shasum -a 256 "ToneFit-v1.1.5-unsigned.ipa" | cut -d' ' -f1)
+          SIZE=$(stat -f%z "ToneFit-v1.1.5-unsigned.ipa")
           BUILT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
           echo "size=$SIZE" >> "$GITHUB_OUTPUT"
@@ -83,18 +83,28 @@ jobs:
       - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ToneFit-v1.1.4-unsigned
-          path: ${{ runner.temp }}/ToneFit-v1.1.4-unsigned.ipa
+          name: ToneFit-v1.1.5-unsigned
+          path: ${{ runner.temp }}/ToneFit-v1.1.5-unsigned.ipa
           retention-days: 30
 
       - name: Publish unsigned IPA to Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.4
-          name: ToneFit v1.1.4 (unsigned)
+          tag_name: v1.1.5
+          name: ToneFit v1.1.5 (unsigned)
           overwrite_files: true
           body: |
             Unsigned IPA. Sideload with your own certificate.
+
+            v1.1.5 stops pointing people at on-device pairing. Importing a
+            pairing file generated on a computer is now the primary button; the
+            on-device broadcast is a secondary "Try on-device pairing" entry
+            with a note that says the device can list ToneFit and still never
+            connect. That is what a sideloaded iOS 27 build does: advertising is
+            live, the port answers over IPv4 and IPv6, dual-stack is verified,
+            but the system never opens the connection, so no code is produced.
+            A fresh host identity, two Developer Mode resets and Reset Location
+            & Privacy changed none of it.
 
             v1.1.4 drops the logo, name and version block from the top of
             Settings, since the home screen already states all three.
@@ -137,5 +147,5 @@ jobs:
 
             These are unsigned builds — not notarized, not on the App Store.
           files: |
-            ${{ runner.temp }}/ToneFit-v1.1.4-unsigned.ipa
+            ${{ runner.temp }}/ToneFit-v1.1.5-unsigned.ipa
           fail_on_unmatched_files: true

@@ -39,7 +39,7 @@ enum CallRecordingToneError: LocalizedError {
         case .verificationFailed(let name):
             String(format: String(localized: "Could not verify %@ after writing."), name)
         case .languageRestoreRequired:
-            String(localized: "The original tones were not backed up before they were replaced. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate the original tones, then reopen .")
+            String(localized: "The original tones were not backed up before they were replaced. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate the original tones, then reopen ToneFit.")
         case .nothingToBackup:
             String(localized: "The tones on this device are already silent, so there are no originals left to back up. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate them, then try again.")
         case .backupIncomplete:

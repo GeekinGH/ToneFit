@@ -4,6 +4,12 @@ on:
   push:
     branches:
       - main
+    # The diagnostic probe lives in its own workflow. Without this filter every
+    # probe change would also ship a new ToneFit release, and every ToneFit
+    # change would re-upload a probe that had not moved.
+    paths-ignore:
+      - "PairingProbe/**"
+      - ".github/workflows/probe-unsigned.yml"
   workflow_dispatch:
 
 permissions:
@@ -55,19 +61,7 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
 
-      - name: Build unsigned probe archive
-        run: |
-          xcodebuild archive \
-            -project airbeep.xcodeproj \
-            -scheme PairingProbe \
-            -configuration Release \
-            -destination "generic/platform=iOS" \
-            -archivePath "$RUNNER_TEMP/probe.xcarchive" \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
-
-      - name: Package unsigned IPAs
+      - name: Package unsigned IPA
         id: package
         run: |
           set -euo pipefail
@@ -75,46 +69,41 @@ jobs:
           mkdir -p "$RUNNER_TEMP/Payload"
           cp -R "$RUNNER_TEMP/tonefit.xcarchive/Products/Applications/airbeep.app" "$RUNNER_TEMP/Payload/"
           cd "$RUNNER_TEMP"
-          zip -qry "ToneFit-v1.1.3-unsigned.ipa" Payload
+          zip -qry "ToneFit-v1.1.4-unsigned.ipa" Payload
           rm -rf Payload
 
-          mkdir -p "$RUNNER_TEMP/Payload"
-          cp -R "$RUNNER_TEMP/probe.xcarchive/Products/Applications/PairingProbe.app" "$RUNNER_TEMP/Payload/"
-          zip -qry "PairingProbe-unsigned.ipa" Payload
-          rm -rf Payload
-
-          SHA=$(shasum -a 256 "ToneFit-v1.1.3-unsigned.ipa" | cut -d' ' -f1)
-          SIZE=$(stat -f%z "ToneFit-v1.1.3-unsigned.ipa")
-          PROBE_SHA=$(shasum -a 256 "PairingProbe-unsigned.ipa" | cut -d' ' -f1)
-          PROBE_SIZE=$(stat -f%z "PairingProbe-unsigned.ipa")
+          SHA=$(shasum -a 256 "ToneFit-v1.1.4-unsigned.ipa" | cut -d' ' -f1)
+          SIZE=$(stat -f%z "ToneFit-v1.1.4-unsigned.ipa")
           BUILT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
           echo "size=$SIZE" >> "$GITHUB_OUTPUT"
-          echo "probe_sha256=$PROBE_SHA" >> "$GITHUB_OUTPUT"
-          echo "probe_size=$PROBE_SIZE" >> "$GITHUB_OUTPUT"
           echo "built=$BUILT" >> "$GITHUB_OUTPUT"
           echo "ToneFit sha256=$SHA ($SIZE bytes)"
-          echo "PairingProbe sha256=$PROBE_SHA ($PROBE_SIZE bytes)"
 
       - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ToneFit-v1.1.3-unsigned
-          path: |
-            ${{ runner.temp }}/ToneFit-v1.1.3-unsigned.ipa
-            ${{ runner.temp }}/PairingProbe-unsigned.ipa
+          name: ToneFit-v1.1.4-unsigned
+          path: ${{ runner.temp }}/ToneFit-v1.1.4-unsigned.ipa
           retention-days: 30
 
       - name: Publish unsigned IPA to Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.3
-          name: ToneFit v1.1.3 (unsigned)
+          tag_name: v1.1.4
+          name: ToneFit v1.1.4 (unsigned)
           overwrite_files: true
           body: |
-            Unsigned IPAs. Sideload with your own certificate.
+            Unsigned IPA. Sideload with your own certificate.
 
-            v1.1.3 fixes what v1.1.2 got wrong about those prompts. They are
+            The diagnostic probe is no longer attached to every ToneFit release.
+            It lives in the `probe` release and is rebuilt only when its own
+            source changes.
+
+            v1.1.4 drops the logo, name and version block from the top of
+            Settings, since the home screen already states all three.
+
+            v1.1.3 fixes what v1.1.2 got wrong about the write prompts. They are
             now centred alerts with a visible Cancel button: the v1.1.2 dialogs
             were drawn as a bubble on iOS 26 and above, which hides the cancel
             action, and stacking two dialogs on one view meant the restore
@@ -144,20 +133,13 @@ jobs:
             restarted and what each check found. Nothing about the write path, the
             backup or the safety gate changed.
 
-            **Build info — use this to verify you have the latest files:**
+            **Build info — use this to verify you have the latest file:**
 
             - Commit: `${{ github.sha }}`
             - Built (UTC): ${{ steps.package.outputs.built }}
             - ToneFit: ${{ steps.package.outputs.size }} bytes, SHA-256 `${{ steps.package.outputs.sha256 }}`
-            - PairingProbe: ${{ steps.package.outputs.probe_size }} bytes, SHA-256 `${{ steps.package.outputs.probe_sha256 }}`
-
-            `PairingProbe` is a diagnostic build: it only advertises a pairing host
-            and shows the PIN, the Bonjour state and a timestamped timeline. It does
-            not read or write any tone files and it never touches ToneFit's pairing
-            record, so it is safe to install alongside ToneFit.
 
             These are unsigned builds — not notarized, not on the App Store.
           files: |
-            ${{ runner.temp }}/ToneFit-v1.1.3-unsigned.ipa
-            ${{ runner.temp }}/PairingProbe-unsigned.ipa
+            ${{ runner.temp }}/ToneFit-v1.1.4-unsigned.ipa
           fail_on_unmatched_files: true

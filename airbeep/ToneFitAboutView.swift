@@ -9,24 +9,6 @@ struct ToneFitAboutView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    VStack(spacing: 12) {
-                        Image(systemName: "waveform.badge.mic")
-                            .font(.system(size: 42, weight: .semibold))
-                            .foregroundStyle(.orange)
-                            .frame(width: 78, height: 78)
-                            .background(.orange.opacity(0.12), in: .circle)
-
-                        Text("ToneFit")
-                            .font(.title2.bold())
-                        Text(versionText)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                }
-
                 Section("Introduction") {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("ToneFit detects the exact format and duration of your device's call-recording disclosure tones, generates matching silent tones, and restores the originals on demand. Back up before the first change so the originals are always recoverable.")
@@ -103,16 +85,6 @@ struct ToneFitAboutView: View {
                 ToneFitBackupView()
             }
         }
-    }
-
-    /// Marketing version plus build number, e.g. `Version 2.5.1 (9)`.
-    ///
-    /// Built with String(format:) rather than SwiftUI interpolation so the
-    /// lookup key is the literal "%@" form present in both catalogs.
-    private var versionText: String {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
-        return String(format: String(localized: "Version %@ (%@)"), version, build)
     }
 }
 

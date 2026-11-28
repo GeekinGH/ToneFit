@@ -110,7 +110,7 @@ struct ToneFitBackupView: View {
             HStack(spacing: 8) {
                 Image(systemName: entry.exists ? "doc.fill" : "doc")
                     .foregroundStyle(entry.exists ? Color.accentColor : Color.secondary)
-                Text(verbatim: entry.name)
+                Text(verbatim: entry.displayName)
                     .font(.subheadline.monospaced())
                 Spacer(minLength: 8)
                 Text(verbatim: entry.sizeText)

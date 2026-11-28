@@ -149,10 +149,11 @@ flowchart LR
 
 ## Install
 
-1. Download `ToneFit-v1.0-unsigned.ipa` from the
-   [v1.0 Release](https://github.com/GeekinGH/ToneFit/releases/tag/v1.0).
+1. Download `ToneFit-v1.1-unsigned.ipa` from the
+   [v1.1 Release](https://github.com/GeekinGH/ToneFit/releases/tag/v1.1).
    Direct link:
-   `https://github.com/GeekinGH/ToneFit/releases/download/v1.0/ToneFit-v1.0-unsigned.ipa`
+   `https://github.com/GeekinGH/ToneFit/releases/download/v1.1/ToneFit-v1.1-unsigned.ipa`
+   (`v1.0` is still available if you need the previous build.)
 2. Sideload it with your own certificate (e.g. SideStore / LiveContainer).
 3. Open ToneFit. The bundle ID is `com.tonefit.app`, so reinstalling keeps your
    pairing file and backups.
@@ -161,17 +162,24 @@ The build is **unsigned** — it is not notarized and is not on the App Store.
 
 ## Usage — step by step
 
-The home screen has three main actions: **Silence recording tone**,
-**Back Up Original Tones** (becomes **Restore original tone** once a backup
-exists), and **Check tone status**. Use them in this order.
+The home screen is a status line, two buttons and a link:
+
+| Element | What it is |
+|---|---|
+| **Status line** | What ToneFit last recorded — *Silenced · confirmed*, *Silenced · not confirmed after a restart*, *Silence is gone*, and so on — with a small **Check** button on the right |
+| **Primary button** | **Silence recording tone**, or **Reapply silence** once silence has been applied; becomes **Silence failed — tap to fix** when a check finds the originals back |
+| **Second button** | **Back Up Original Tones**, or **Restore original tone** once a backup exists |
+| **Change log** | Timestamped list of what happened: applied, restored, restarted, checked |
+
+Use them in this order.
 
 > **Important: there is no Airlift entry in Settings.** Airlift Setup appears on
 > the home screen **only after an operation fails because pairing is missing**.
 > Connecting to Wi-Fi alone does not show it. The normal way in is to tap
 > **Back Up Original Tones** (or another tone action); if the app has no pairing
 > record, an **Airlift Setup Required** card appears on the home screen. Tap
-> **Open Airlift Setup** there. (The **About** page only has Advanced Settings
-> and the log export — no Airlift entry.)
+> **Open Airlift Setup** there. You can also open it deliberately at any time
+> from **About › Pairing & Files › Airlift Setup**.
 
 ### Step 0 — Wi-Fi
 
@@ -249,12 +257,32 @@ breaking call recording. Keep the app open until the operation finishes.
 
 ### Step 5 — Check the result
 
-Tap **Check tone status**. It reports one of three states:
+Tap **Check** in the status card. It reports one of three states:
 
 - the recording tones are silenced,
 - the originals are still in place (silence did not take effect), or
 - the silence was written but could not be verified automatically on this iOS
   release — in that case, confirm by making a test call.
+
+### What the status line means
+
+It is a record, not a live reading. ToneFit is not a background service: it only
+observes while it is open, so the line describes the last thing it knows, always
+with a timestamp.
+
+| Line | Meaning |
+|---|---|
+| *Silenced · confirmed* | Silence was written and read back at that time |
+| *Silenced · not confirmed* | Silence was written, but nothing has confirmed it since |
+| *Silenced · not confirmed after a restart* | Same, and the device restarted afterwards — the most common way silence disappears |
+| *Silence is gone* | A check found the original tones back. Either the device restarted or iOS regenerated them |
+| *Original tones* | Nothing is applied, or the originals were restored on purpose |
+
+Only **Check** turns a belief into a confirmation, and it stays manual on
+purpose: the read channel is unreliable on some iOS releases, so an automatic
+check would either fail on every launch or lock the buttons behind a broken
+read. A missing entry in the change log means nothing was observed — not that
+nothing happened.
 
 ### Step 6 — Restore at any time
 
@@ -294,7 +322,7 @@ troubleshooting.
 |---|---|
 | "Waiting for pairing…" with no PIN | Do not wait for the PIN — on-device pairing is unreliable and the PIN may never appear. Import a computer-generated pairing file instead. |
 | "Wi-Fi Required" | Connect to Wi-Fi; LocalDevVPN cannot run over cellular. Wi-Fi alone does not open Airlift Setup — start a tone action first. |
-| Cannot find Airlift Setup in Settings | It is not in Settings. It only appears as a home-screen card after a tone operation fails for lack of pairing. |
+| Cannot find Airlift Setup in Settings | It is not in system Settings. It lives in the app: as a home-screen card after a tone operation fails for lack of pairing, or under **About › Pairing & Files › Airlift Setup**. |
 | LocalDevVPN shows Connected but ToneFit reports it cannot connect | In Airlift Setup tap **Check and enter** — ToneFit verifies the tunnel by reading a container, not by LocalDevVPN's own status. If it still fails, **reboot the iPhone** and retry. If the tunnel address is on an unexpected subnet, set the correct Device IP in **Advanced Settings**. |
 | "Refusing to write: … does not match its backup" | The original changed after backup. Restore the originals, then back up again. |
 | Tone status says "unverifiable" | This iOS release does not reliably support read-back. Make a test call to confirm, and check that call recording still works. |

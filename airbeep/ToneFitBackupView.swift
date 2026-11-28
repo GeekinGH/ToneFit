@@ -259,6 +259,13 @@ enum BackupArchive {
         if hasPairing {
             try? fm.copyItem(at: pairingURL, to: staging.appending(path: "aircard_pairing.plist"))
         }
+        // The change journal is not needed to restore anything, but it is the
+        // only record of when silence was applied, so it is worth keeping next
+        // to the files it describes.
+        try? fm.copyItem(
+            at: ToneFitStatusStore.fileURL,
+            to: staging.appending(path: "ToneFitStatus.json")
+        )
 
         try readmeText().write(
             to: staging.appending(path: "README.txt"),
@@ -311,9 +318,10 @@ enum BackupArchive {
 
         OriginalTones/         the system disclosure tones saved before the first change
         aircard_pairing.plist  the pairing record Airlift uses to reach the system volume
+        ToneFitStatus.json     when silence was applied, and what was checked since
 
-        Keep both. Reinstalling ToneFit clears its Documents folder, and without
-        OriginalTones the only way back is changing the system language once.
+        Keep the first two. Reinstalling ToneFit clears its Documents folder, and
+        without OriginalTones the only way back is changing the system language once.
 
         ---
 
@@ -321,8 +329,9 @@ enum BackupArchive {
 
         OriginalTones/         首次修改前保存的系统录音提示音原始文件
         aircard_pairing.plist  Airlift 访问系统卷所用的配对文件
+        ToneFitStatus.json     静音的应用时间与之后的检查记录
 
-        两者都要保留。重装 ToneFit 会清空其 Documents 目录；若没有 OriginalTones，
+        前两项都要保留。重装 ToneFit 会清空其 Documents 目录；若没有 OriginalTones，
         只能通过更改一次系统语言让 iOS 重新生成原始提示音。
         """
     }

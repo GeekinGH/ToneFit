@@ -125,8 +125,9 @@ flowchart LR
 
 ## 安装
 
-1. 从 [v1.0 Release](https://github.com/GeekinGH/ToneFit/releases/tag/v1.0) 下载 `ToneFit-v1.0-unsigned.ipa`。
-   直链：`https://github.com/GeekinGH/ToneFit/releases/download/v1.0/ToneFit-v1.0-unsigned.ipa`
+1. 从 [v1.1 Release](https://github.com/GeekinGH/ToneFit/releases/tag/v1.1) 下载 `ToneFit-v1.1-unsigned.ipa`。
+   直链：`https://github.com/GeekinGH/ToneFit/releases/download/v1.1/ToneFit-v1.1-unsigned.ipa`
+   （需要旧版时 `v1.0` 仍然保留。）
 2. 用自有证书侧载（如 SideStore / LiveContainer）。
 3. 打开 ToneFit。bundle id 为 `com.tonefit.app`，覆盖安装会保留配对文件和备份。
 
@@ -134,7 +135,16 @@ flowchart LR
 
 ## 使用说明（按顺序）
 
-首页有三个主要操作：**Silence recording tone**（静音提示音）、**Back Up Original Tones**（备份原件，备份后变为 **Restore original tone** 恢复原件），以及 **Check tone status**（检查提示音状态）。请按下面的顺序使用。
+首页由一行状态、两个按钮和一个链接组成：
+
+| 元素 | 是什么 |
+|---|---|
+| **状态行** | ToneFit 最近一次记录的结果——*已静音 · 已确认*、*已静音 · 重启后未确认*、*静音已失效* 等，右侧有小型 **检查** 按钮 |
+| **主按钮** | **静音录音提示音**；应用过静音后变为 **重新应用静音**；若检查发现变回原声，变为 **静音已失效，点击修复** |
+| **次按钮** | **备份原始提示音**；已有备份后变为 **恢复原始提示音** |
+| **变更记录** | 带时间戳的事件列表：应用、恢复、重启、检查 |
+
+请按下面的顺序使用。
 
 > **重要：设置页里没有 Airlift 入口。** Airlift 设置只会在**某个操作因缺少配对而失败之后**才出现在首页。仅连接 Wi-Fi 不会让它出现。正常的进入方式是：点 **Back Up Original Tones**（或其他提示音操作）——如果 App 没有配对记录，首页就会出现 **Airlift Setup Required** 卡片，在那里点 **Open Airlift Setup**。（**About** 页只有高级设置和日志导出，没有 Airlift 入口。）
 
@@ -191,11 +201,25 @@ LocalDevVPN 显示 "Connected" **不等于** ToneFit 能使用隧道。ToneFit �
 
 ### 第 5 步 —— 检查结果
 
-点 **Check tone status**，会返回三种结果之一：
+点状态行右侧的 **检查**，会返回三种结果之一：
 
 - 提示音已静音；
 - 原件仍在（静音未生效）；
 - 静音已写入，但该 iOS 版本无法自动校验——此时请打一通测试电话确认，并检查通话录音是否正常。
+
+### 状态行怎么读
+
+它是一份记录，不是实时读数。ToneFit 不是常驻服务，只在你打开它的时候观察，所以这行永远写的是「最近一次知道的情况」，并带时间戳。
+
+| 显示 | 含义 |
+|---|---|
+| *已静音 · 已确认* | 静音写入后成功回读确认过 |
+| *已静音 · 未确认* | 静音写入过，但此后没有任何确认 |
+| *已静音 · 重启后未确认* | 同上，且此后设备重启过——这是静音失效最常见的原因 |
+| *静音已失效* | 检查发现已变回原声。可能设备重启过，也可能 iOS 重新生成了提示音 |
+| *原始提示音* | 没有应用过，或已主动恢复原音 |
+
+只有 **检查** 能把「相信」变成「确认」，并且刻意保持手动：部分 iOS 版本的读取通道不可靠，自动检查要么每次启动都报错，要么把按钮锁在一个坏掉的读取后面。变更记录里没有某条记录，只代表当时没被观察到，不代表没有发生。
 
 ### 第 6 步 —— 随时恢复
 
@@ -221,7 +245,7 @@ LocalDevVPN 显示 "Connected" **不等于** ToneFit 能使用隧道。ToneFit �
 |---|---|
 | 一直 "Waiting for pairing…" 且无 PIN | 不要等 PIN——机上配对不可靠，PIN 可能始终不出现。改用电脑生成的配对文件导入。 |
 | 显示 "Wi-Fi Required" | 连接 Wi-Fi；LocalDevVPN 无法在蜂窝网络下工作。仅有 Wi-Fi 不会打开 Airlift 设置，需先发起提示音操作。 |
-| 设置里找不到 Airlift | 设置页没有该入口。它只会在提示音操作因缺少配对而失败后，作为首页卡片出现。 |
+| 设置里找不到 Airlift | 系统设置页没有该入口。它在 App 内：首页卡片（提示音操作因缺少配对失败后出现），或 **关于 › 配对与文件 › Airlift 设置**。 |
 | LocalDevVPN 显示已连接但 ToneFit 报告连不上 | 在 Airlift 设置中点 **Check and enter**——ToneFit 通过实际读取容器来验证隧道，而非看 LocalDevVPN 的状态。仍失败则**重启 iPhone** 后重试。若隧道地址网段异常，在 **Advanced Settings** 中设置正确的 Device IP。 |
 | 提示 "Refusing to write: … does not match its backup" | 原件在备份后发生变化。先恢复原件，再重新备份。 |
 | 状态检查显示 "unverifiable" | 该 iOS 版本不支持可靠的回读校验。请打测试电话确认，并检查通话录音是否正常。 |

@@ -185,6 +185,9 @@ final class CallRecordingToneService: ObservableObject {
     func refresh() {
         guard !isBusy else { return }
         refreshBackupState()
+        // Records a restart or a system-environment change if either happened
+        // since the last visit, then republishes the state line.
+        ToneFitStatusStore.shared.sync(backupReady: backupReady)
         needsAirliftSetup = false
         lastError = nil
         successMessage = nil
@@ -270,6 +273,7 @@ final class CallRecordingToneService: ObservableObject {
                     // without touching ToneBackupStateCache: nothing was
                     // replaced in this run.
                     self.refreshBackupState()
+                    ToneFitStatusStore.shared.noteApplied(readBack: true)
                     self.finishSuccess(
                         String(localized: "The recording tones are already silent.")
                     )
@@ -294,6 +298,9 @@ final class CallRecordingToneService: ObservableObject {
                 do {
                     let verified = try await self.writeTones(silent, using: backend)
                     ToneBackupStateCache.save(!haveBackup)
+                    // `verified` means the write channel re-read the tones and
+                    // they matched, which is a real confirmation, not a guess.
+                    ToneFitStatusStore.shared.noteApplied(readBack: verified)
                     if verified {
                         self.finishSuccess(
                             haveBackup
@@ -349,11 +356,13 @@ final class CallRecordingToneService: ObservableObject {
                     return
                 }
                 if Self.tones(current, equal: silent, requireAll: false) {
+                    ToneFitStatusStore.shared.noteVerified(silenced: true)
                     verificationMessage = String(
                         localized: "The recording tones are silenced on this device."
                     )
                     ToneFitLog.shared.append("verifyToneStatus: silenced")
                 } else {
+                    ToneFitStatusStore.shared.noteVerified(silenced: false)
                     verificationMessage = String(
                         localized: "The original recording tones are still in place; the silence has not taken effect."
                     )
@@ -385,6 +394,7 @@ final class CallRecordingToneService: ObservableObject {
                     // tones were never changed and are already original.
                     guard ToneBackupStateCache.load() else {
                         self.refreshBackupState()
+                        ToneFitStatusStore.shared.noteRestored()
                         self.finishSuccess(
                             String(localized: "The original recording tones are already in place.")
                         )
@@ -398,6 +408,7 @@ final class CallRecordingToneService: ObservableObject {
                     if anyReadable, !Self.tones(current, equal: silent, requireAll: false) {
                         ToneBackupStateCache.save(false)
                         self.refreshBackupState()
+                        ToneFitStatusStore.shared.noteRestored()
                         self.finishSuccess(
                             String(localized: "The original recording tones were restored.")
                         )
@@ -410,6 +421,7 @@ final class CallRecordingToneService: ObservableObject {
                 if Self.tones(current, equal: backups, requireAll: true) {
                     ToneBackupStateCache.save(false)
                     self.refreshBackupState()
+                    ToneFitStatusStore.shared.noteRestored()
                     self.finishSuccess(
                         String(localized: "The original recording tones are already in place.")
                     )
@@ -422,6 +434,7 @@ final class CallRecordingToneService: ObservableObject {
                     try await writeTones(backups, using: backend)
                     ToneBackupStateCache.save(false)
                     self.refreshBackupState()
+                    ToneFitStatusStore.shared.noteRestored()
                     self.finishSuccess(
                         String(localized: "The original recording tones were restored.")
                     )

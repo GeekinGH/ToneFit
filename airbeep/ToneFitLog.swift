@@ -18,6 +18,10 @@ final class ToneFitLog {
     private let logFileURL: URL
     private var fileHandle: FileHandle?
     private let maxFileBytes = 512 * 1024
+    /// Writing a log line is cheap, but stating the file isn't; checking the
+    /// size every 200 lines is enough to keep a long session bounded.
+    private var writesSinceSizeCheck = 0
+    private let sizeCheckInterval = 200
 
     private init() {
         let fm = FileManager.default
@@ -58,6 +62,25 @@ final class ToneFitLog {
         if fileHandle == nil { openLogFile() }
         guard let data = (line + "\n").data(using: .utf8) else { return }
         try? fileHandle?.write(contentsOf: data)
+        writesSinceSizeCheck += 1
+        if writesSinceSizeCheck >= sizeCheckInterval {
+            writesSinceSizeCheck = 0
+            rollIfOversized()
+        }
+    }
+
+    /// `openLogFile` only trims at launch, so one long session — a verbose
+    /// pairing run, for instance — could grow past the cap until the next cold
+    /// start. This closes that gap; the file is replaced rather than truncated
+    /// so a reader never sees a half-written tail.
+    private func rollIfOversized() {
+        let attrs = try? FileManager.default.attributesOfItem(atPath: logFileURL.path)
+        let size = (attrs?[.size] as? Int) ?? 0
+        guard size > maxFileBytes else { return }
+        try? fileHandle?.close()
+        fileHandle = nil
+        try? FileManager.default.removeItem(at: logFileURL)
+        openLogFile()
     }
 
     /// Return all collected lines so far and clear the buffer.

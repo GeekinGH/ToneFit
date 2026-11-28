@@ -3,24 +3,15 @@ import UIKit
 
 struct ToneFitRootView: View {
     @StateObject private var service = CallRecordingToneService.shared
+    @ObservedObject private var status = ToneFitStatusStore.shared
     @State private var showingAbout = false
     @State private var showingAirliftSetup = false
+    @State private var showingJournal = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 24) {
-                    header
-                    if let busyMessage = service.busyMessage {
-                        busyWarning(message: busyMessage)
-                    }
-                    if service.needsAirliftSetup {
-                        airliftSetupCard
-                    }
-                    toneActions
-                    details
-                }
-                .padding(20)
+                content.padding(20)
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("ToneFit")
@@ -45,6 +36,9 @@ struct ToneFitRootView: View {
             service.refresh()
         }) {
             ToneFitAirliftSetupView()
+        }
+        .sheet(isPresented: $showingJournal) {
+            ToneFitJournalView()
         }
         .alert(
             "Operation Failed",
@@ -99,6 +93,30 @@ struct ToneFitRootView: View {
         }
     }
 
+    /// Split into small builders on purpose: a single ViewBuilder holding every
+    /// section made the type checker give up (`unable to type-check this
+    /// expression in reasonable time`), which surfaces as a build error rather
+    /// than a slow build.
+    private var content: some View {
+        VStack(spacing: 24) {
+            header
+            banners
+            statusCard
+            toneActions
+            details
+        }
+    }
+
+    @ViewBuilder
+    private var banners: some View {
+        if let busyMessage = service.busyMessage {
+            busyWarning(message: busyMessage)
+        }
+        if service.needsAirliftSetup {
+            airliftSetupCard
+        }
+    }
+
     private var header: some View {
         VStack(spacing: 12) {
             ZStack {
@@ -142,17 +160,21 @@ struct ToneFitRootView: View {
 
     /// Two independent actions instead of one switch: silence the tones, and
     /// either back up the originals (when no backup exists yet) or restore
-    /// them. The current tone state is only shown through the manual status
-    /// check — detecting it needs a device read that is unreliable on some
-    /// iOS releases, so it never runs automatically.
+    /// them. The buttons no longer double as state indicators — the card above
+    /// says what ToneFit last knows, so a wrong-looking button can no longer
+    /// imply a wrong state.
     private var toneActions: some View {
         VStack(spacing: 14) {
             Button {
                 Task { await service.applySilentTone() }
             } label: {
-                Label("Silence recording tone", systemImage: "speaker.slash.fill")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
+                Label {
+                    primaryTitle
+                } icon: {
+                    Image(systemName: displayState.isLost ? "wrench.and.screwdriver.fill" : "speaker.slash.fill")
+                }
+                .font(.headline)
+                .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
@@ -188,22 +210,139 @@ struct ToneFitRootView: View {
                     .multilineTextAlignment(.center)
             }
 
-            Button {
-                Task { await service.verifyToneStatus() }
-            } label: {
-                Label("Check tone status", systemImage: "checkmark.seal")
-                    .font(.subheadline)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .disabled(service.isBusy)
-
             if service.isBusy {
                 ProgressView()
             }
+
+            Divider()
+
+            Button {
+                showingJournal = true
+            } label: {
+                HStack {
+                    Label("Change log", systemImage: "clock.arrow.circlepath")
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                .font(.subheadline)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.primary)
         }
         .padding(16)
         .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+    }
+
+    /// What ToneFit last knows about the device, stated in words instead of
+    /// being inferred from which button is on screen.
+    ///
+    /// Everything here comes from recorded events, so it describes the last
+    /// observation — not the present moment. "Check" is the only way to turn a
+    /// belief into a confirmation, which is why it sits here and stays manual.
+    private var statusCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    headline
+                        .font(.title3.bold())
+                        .foregroundStyle(displayState.isLost ? Color.orange : Color.primary)
+                    if let detailText {
+                        Text(verbatim: detailText)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 8)
+                Button {
+                    Task { await service.verifyToneStatus() }
+                } label: {
+                    Label("Check", systemImage: "checkmark.seal")
+                        .font(.footnote.weight(.semibold))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(service.isBusy)
+                .accessibilityLabel("Check tone status")
+            }
+
+            if displayState.isLost {
+                Label(
+                    "The tones on the device are original again. Silence was applied earlier, so either the device restarted or iOS regenerated them.",
+                    systemImage: "exclamationmark.triangle.fill"
+                )
+                .font(.footnote)
+                .foregroundStyle(.orange)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+    }
+
+    private var displayState: ToneFitDisplayState {
+        status.displayState(backupReady: service.backupReady)
+    }
+
+    private var headline: Text {
+        switch displayState {
+        case .untouched:
+            Text("Not changed yet")
+        case .silencedVerified:
+            Text("Silenced · confirmed")
+        case .silencedUnverified:
+            Text("Silenced · not confirmed")
+        case .silencedAfterRestart:
+            Text("Silenced · not confirmed after a restart")
+        case .silencedLegacy:
+            Text("Silenced · not confirmed (no record before this update)")
+        case .originalVerified:
+            Text("Original tones")
+        case .lost:
+            Text("Silence is gone")
+        }
+    }
+
+    private var detailText: String? {
+        switch displayState {
+        case .untouched:
+            return String(localized: "Nothing has been applied on this device yet.")
+        case .silencedVerified(let at):
+            return String(format: String(localized: "Confirmed %@"), ToneFitStamp.short(at))
+        case .silencedUnverified(let at):
+            return String(format: String(localized: "Applied %@ · not checked since"), ToneFitStamp.short(at))
+        case .silencedAfterRestart(let at):
+            return String(
+                format: String(localized: "Applied %@ · the device restarted afterwards"),
+                ToneFitStamp.short(at)
+            )
+        case .silencedLegacy:
+            return String(localized: "An original-tone backup exists, but this version has no record of the change.")
+        case .originalVerified(let at):
+            guard let at else {
+                return String(localized: "The original tones are in place.")
+            }
+            return String(format: String(localized: "Confirmed %@"), ToneFitStamp.short(at))
+        case let .lost(appliedAt, foundAt):
+            return String(
+                format: String(localized: "Applied %@ · found original %@"),
+                ToneFitStamp.short(appliedAt),
+                ToneFitStamp.short(foundAt)
+            )
+        }
+    }
+
+    private var primaryTitle: Text {
+        if displayState.isLost {
+            return Text("Silence failed — tap to fix")
+        }
+        if case .silencedVerified = displayState { return Text("Reapply silence") }
+        if case .silencedUnverified = displayState { return Text("Reapply silence") }
+        if case .silencedAfterRestart = displayState { return Text("Reapply silence") }
+        if case .silencedLegacy = displayState { return Text("Reapply silence") }
+        return Text("Silence recording tone")
     }
 
     private func busyWarning(message: String) -> some View {

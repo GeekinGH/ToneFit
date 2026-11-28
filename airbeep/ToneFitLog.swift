@@ -11,7 +11,22 @@ final class ToneFitLog {
     private var lines: [String] = []
     private let capacity = 1000
 
-    private init() {}
+    /// Pairing failures happen while the app is backgrounded or killed, so the
+    /// buffer is mirrored to disk. Without this the evidence disappears at the
+    /// exact moment we need it.
+    private let logFileURL: URL
+    private var fileHandle: FileHandle?
+    private let maxFileBytes = 512 * 1024
+
+    private init() {
+        let fm = FileManager.default
+        let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        if !fm.fileExists(atPath: base.path) {
+            try? fm.createDirectory(at: base, withIntermediateDirectories: true)
+        }
+        logFileURL = base.appendingPathComponent("ToneFit-log.txt")
+        openLogFile()
+    }
 
     /// Append a line from any thread.
     func append(_ line: String) {
@@ -21,6 +36,27 @@ final class ToneFitLog {
         if lines.count > capacity {
             lines.removeFirst(lines.count - capacity)
         }
+        persistLocked(line)
+    }
+
+    private func openLogFile() {
+        let fm = FileManager.default
+        let attrs = try? fm.attributesOfItem(atPath: logFileURL.path)
+        let size = (attrs?[.size] as? Int) ?? 0
+        if size > maxFileBytes {
+            try? fm.removeItem(at: logFileURL)
+        }
+        if !fm.fileExists(atPath: logFileURL.path) {
+            fm.createFile(atPath: logFileURL.path, contents: nil)
+        }
+        fileHandle = try? FileHandle(forWritingTo: logFileURL)
+        fileHandle?.seekToEndOfFile()
+    }
+
+    private func persistLocked(_ line: String) {
+        if fileHandle == nil { openLogFile() }
+        guard let data = (line + "\n").data(using: .utf8) else { return }
+        try? fileHandle?.write(contentsOf: data)
     }
 
     /// Return all collected lines so far and clear the buffer.
@@ -39,10 +75,15 @@ final class ToneFitLog {
         return lines
     }
 
-    /// Timestamped log text for exporting / sharing.
+    /// Timestamped log text for exporting / sharing. Prefers the on-disk
+    /// mirror so a run cut short by the system is still readable.
     func exportText() -> String {
         let stamp = ISO8601DateFormatter().string(from: Date())
-        let body = snapshot().joined(separator: "\n")
+        lock.lock()
+        let disk = (try? String(contentsOf: logFileURL, encoding: .utf8)) ?? ""
+        let memory = lines.joined(separator: "\n")
+        lock.unlock()
+        let body = disk.isEmpty ? memory : disk
         return "ToneFit log — \(stamp)\n----------------------------\n\(body)"
     }
 
@@ -50,6 +91,10 @@ final class ToneFitLog {
         lock.lock()
         defer { lock.unlock() }
         lines.removeAll()
+        try? fileHandle?.close()
+        fileHandle = nil
+        try? FileManager.default.removeItem(at: logFileURL)
+        openLogFile()
     }
 }
 

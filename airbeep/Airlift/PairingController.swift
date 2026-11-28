@@ -15,6 +15,7 @@ final class PairingController: ObservableObject {
     private let bindAddress = "0.0.0.0"
 
     private var netService: NetService?
+    private let serviceLogger = NetServiceLogger()
     private let localNetwork = LocalNetworkAuthorization()
     private let keepAlive = KeepAlive()
 
@@ -155,10 +156,12 @@ final class PairingController: ObservableObject {
         pairingStatus = "Starting local host…"
 
         Task {
+            ToneFitLog.shared.append("pairing: start requested; probing local network")
             _ = await localNetwork.request()
             guard running else { return }
 
             keepAlive.startAudio()
+            ToneFitLog.shared.append("pairing: keepAlive audio started (background audio mode)")
             pairingStatus = "Broadcasting… open Settings to pair"
             runHost()
         }
@@ -177,6 +180,9 @@ final class PairingController: ObservableObject {
         )
 
         DispatchQueue.global(qos: .userInitiated).async {
+            ToneFitLog.shared.append(
+                "pairing: host starting bind=\(bind) name=\(name) model=\(model) identity=\(altIRK.isEmpty ? "new" : "reused")"
+            )
             var result = ALPairResult()
             let rc = bind.withCString { bindC in
                 name.withCString { nameC in
@@ -208,6 +214,15 @@ final class PairingController: ObservableObject {
             }
             al_pairing_result_free(&result)
 
+            switch outcome {
+            case let .success(devName, path):
+                ToneFitLog.shared.append(
+                    "pairing: host returned OK device=\(devName) file=\((path as NSString).lastPathComponent)"
+                )
+            case let .failure(message):
+                ToneFitLog.shared.append("pairing: host returned FAILURE rc=\(rc) msg=\(message)")
+            }
+
             DispatchQueue.main.async {
                 Unmanaged<PairingController>.fromOpaque(ctx).release()
                 self.finish(outcome)
@@ -221,6 +236,7 @@ final class PairingController: ObservableObject {
     }
 
     private func finish(_ outcome: Outcome) {
+        ToneFitLog.shared.append("pairing: finished, restoring idle state")
         stopAdvertising()
         // Keep background alive for 5s so iOS doesn't kill the app before user returns from Settings
         DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) { [weak self] in
@@ -258,14 +274,21 @@ final class PairingController: ObservableObject {
             port: port
         )
         service.setTXTRecord(NetService.data(fromTXTRecord: txt))
+        service.delegate = serviceLogger
         service.publish()
         netService = service
+        ToneFitLog.shared.append(
+            "pairing: advertising requested serviceID=\(serviceID) port=\(port) txtKeys=\(txt.keys.sorted())"
+        )
         pairingStatus = "Advertising — open Settings › Privacy & Security › Developer Mode"
     }
 
     fileprivate func presentPin(_ pin: String) {
         pairingPIN = pin
         pairingStatus = "Enter PIN \(pin) in Settings › Privacy & Security › Developer Mode › Pair with ToneFit"
+        ToneFitLog.shared.append(
+            "pairing: PIN GENERATED \(pin) — a client connected and the handshake reached the PIN stage"
+        )
     }
 
     private func stopAdvertising() {
@@ -289,6 +312,9 @@ private let pairReadyCallback: ALPairReadyCb = { ctx, serviceID, port, keys, val
         }
     }
     DispatchQueue.main.async {
+        ToneFitLog.shared.append(
+            "pairing: listener ready serviceID=\(id) port=\(port) txtKeys=\(txt.keys.sorted())"
+        )
         controller.startAdvertising(serviceID: id, port: Int32(port), txt: txt)
     }
 }
@@ -297,6 +323,9 @@ private let pairPinCallback: ALPairPinCb = { pin, ctx in
     guard let ctx = ctx, let pin = pin else { return }
     let controller = Unmanaged<PairingController>.fromOpaque(ctx).takeUnretainedValue()
     let pinString = String(cString: pin)
+    // Log from the callback thread: the main queue may be suspended while the
+    // user is in Settings, which is precisely when this fires.
+    ToneFitLog.shared.append("pairing: PIN callback fired on background thread: \(pinString)")
     DispatchQueue.main.async {
         controller.presentPin(pinString)
     }
@@ -305,4 +334,31 @@ private let pairPinCallback: ALPairPinCb = { pin, ctx in
 private func cStr(_ ptr: UnsafeMutablePointer<CChar>?) -> String {
     guard let ptr = ptr else { return "" }
     return String(cString: ptr)
+}
+
+/// Surfaces Bonjour publish failures that `NetService.publish()` swallows.
+/// Without a delegate a denied Local Network permission looks identical to a
+/// working broadcast, which is exactly the ambiguity we need to remove.
+private final class NetServiceLogger: NSObject, NetServiceDelegate {
+    func netServiceDidPublish(_ sender: NetService) {
+        ToneFitLog.shared.append(
+            "pairing: bonjour PUBLISHED name=\(sender.name) port=\(sender.port)"
+        )
+    }
+
+    func netService(_ sender: NetService, didNotPublish errorDict: [String: NSNumber]) {
+        ToneFitLog.shared.append(
+            "pairing: bonjour PUBLISH FAILED \(errorDict)"
+        )
+    }
+
+    func netService(_ sender: NetService, didNotResolve errorDict: [String: NSNumber]) {
+        ToneFitLog.shared.append(
+            "pairing: bonjour RESOLVE FAILED \(errorDict)"
+        )
+    }
+
+    func netServiceDidStop(_ sender: NetService) {
+        ToneFitLog.shared.append("pairing: bonjour stopped name=\(sender.name)")
+    }
 }

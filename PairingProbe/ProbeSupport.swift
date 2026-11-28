@@ -470,3 +470,51 @@ final class ProbeSelfTest {
         semaphore.signal()
     }
 }
+
+// MARK: - Signing
+
+/// What the running binary was signed with.
+///
+/// On-device pairing sits under Developer Mode, and the target app is normally
+/// a debuggable development build. If the profile in this bundle says
+/// `get-task-allow` is false, or there is no profile at all, that difference is
+/// worth knowing before blaming the pairing host again.
+enum ProbeSigning {
+    static func summary() -> String {
+        let bundle = Bundle.main
+        var parts = ["bundle=\(bundle.bundleIdentifier ?? "?")"]
+
+        guard let path = bundle.path(forResource: "embedded", ofType: "mobileprovision"),
+              let data = FileManager.default.contents(atPath: path) else {
+            parts.append("profile=none")
+            return parts.joined(separator: " ")
+        }
+        parts.append("profile=\(data.count)B")
+
+        // The profile is a CMS blob; the plist inside is plain enough to scan.
+        let text = String(decoding: data, as: UTF8.self)
+        parts.append("get-task-allow=\(boolValue(in: text, key: "get-task-allow"))")
+        for key in ["application-identifier", "com.apple.developer.team-identifier"] {
+            if let value = stringValue(in: text, key: key) {
+                parts.append("\(key)=\(value)")
+            }
+        }
+        return parts.joined(separator: " ")
+    }
+
+    private static func boolValue(in text: String, key: String) -> String {
+        guard let range = text.range(of: "<key>\(key)</key>") else { return "absent" }
+        let tail = text[range.upperBound...].prefix(80)
+        if tail.contains("<true/>") { return "true" }
+        if tail.contains("<false/>") { return "false" }
+        return "?"
+    }
+
+    private static func stringValue(in text: String, key: String) -> String? {
+        guard let range = text.range(of: "<key>\(key)</key>") else { return nil }
+        let tail = text[range.upperBound...].prefix(160)
+        guard let start = tail.range(of: "<string>"),
+              let end = tail.range(of: "</string>") else { return nil }
+        return String(tail[start.upperBound..<end.lowerBound])
+    }
+}

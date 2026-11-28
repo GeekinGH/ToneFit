@@ -39,13 +39,25 @@ final class ProbePairing: ObservableObject {
     @Published private(set) var lines: [String] = []
     @Published private(set) var identityState: String = "unknown"
 
-    private let hostName = "ToneFitProbe"
+    /// The advertised identity is derived from this string: the pairing
+    /// `identifier` is a UUIDv3 of the host name, so a fixed name means the
+    /// device sees the same "host" on every run. This build appends a random
+    /// suffix each start, so the device is offered a host it has never seen.
+    private static let baseHostName = "ToneFitProbe"
     private let hostModel = "Mac17,7"
     /// `::` is dual-stack on Darwin: one socket answers IPv6 and IPv4. The
     /// advertised `.local` name resolves to AAAA records first, and the old
     /// IPv4-only bind refused every one of them, so the client gave up before
     /// the handshake ever started.
     private let bindAddress = "::"
+    /// A fixed port, so a stale browse result on the device cannot point at a
+    /// port this run no longer listens on.
+    private static let fixedPort: UInt16 = 52063
+    private var activeHostName = ""
+
+    private static func freshHostName() -> String {
+        "\(baseHostName)-\(Int.random(in: 1000...9999))"
+    }
 
     private var netService: NetService?
     private let audio = ProbeAudioKeeper()
@@ -128,7 +140,15 @@ final class ProbePairing: ObservableObject {
 
         UIApplication.shared.isIdleTimerDisabled = true
         ProbeRustLog.install()
-        log("start requested; identity=\(identityState)")
+        // The identifier is reused from the pairing file when one exists, and a
+        // stored altIRK would make the host look already-paired, so a fresh
+        // name only means anything if both go away.
+        Self.storedAltIRK = ""
+        identityState = "new"
+        try? FileManager.default.removeItem(atPath: pairingFilePath)
+        activeHostName = Self.freshHostName()
+        log("start requested; fresh host name=\(activeHostName) identity=new port=\(Self.fixedPort)")
+        log("signing: \(ProbeSigning.summary())")
         log("interfaces: \(ProbeInterfaces.summary())")
         log(ProbeDualStack.summary())
         startHeartbeat()
@@ -174,6 +194,7 @@ final class ProbePairing: ObservableObject {
     func resetIdentity() {
         Self.storedAltIRK = ""
         identityState = "new"
+        try? FileManager.default.removeItem(atPath: pairingFilePath)
         log("host identity cleared — next start advertises as a new host")
     }
 
@@ -255,7 +276,7 @@ final class ProbePairing: ObservableObject {
 
     private func runHost() {
         let bind = bindAddress
-        let name = hostName
+        let name = activeHostName.isEmpty ? Self.freshHostName() : activeHostName
         let model = hostModel
         let outPath = pairingFilePath
         let altIRK = Self.storedAltIRK
@@ -265,17 +286,23 @@ final class ProbePairing: ObservableObject {
 
         DispatchQueue.global(qos: .userInitiated).async {
             var attempt = probeRunHostOnce(
-                bind: bind, name: name, model: model,
+                bind: bind, port: Self.fixedPort, name: name, model: model,
                 outPath: outPath, altIRK: altIRK, ctx: ctx)
 
-            // If this build's socket layer rejects the IPv6 literal, fall back
-            // to the IPv4-only bind that shipped before — same behaviour as
-            // v1.1.1 rather than a dead end.
-            if attempt.rc != 0, bind != "0.0.0.0" {
+            // Only a bind failure is worth retrying. A failed handshake means a
+            // client did connect, and retrying would throw that evidence away.
+            if attempt.rc != 0, attempt.message.contains("failed to bind") {
                 ProbeLog.shared.append(
-                    "bind=\(bind) rejected rc=\(attempt.rc) msg=\(attempt.message) — falling back to 0.0.0.0")
+                    "bind=\(bind):\(Self.fixedPort) rejected msg=\(attempt.message) — retrying on an ephemeral port")
                 attempt = probeRunHostOnce(
-                    bind: "0.0.0.0", name: name, model: model,
+                    bind: bind, port: 0, name: name, model: model,
+                    outPath: outPath, altIRK: altIRK, ctx: ctx)
+            }
+            if attempt.rc != 0, attempt.message.contains("failed to bind"), bind != "0.0.0.0" {
+                ProbeLog.shared.append(
+                    "bind=\(bind) rejected msg=\(attempt.message) — falling back to 0.0.0.0")
+                attempt = probeRunHostOnce(
+                    bind: "0.0.0.0", port: 0, name: name, model: model,
                     outPath: outPath, altIRK: altIRK, ctx: ctx)
             }
 
@@ -470,6 +497,7 @@ private struct ProbeHostAttempt {
 /// retry logic in `runHost` stays readable and never runs on the main actor.
 private func probeRunHostOnce(
     bind: String,
+    port: UInt16,
     name: String,
     model: String,
     outPath: String,
@@ -477,7 +505,7 @@ private func probeRunHostOnce(
     ctx: UnsafeMutableRawPointer
 ) -> ProbeHostAttempt {
     ProbeLog.shared.append(
-        "calling al_pairing_run_host bind=\(bind):0 name=\(name) identity=\(altIRK.isEmpty ? "new" : "reused")")
+        "calling al_pairing_run_host bind=\(bind):\(port) name=\(name) identity=\(altIRK.isEmpty ? "new" : "reused")")
 
     var result = ALPairResult()
     let rc = bind.withCString { bindC in
@@ -486,7 +514,7 @@ private func probeRunHostOnce(
                 outPath.withCString { outC in
                     altIRK.withCString { irkC in
                         al_pairing_run_host(
-                            bindC, 0, nameC, modelC, outC, irkC,
+                            bindC, port, nameC, modelC, outC, irkC,
                             probeReadyCallback, probePinCallback, ctx, &result)
                     }
                 }

@@ -124,80 +124,12 @@ jobs:
             spec, a SHA-256 backup gate before anything is written, and a check
             that judges silence by the waveform's peak instead of by comparing
             bytes with a file the app wrote itself. The READMEs were rewritten
-            to match the 1.1.7 check, including a top-down How it works diagram.
-            Nothing about pairing, writing or checking behaves differently.
-
-            v1.1.7 changes how the tone check reaches its verdict. It used to
-            compare each file on the device byte-for-byte against silence this
-            app had generated, which only answered "is this the file I wrote".
-            Any silence it had not produced itself — another tool's, an earlier
-            install's, one written before the fingerprint cache was cleared —
-            read as "the original tones are still in place" on a device that was
-            already silent. The same comparison decided what to back up, so a
-            silent file could be filed away as the "original" and restored as
-            silence later. The check now decodes the tone and measures its
-            waveform: −60 dBFS or below is silent, anything above is audible and
-            the result names the file and its peak. A file that cannot be decoded
-            is reported as unmeasured rather than quiet, and a partial read no
-            longer claims a verified silence.
-
-            This release also adds an AltStore source. SideStore, AltStore and
-            Feather can install ToneFit from it and update from inside the tool,
-            without downloading an IPA by hand:
-
-            `https://raw.githubusercontent.com/GeekinGH/ToneFit/main/altstore-source.json`
-
-            v1.1.6 corrects v1.1.5. On-device pairing does work: the six-dot
-            screen in Settings asks for the device unlock passcode, and only
-            after that does the device connect and the pairing code appear
-            inside ToneFit. v1.1.5 mistook that prompt for the pairing code and
-            declared pairing broken; the copy and the READMEs now say what the
-            two codes are, and Start pairing is the primary button again. The
-            home screen lost its stock orange glyph and its title now states
-            what the app does: Silence Call Recording Tones.
-
-            v1.1.5 stops pointing people at on-device pairing. Importing a
-            pairing file generated on a computer is now the primary button; the
-            on-device broadcast is a secondary "Try on-device pairing" entry
-            with a note that says the device can list ToneFit and still never
-            connect. That is what a sideloaded iOS 27 build does: advertising is
-            live, the port answers over IPv4 and IPv6, dual-stack is verified,
-            but the system never opens the connection, so no code is produced.
-            A fresh host identity, two Developer Mode resets and Reset Location
-            & Privacy changed none of it.
-
-            v1.1.4 drops the logo, name and version block from the top of
-            Settings, since the home screen already states all three.
-
-            v1.1.3 fixes what v1.1.2 got wrong about the write prompts. They are
-            now centred alerts with a visible Cancel button: the v1.1.2 dialogs
-            were drawn as a bubble on iOS 26 and above, which hides the cancel
-            action, and stacking two dialogs on one view meant the restore
-            prompt could be bypassed. The prompts, the Settings sheet title and
-            the introduction paragraph are translated into Simplified Chinese.
-
-            v1.1.2 makes the two buttons that write to the device ask first.
-            "Apply Silence" and "Restore Original Tones" now open a confirmation
-            sheet naming what will be written and what it costs, because a
-            mis-tap used to start the write immediately; cancelling leaves the
-            device untouched. The home screen toolbar icon is now a gear, which
-            opens the app's Settings sheet (it used to be labelled About), and
-            the ToneFit title sits inline with it instead of taking a line of
-            its own.
-
-            v1.1.1 states the Wi-Fi requirement on the home screen. Every device
-            operation is a read or write over the LocalDevVPN tunnel, and that
-            tunnel does not run over cellular, so backing up, silencing,
-            restoring and checking all fail without Wi-Fi. The banner appears
-            before an attempt, and a tunnel failure that happens while Wi-Fi is
-            down now says so instead of pointing at the pairing.
-
-            v1.1 added a status line and a change log. The home screen now states what
-            ToneFit last recorded ("Silenced · confirmed", "Silenced · not confirmed after a
-            restart", "Silence is gone") instead of implying it through which button is
-            shown, and the change log lists when silence was applied, when the device
-            restarted and what each check found. Nothing about the write path, the
-            backup or the safety gate changed.
+            to match the 1.1.7 check: a side-by-side comparison that shows
+            where the two checks diverge, a difference table with the backup
+            and read-back rules, and a top-down How it works diagram instead
+            of one long row. Nothing about pairing, writing or checking
+            behaves differently. Each release note now describes only that
+            release; older notes stay on their own release pages.
 
             **Build info — use this to verify you have the latest file:**
 

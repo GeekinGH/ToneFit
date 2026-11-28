@@ -59,17 +59,25 @@ core with three ideas:
 
 ## Why ToneFit exists
 
+ToneFit began with a recording that never arrived. AirBeep reported success; on
+a test call the tone at the start of the call really was gone, but when that
+tone finished **the recording stopped too, and no recording file was produced**.
+The silence had been written — it simply did not match the phone's original
+tone. A difference in codec or duration broke the disclosure-tone sequence the
+system expects, and recording ended with it.
+
 AirBeep silences the call-recording tones by writing **pre-built silence files**
 shipped inside the app. Those files have a fixed codec, sample rate and length.
 That works on the device they were made for, but iOS ships different tone assets
-across languages and versions. When the bundled file does not match the tone
-actually on the device — for example a PCM file written over an Opus tone, or a
-file of the wrong duration — the tone may stop playing *and* call recording may
-stop working.
+across languages and versions. Writing a PCM file over an Opus tone, or a file
+of the wrong duration, triggers exactly that failure: *the tone is gone and the
+recording is gone with it*.
 
-ToneFit removes that mismatch by never shipping a "one size fits all" silence
-file for the actual write. It builds the replacement from the original it just
-read, so the format and length always fit that device.
+ToneFit removes the mismatch by never shipping a "one size fits all" silence
+file for the actual write. It reads the original on the device, detects its
+exact format, and generates a silent tone with the same codec, sample rate,
+channels and frame count. The format and duration always fit that device, so
+the recording does not stop when the tone disappears.
 
 There was a quieter problem too. AirBeep decided "is it silent?" by comparing the
 file with its own bundled silence. Silence written by another tool, or written

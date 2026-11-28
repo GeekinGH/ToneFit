@@ -172,3 +172,7 @@
 "Device restarted" = "Device restarted";
 "System environment changed" = "System environment changed";
 "Upgraded · no earlier record" = "Upgraded · no earlier record";
+
+/* Wi-Fi requirement */
+"ToneFit reaches the system tone files through the LocalDevVPN tunnel, and that tunnel does not work over cellular. Backing up, silencing, restoring and checking all need Wi-Fi." = "ToneFit reaches the system tone files through the LocalDevVPN tunnel, and that tunnel does not work over cellular. Backing up, silencing, restoring and checking all need Wi-Fi.";
+"No Wi-Fi connection was detected. ToneFit reaches the system tone files through the LocalDevVPN tunnel, which does not work over cellular — connect to Wi-Fi and try again." = "No Wi-Fi connection was detected. ToneFit reaches the system tone files through the LocalDevVPN tunnel, which does not work over cellular — connect to Wi-Fi and try again.";

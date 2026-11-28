@@ -137,7 +137,11 @@ flowchart LR
 
 - **iPhone or iPad** on **iOS/iPadOS 18.0 – 27.2 B2**. Newer versions may close
   the underlying file-access path; do not update past the supported range.
-- **Wi-Fi** must be on — LocalDevVPN does not work over cellular.
+- **Wi-Fi** must be on for every device operation, not just for setup.
+  LocalDevVPN does not work over cellular, and backing up, silencing,
+  restoring and checking the tone status all read or write the tone files
+  through that tunnel. The home screen shows a **Wi-Fi Required** banner when
+  no Wi-Fi interface is up, before anything is attempted.
 - **Pairing** with the app:
   - On **iOS 27+**, pair directly on the device (Developer Mode).
   - On **iOS 18–26**, generate a pairing file on a computer with
@@ -149,11 +153,11 @@ flowchart LR
 
 ## Install
 
-1. Download `ToneFit-v1.1-unsigned.ipa` from the
-   [v1.1 Release](https://github.com/GeekinGH/ToneFit/releases/tag/v1.1).
+1. Download `ToneFit-v1.1.1-unsigned.ipa` from the
+   [v1.1.1 Release](https://github.com/GeekinGH/ToneFit/releases/tag/v1.1.1).
    Direct link:
-   `https://github.com/GeekinGH/ToneFit/releases/download/v1.1/ToneFit-v1.1-unsigned.ipa`
-   (`v1.0` is still available if you need the previous build.)
+   `https://github.com/GeekinGH/ToneFit/releases/download/v1.1.1/ToneFit-v1.1.1-unsigned.ipa`
+   (`v1.1` and `v1.0` are still available if you need a previous build.)
 2. Sideload it with your own certificate (e.g. SideStore / LiveContainer).
 3. Open ToneFit. The bundle ID is `com.tonefit.app`, so reinstalling keeps your
    pairing file and backups.
@@ -321,7 +325,7 @@ troubleshooting.
 | Symptom | What to do |
 |---|---|
 | "Waiting for pairing…" with no PIN | Do not wait for the PIN — on-device pairing is unreliable and the PIN may never appear. Import a computer-generated pairing file instead. |
-| "Wi-Fi Required" | Connect to Wi-Fi; LocalDevVPN cannot run over cellular. Wi-Fi alone does not open Airlift Setup — start a tone action first. |
+| "Wi-Fi Required" banner, or operations failing with a note that no Wi-Fi was detected | Connect to Wi-Fi. The tone files are reached through the LocalDevVPN tunnel, which cannot run over cellular, so backup, silence, restore and check all fail without it. The banner clears by itself once Wi-Fi is up (return to the app, or reopen it). |
 | Cannot find Airlift Setup in Settings | It is not in system Settings. It lives in the app: as a home-screen card after a tone operation fails for lack of pairing, or under **About › Pairing & Files › Airlift Setup**. |
 | LocalDevVPN shows Connected but ToneFit reports it cannot connect | In Airlift Setup tap **Check and enter** — ToneFit verifies the tunnel by reading a container, not by LocalDevVPN's own status. If it still fails, **reboot the iPhone** and retry. If the tunnel address is on an unexpected subnet, set the correct Device IP in **Advanced Settings**. |
 | "Refusing to write: … does not match its backup" | The original changed after backup. Restore the originals, then back up again. |

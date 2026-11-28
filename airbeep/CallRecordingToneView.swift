@@ -4,6 +4,7 @@ import UIKit
 struct ToneFitRootView: View {
     @StateObject private var service = CallRecordingToneService.shared
     @ObservedObject private var status = ToneFitStatusStore.shared
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showingAbout = false
     @State private var showingAirliftSetup = false
     @State private var showingJournal = false
@@ -28,6 +29,14 @@ struct ToneFitRootView: View {
         }
         .onAppear {
             service.refresh()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Coming back from Settings is how Wi-Fi gets turned on, so the
+            // banner has to re-evaluate then — `refresh()` would clear any
+            // alert the user has not read yet, hence the narrow call.
+            if phase == .active {
+                service.refreshNetworkState()
+            }
         }
         .sheet(isPresented: $showingAbout) {
             ToneFitAboutView()
@@ -112,9 +121,31 @@ struct ToneFitRootView: View {
         if let busyMessage = service.busyMessage {
             busyWarning(message: busyMessage)
         }
+        if service.wifiUnavailable {
+            wifiRequiredCard
+        }
         if service.needsAirliftSetup {
             airliftSetupCard
         }
+    }
+
+    /// Shown whenever no Wi-Fi interface is up, before any operation is tried.
+    /// All four device operations — back up, silence, restore, check — are reads
+    /// or writes over the LocalDevVPN tunnel, so on cellular they fail for the
+    /// same reason, and the raw failure reads like a broken pairing.
+    private var wifiRequiredCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Wi-Fi Required", systemImage: "wifi.exclamationmark")
+                .font(.headline)
+                .foregroundStyle(.orange)
+
+            Text("ToneFit reaches the system tone files through the LocalDevVPN tunnel, and that tunnel does not work over cellular. Backing up, silencing, restoring and checking all need Wi-Fi.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Color.orange.opacity(0.12), in: .rect(cornerRadius: 16))
     }
 
     private var header: some View {

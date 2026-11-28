@@ -116,7 +116,7 @@ flowchart LR
 ## 系统要求
 
 - **iPhone 或 iPad**，系统 **iOS/iPadOS 18.0 – 27.2 B2**。更高版本可能关闭底层文件访问通道，不要升级到支持范围之外。
-- 必须开启 **Wi-Fi** —— LocalDevVPN 无法在蜂窝网络下工作。
+- 必须开启 **Wi-Fi**，而且**不只是设置阶段需要**：LocalDevVPN 无法在蜂窝网络下工作，而备份、静音、恢复、检查状态这四个操作都要通过该隧道读写提示音文件。没有 Wi-Fi 时首页会先显示 **Wi-Fi Required** 提示卡片，不会等操作失败了才说。
 - 与 App **配对**：
   - **iOS 27+**：可在设备上直接配对（开发者模式）。
   - **iOS 18–26**：需在电脑上用 [iloader](https://github.com/nab138/iloader) 或 [idevice_pair](https://github.com/jkcoxson/idevice_pair) 生成配对文件后导入。
@@ -125,9 +125,9 @@ flowchart LR
 
 ## 安装
 
-1. 从 [v1.1 Release](https://github.com/GeekinGH/ToneFit/releases/tag/v1.1) 下载 `ToneFit-v1.1-unsigned.ipa`。
-   直链：`https://github.com/GeekinGH/ToneFit/releases/download/v1.1/ToneFit-v1.1-unsigned.ipa`
-   （需要旧版时 `v1.0` 仍然保留。）
+1. 从 [v1.1.1 Release](https://github.com/GeekinGH/ToneFit/releases/tag/v1.1.1) 下载 `ToneFit-v1.1.1-unsigned.ipa`。
+   直链：`https://github.com/GeekinGH/ToneFit/releases/download/v1.1.1/ToneFit-v1.1.1-unsigned.ipa`
+   （需要旧版时 `v1.1`、`v1.0` 仍然保留。）
 2. 用自有证书侧载（如 SideStore / LiveContainer）。
 3. 打开 ToneFit。bundle id 为 `com.tonefit.app`，覆盖安装会保留配对文件和备份。
 
@@ -146,11 +146,11 @@ flowchart LR
 
 请按下面的顺序使用。
 
-> **重要：设置页里没有 Airlift 入口。** Airlift 设置只会在**某个操作因缺少配对而失败之后**才出现在首页。仅连接 Wi-Fi 不会让它出现。正常的进入方式是：点 **Back Up Original Tones**（或其他提示音操作）——如果 App 没有配对记录，首页就会出现 **Airlift Setup Required** 卡片，在那里点 **Open Airlift Setup**。（**About** 页只有高级设置和日志导出，没有 Airlift 入口。）
+> **重要：设置页里没有 Airlift 入口。** Airlift 设置只会在**某个操作因缺少配对而失败之后**才出现在首页。仅连接 Wi-Fi 不会让它出现。正常的进入方式是：点 **Back Up Original Tones**（或其他提示音操作）——如果 App 没有配对记录，首页就会出现 **Airlift Setup Required** 卡片，在那里点 **Open Airlift Setup**。也可以随时从 **关于 › 配对与文件 › Airlift 设置** 主动进入。
 
 ### 第 0 步 —— Wi-Fi
 
-将 iPhone 连接到 Wi-Fi。LocalDevVPN 无法在蜂窝网络下工作，Airlift 设置在没有 Wi-Fi 时也会显示 "Wi-Fi Required" 拒绝继续。但**仅有 Wi-Fi 并不会触发 Airlift 卡片**——仍需先发起一个提示音操作（第 1 步）。
+将 iPhone 连接到 Wi-Fi。LocalDevVPN 无法在蜂窝网络下工作，因此没有 Wi-Fi 时首页会显示 **Wi-Fi Required** 卡片，Airlift 设置页也会显示 "Wi-Fi Required" 拒绝继续。但**仅有 Wi-Fi 并不会触发 Airlift 卡片**——仍需先发起一个提示音操作（第 1 步）。
 
 ### 第 1 步 —— 发起提示音操作，触发 Airlift 设置
 
@@ -244,7 +244,7 @@ LocalDevVPN 显示 "Connected" **不等于** ToneFit 能使用隧道。ToneFit �
 | 现象 | 处理方式 |
 |---|---|
 | 一直 "Waiting for pairing…" 且无 PIN | 不要等 PIN——机上配对不可靠，PIN 可能始终不出现。改用电脑生成的配对文件导入。 |
-| 显示 "Wi-Fi Required" | 连接 Wi-Fi；LocalDevVPN 无法在蜂窝网络下工作。仅有 Wi-Fi 不会打开 Airlift 设置，需先发起提示音操作。 |
+| 首页出现 **Wi-Fi Required**，或操作失败且提示未检测到 Wi-Fi | 连接 Wi-Fi。提示音文件要通过 LocalDevVPN 隧道访问，该隧道无法在蜂窝网络下工作，所以备份、静音、恢复、检查在没有 Wi-Fi 时都会失败。Wi-Fi 连上后回到 App（或重新打开）卡片会自动消失。仅有 Wi-Fi 不会打开 Airlift 设置，仍需先发起提示音操作。 |
 | 设置里找不到 Airlift | 系统设置页没有该入口。它在 App 内：首页卡片（提示音操作因缺少配对失败后出现），或 **关于 › 配对与文件 › Airlift 设置**。 |
 | LocalDevVPN 显示已连接但 ToneFit 报告连不上 | 在 Airlift 设置中点 **Check and enter**——ToneFit 通过实际读取容器来验证隧道，而非看 LocalDevVPN 的状态。仍失败则**重启 iPhone** 后重试。若隧道地址网段异常，在 **Advanced Settings** 中设置正确的 Device IP。 |
 | 提示 "Refusing to write: … does not match its backup" | 原件在备份后发生变化。先恢复原件，再重新备份。 |

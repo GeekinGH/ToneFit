@@ -116,6 +116,11 @@ final class CallRecordingToneService: ObservableObject {
     @Published private(set) var verificationMessage: String?
     @Published private(set) var needsAirliftSetup = false
     @Published private(set) var busyMessage: String?
+    /// True while no Wi-Fi interface is up. Every device operation is a file
+    /// read or write over the LocalDevVPN tunnel, and that tunnel cannot run
+    /// over cellular, so the home screen says this up front instead of letting
+    /// the user discover it through a failure that looks like a broken pairing.
+    @Published private(set) var wifiUnavailable = false
 
     private enum AccessBackend {
         case airlift(pairingPath: String)
@@ -184,6 +189,7 @@ final class CallRecordingToneService: ObservableObject {
     /// which is a plain Documents folder check.
     func refresh() {
         guard !isBusy else { return }
+        updateNetworkState()
         refreshBackupState()
         // Records a restart or a system-environment change if either happened
         // since the last visit, then republishes the state line.
@@ -192,6 +198,23 @@ final class CallRecordingToneService: ObservableObject {
         lastError = nil
         successMessage = nil
         ToneFitLog.shared.append("refresh: backupReady = \(backupReady)")
+    }
+
+    /// Re-reads only the Wi-Fi state, for the scene becoming active again.
+    /// Deliberately narrower than `refresh()`: that one clears the alert
+    /// messages, and returning from the background must not eat a result the
+    /// user has not read yet.
+    func refreshNetworkState() {
+        updateNetworkState()
+    }
+
+    /// Wi-Fi is not a preference here — it is the transport. Surfaced instead of
+    /// guessed at: `NetworkStatus` reads the interface table, no probes.
+    private func updateNetworkState() {
+        let unavailable = !NetworkStatus.wifiActive
+        guard wifiUnavailable != unavailable else { return }
+        wifiUnavailable = unavailable
+        ToneFitLog.shared.append("network: wifi=\(!unavailable)")
     }
 
     func clearError() {
@@ -215,6 +238,7 @@ final class CallRecordingToneService: ObservableObject {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
+        updateNetworkState()
         ToneFitLog.shared.append("backupOriginalTones: start")
 
         await withBusyScreen(String(localized: "Backing up original call recording tones")) { [self] in
@@ -257,6 +281,7 @@ final class CallRecordingToneService: ObservableObject {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
+        updateNetworkState()
         ToneFitLog.shared.append("applySilentTone: start")
 
         await withBusyScreen(String(localized: "Applying silence to call recording tones")) { [self] in
@@ -335,6 +360,7 @@ final class CallRecordingToneService: ObservableObject {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
+        updateNetworkState()
         ToneFitLog.shared.append("verifyToneStatus: start")
 
         await withBusyScreen(String(localized: "Checking the recording tone status")) { [self] in
@@ -378,6 +404,7 @@ final class CallRecordingToneService: ObservableObject {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
+        updateNetworkState()
         ToneFitLog.shared.append("restoreSystemTone: start")
 
         await withBusyScreen(String(localized: "Restoring original call recording tones")) { [self] in
@@ -473,12 +500,37 @@ final class CallRecordingToneService: ObservableObject {
 
 
     private func reportOperationError(_ error: Error) {
+        updateNetworkState()
         // An incomplete backup is a partial success: what could be read is
         // saved. Keep backupReady as-is so the button state stays accurate.
-        needsAirliftSetup = shouldOfferAirliftSetup(for: error)
-        lastError = error.localizedDescription
+        //
+        // The Airlift Setup card is not offered while Wi-Fi is down: every
+        // tunnel failure looks identical from here, and sending the user to
+        // re-pair when the real cause is cellular-only is the wrong guess.
+        needsAirliftSetup = shouldOfferAirliftSetup(for: error) && !wifiUnavailable
+        lastError = message(for: error)
         successMessage = nil
         ToneFitLog.shared.append("operation error: \(error.localizedDescription)")
+    }
+
+    /// Appends the Wi-Fi explanation only to failures the tunnel could produce.
+    /// A format error or a full backup disk must not be blamed on the network.
+    private func message(for error: Error) -> String {
+        let base = error.localizedDescription
+        guard wifiUnavailable, tunnelFailureOnly(error) else { return base }
+        return base + "\n\n" + String(
+            localized: "No Wi-Fi connection was detected. ToneFit reaches the system tone files through the LocalDevVPN tunnel, which does not work over cellular — connect to Wi-Fi and try again."
+        )
+    }
+
+    private func tunnelFailureOnly(_ error: Error) -> Bool {
+        guard let toneError = error as? CallRecordingToneError else { return false }
+        switch toneError {
+        case .airliftFailed, .airliftUnavailable, .toneReadFailed:
+            return true
+        default:
+            return false
+        }
     }
 
     private func accessBackend() throws -> AccessBackend {

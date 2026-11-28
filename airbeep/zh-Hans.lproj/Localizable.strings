@@ -172,3 +172,7 @@
 "Device restarted" = "设备重启";
 "System environment changed" = "系统环境变化";
 "Upgraded · no earlier record" = "升级 · 此前无记录";
+
+/* Wi-Fi 要求 */
+"ToneFit reaches the system tone files through the LocalDevVPN tunnel, and that tunnel does not work over cellular. Backing up, silencing, restoring and checking all need Wi-Fi." = "ToneFit 通过 LocalDevVPN 隧道访问系统提示音文件，而该隧道无法在蜂窝网络下工作。备份、静音、恢复和检查都需要 Wi-Fi。";
+"No Wi-Fi connection was detected. ToneFit reaches the system tone files through the LocalDevVPN tunnel, which does not work over cellular — connect to Wi-Fi and try again." = "未检测到 Wi-Fi。ToneFit 通过 LocalDevVPN 隧道访问系统提示音文件，该隧道无法在蜂窝网络下工作，请连接 Wi-Fi 后重试。";

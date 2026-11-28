@@ -75,7 +75,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/Payload"
           cp -R "$RUNNER_TEMP/tonefit.xcarchive/Products/Applications/airbeep.app" "$RUNNER_TEMP/Payload/"
           cd "$RUNNER_TEMP"
-          zip -qry "ToneFit-v1.1-unsigned.ipa" Payload
+          zip -qry "ToneFit-v1.1.1-unsigned.ipa" Payload
           rm -rf Payload
 
           mkdir -p "$RUNNER_TEMP/Payload"
@@ -83,8 +83,8 @@ jobs:
           zip -qry "PairingProbe-unsigned.ipa" Payload
           rm -rf Payload
 
-          SHA=$(shasum -a 256 "ToneFit-v1.1-unsigned.ipa" | cut -d' ' -f1)
-          SIZE=$(stat -f%z "ToneFit-v1.1-unsigned.ipa")
+          SHA=$(shasum -a 256 "ToneFit-v1.1.1-unsigned.ipa" | cut -d' ' -f1)
+          SIZE=$(stat -f%z "ToneFit-v1.1.1-unsigned.ipa")
           PROBE_SHA=$(shasum -a 256 "PairingProbe-unsigned.ipa" | cut -d' ' -f1)
           PROBE_SIZE=$(stat -f%z "PairingProbe-unsigned.ipa")
           BUILT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -99,22 +99,29 @@ jobs:
       - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ToneFit-v1.1-unsigned
+          name: ToneFit-v1.1.1-unsigned
           path: |
-            ${{ runner.temp }}/ToneFit-v1.1-unsigned.ipa
+            ${{ runner.temp }}/ToneFit-v1.1.1-unsigned.ipa
             ${{ runner.temp }}/PairingProbe-unsigned.ipa
           retention-days: 30
 
       - name: Publish unsigned IPA to Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1
-          name: ToneFit v1.1 (unsigned)
+          tag_name: v1.1.1
+          name: ToneFit v1.1.1 (unsigned)
           overwrite_files: true
           body: |
             Unsigned IPAs. Sideload with your own certificate.
 
-            v1.1 adds a status line and a change log. The home screen now states what
+            v1.1.1 states the Wi-Fi requirement on the home screen. Every device
+            operation is a read or write over the LocalDevVPN tunnel, and that
+            tunnel does not run over cellular, so backing up, silencing,
+            restoring and checking all fail without Wi-Fi. The banner appears
+            before an attempt, and a tunnel failure that happens while Wi-Fi is
+            down now says so instead of pointing at the pairing.
+
+            v1.1 added a status line and a change log. The home screen now states what
             ToneFit last recorded ("Silenced · confirmed", "Silenced · not confirmed after a
             restart", "Silence is gone") instead of implying it through which button is
             shown, and the change log lists when silence was applied, when the device
@@ -135,6 +142,6 @@ jobs:
 
             These are unsigned builds — not notarized, not on the App Store.
           files: |
-            ${{ runner.temp }}/ToneFit-v1.1-unsigned.ipa
+            ${{ runner.temp }}/ToneFit-v1.1.1-unsigned.ipa
             ${{ runner.temp }}/PairingProbe-unsigned.ipa
           fail_on_unmatched_files: true

@@ -545,20 +545,32 @@ final class CallRecordingToneService: ObservableObject {
                     return
                 }
 
-                if let audible = measured
-                    .filter({ !$0.loudness.isSilent })
-                    .max(by: { $0.loudness.peakDBFS < $1.loudness.peakDBFS }) {
+                let audible = measured
+                    .filter { !$0.loudness.isSilent }
+                    .sorted { $0.loudness.peakDBFS > $1.loudness.peakDBFS }
+                if !audible.isEmpty {
                     ToneFitStatusStore.shared.noteVerified(silenced: false)
+                    // Name every audible tone, not just the loudest one: iOS
+                    // restores all three greetings together on a restart, and a
+                    // single-file report reads as "only this one is a problem"
+                    // even when the whole set was put back.
+                    let separator = String(localized: "List separator")
+                    let detail = audible
+                        .map { "\($0.file.name) \($0.loudness.peakLabel)" }
+                        .joined(separator: separator)
                     verificationMessage = String(
                         format: String(
-                            localized: "The tones still have sound: %1$@ peaks at %2$@, so the silence has not taken effect."
+                            localized: "The tones still have sound: %1$d of %2$d files are audible — %3$@, so the silence has not taken effect."
                         ),
-                        audible.file.name,
-                        audible.loudness.peakLabel
+                        audible.count,
+                        measured.count,
+                        detail
                     )
-                    ToneFitLog.shared.append(
-                        "verifyToneStatus: audible \(audible.file.name) \(audible.loudness.peakLabel)"
-                    )
+                    for entry in audible {
+                        ToneFitLog.shared.append(
+                            "verifyToneStatus: audible \(entry.file.name) \(entry.loudness.peakLabel)"
+                        )
+                    }
                     return
                 }
 

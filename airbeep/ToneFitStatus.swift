@@ -39,6 +39,14 @@ enum ToneFitDisplayState: Equatable {
         }
     }
 
+    /// Silence was written, but the phone has restarted since, and iOS puts the
+    /// default greetings back on boot. The tones are probably audible again, so
+    /// this must not be presented as a finished state.
+    var needsRecheck: Bool {
+        if case .silencedAfterRestart = self { return true }
+        return false
+    }
+
     /// A check has actually read the tone back and found it silent.
     var isConfirmedSilent: Bool {
         if case .silencedVerified = self { return true }
@@ -127,6 +135,17 @@ final class ToneFitStatusStore: ObservableObject {
             let verifiedAt = record.lastVerifiedAt ?? Date()
             switch verdict {
             case .silenced:
+                // A restart invalidates a confirmed silence. iOS re-installs
+                // the default disclosure greetings on boot — verified on
+                // iOS 27: after one reboot all three files came back at their
+                // original sizes and peaks, one of them byte-identical to the
+                // backup. Trusting `lastVerdict` here would keep the home
+                // screen claiming "silenced" until the user checks by hand,
+                // which is exactly how this went unnoticed.
+                let reference = record.lastAppliedAt ?? record.lastVerifiedAt
+                if let boot, let reference, boot.timeIntervalSince(reference) > 30 {
+                    return .silencedAfterRestart(reference)
+                }
                 return .silencedVerified(verifiedAt)
             case .original:
                 if let applied = record.lastAppliedAt {

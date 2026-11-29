@@ -25,7 +25,7 @@ core with three ideas:
   byte-for-byte with a file ToneFit wrote, so silence from another tool or an
   earlier install is recognized too.
 
-> **Status: v1.3.0** — pairing, silencing and normal call recording verified
+> **Status: v1.3.1** — pairing, silencing and normal call recording verified
 > together on a real device. The unsigned IPA is published on the
 > [Releases page](https://github.com/GeekinGH/ToneFit/releases), or add the
 > [source](#install) in your signing tool and update from there.
@@ -351,8 +351,9 @@ There are four outcomes:
 
 - **Silenced** — every file it could read peaks at or below −60 dBFS, and it
   reports the loudest one;
-- **Still audible** — it names the file and the peak, e.g. "StopDisclosure.caf
-  peaks at −3.2 dB";
+- **Still audible** — it lists **every** file that is still audible with its own
+  peak and how many of the files checked are affected, e.g. "2 of 3 files are
+  audible — StopDisclosure.caf −4.8 dB, StartDisclosureWithTone.m4a −5.5 dB";
 - **Partly confirmed** — everything readable is silent, but a required file could
   not be read or decoded. The last recorded state is left alone;
 - **Could not check** — no file could be read at all, usually because the read
@@ -409,6 +410,13 @@ troubleshooting.
   duration, so the app never writes a shorter or longer file.
 - **Changing the system language restores the originals.** iOS regenerates the
   disclosure tones when the language changes.
+- **Restarting the phone also restores the originals.** On iOS 27 the three
+  greetings are re-installed from the system asset store on boot: after one
+  reboot the files came back at their original sizes and peaks, one of them
+  byte-identical to the backup. The silence does not survive a restart, so
+  re-apply it (or check first) after rebooting. ToneFit now detects the restart
+  on its own and says so on the home screen instead of reporting a silence that
+  is no longer there.
 - **Do not update iOS past the supported range.** Newer versions may close the
   file-access path.
 - **Legal notice.** Removing the disclosure tone means the other party is no
@@ -425,6 +433,7 @@ troubleshooting.
 | Cannot find Airlift Setup in Settings | It is not in system Settings. It lives in the app: as a home-screen card after a tone operation fails for lack of pairing, or under **Settings (gear icon) › Pairing & Files › Airlift Setup**. |
 | LocalDevVPN shows Connected but ToneFit reports it cannot connect | In Airlift Setup tap **Check and enter** — ToneFit verifies the tunnel by reading a container, not by LocalDevVPN's own status. If it still fails, **reboot the iPhone** and retry. If the tunnel address is on an unexpected subnet, set the correct Device IP in **Advanced Settings**. |
 | "Refusing to write: … does not match its backup" | The original changed after backup. Restore the originals, then back up again. |
+| Tones are audible again after a reboot | iOS re-installs the default greetings on boot. The home screen shows "The phone restarted" once it notices; tap **Check** to confirm, then apply the silence again. Your backup is still valid, so nothing has to be re-backed up. |
 | Check says no tone file could be read | Nothing was read this time — usually the read channel is unavailable on that iOS release. Retry later; if it persists, make a test call to judge by ear and confirm recording still works. |
 | Check says the result is only partial | A required file could not be read, or could not be decoded. ToneFit will not claim a verified silence on partial evidence; run the check again. |
 | Lost backups | Change the system language once to regenerate the originals, then back up again. |

@@ -112,16 +112,16 @@ jobs:
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            v1.3.0 changes the write safety gate. Identical bytes still pass
-            immediately. When the bytes differ — for example because iOS rewrote
-            a container timestamp — ToneFit now compares the decoded audio spec
-            and waveform instead of rejecting on the hash. A tone that sounds
-            the same and has the same format is accepted and the difference is
-            logged. Only a real format mismatch stops the write: ToneFit shows
-            a dialog offering to use the current tone as the new original or to
-            restore the older backup, and writes nothing until you choose. A
-            backup holding silence, or a tone that cannot be decoded, is still
-            refused. Pairing, silence generation and the waveform check are
+            v1.3.1 is about what happens after a restart. iOS re-installs the
+            default disclosure tones when the phone boots: one reboot was logged
+            putting all three files back at their original sizes and peaks, one
+            of them byte-identical to the backup. The app used to keep showing
+            "silenced" in that state, because a verified verdict was trusted
+            ahead of the restart check; it now detects the restart, warns on the
+            home screen and offers to re-apply. The check also lists every tone
+            that is still audible with its own peak, instead of naming only the
+            loudest one — the previous wording made a full revert look like a
+            single-file problem. Backup, the spec/waveform gate and pairing are
             unchanged.
 
             **Build info — use this to verify you have the latest file:**

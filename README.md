@@ -14,16 +14,18 @@ core with three ideas:
   detects its real format, and generates a silent tone with the same codec, sample
   rate, channels and frame count through iOS system audio APIs. A bundled fixed
   file is never written.
-- **A backup-hash safety gate.** Before writing, a SHA-256 check confirms every
-  original still matches its backup; if it does not, nothing is written. The same
-  test runs when backing up, so a silent file is never filed away as an
-  "original" — a restore cannot put silence back.
+- **A backup-and-spec safety gate.** Before writing, ToneFit compares each
+  original with its backup. Identical bytes pass immediately; if the bytes differ
+  it checks the decoded waveform and the audio spec instead, so a rewritten
+  container timestamp does not block the write. Only a genuine spec mismatch
+  stops it, and that asks you what to do. Backups still keep only files with an
+  audible waveform, so a silent file is never filed as an "original".
 - **Silence judged by waveform.** Check decodes the file on the device and
   measures its peak level: at or below −60 dBFS it is silent. Nothing is compared
   byte-for-byte with a file ToneFit wrote, so silence from another tool or an
   earlier install is recognized too.
 
-> **Status: v1.2.0** — pairing, silencing and normal call recording verified
+> **Status: v1.3.0** — pairing, silencing and normal call recording verified
 > together on a real device. The unsigned IPA is published on the
 > [Releases page](https://github.com/GeekinGH/ToneFit/releases), or add the
 > [source](#install) in your signing tool and update from there.
@@ -107,9 +109,9 @@ flowchart TB
     subgraph T["ToneFit — generated, spec-matched silence"]
         T1["Read original tone"] --> T2["Detect codec · rate<br/>channels · frames"]
         T2 --> T3["Generate matching silence<br/>same container · codec · frames"]
-        T3 --> T4{"SHA-256 gate<br/>original still matches backup?"}
+        T3 --> T4{"Gate: bytes equal,<br/>or spec + waveform match?"}
         T4 -- Yes --> T5["Write the silent tone"]
-        T4 -- No --> T6["Refuse to write"]
+        T4 -- No --> T6["Ask the user:<br/>use current / restore backup"]
         T5 --> T7["Is it silent?<br/>decode the waveform, read the peak"]
         T6 --> T7
     end
@@ -123,7 +125,7 @@ flowchart TB
 | Format detection | None | Detects codec, sample rate, channels, frames at runtime |
 | Duration | Fixed by the bundled file | Matched to the original's frame count |
 | Languages / OS versions | Needs a silence file for each known asset | Automatic — adapts to whatever format the device uses |
-| Write safety | Backup, then write; write proceeds even if backup is incomplete | **SHA-256 gate** — refuses to write when an original no longer matches its backup, or the format cannot be matched safely |
+| Write safety | Backup, then write; write proceeds even if backup is incomplete | **Backup-and-spec gate** — byte equality is a fast path; otherwise waveform and audio spec must match. A real spec mismatch asks the user instead of writing |
 | What counts as an "original" (backup) | Whatever could be read is stored | Only a file with an audible waveform is stored as an original; a silent file is never filed as one |
 | Recognizing "already silent" | Compares against the bundled files | **Decodes the waveform and measures the peak**; ≤ −60 dBFS is silent |
 | Files that cannot be decoded | Not distinguished | Reported as unmeasured — never as silence |
@@ -157,9 +159,9 @@ flowchart TB
     A --> B["② Read the original tones<br/>back up to ToneFitBackups"]
     B --> C["③ Detect the format<br/>codec · rate · channels"]
     C --> D["④ Generate the silence<br/>same codec · same frames"]
-    D --> E{"⑤ SHA-256 gate<br/>original matches backup?"}
-    E -- match --> F["⑥ Write the silent tone"]
-    E -- mismatch --> G["Refuse to write"]
+    D --> E{"⑤ Gate: bytes equal,<br/>or spec + waveform match?"}
+    E -- compatible --> F["⑥ Write the silent tone"]
+    E -- spec differs --> G["Ask the user:<br/>use current / restore backup"]
     F --> H["⑦ Check: read back<br/>and decode the waveform"]
     H --> I{"⑧ Peak ≤ −60 dBFS?"}
     I -- yes --> J["Silenced<br/>loudest point is named"]
@@ -176,9 +178,11 @@ flowchart TB
 3. Detect each original's codec, sample rate, channels and frame count.
 4. Generate silence with the same parameters — same container, same codec, same
    frame count. This is what keeps call recording intact.
-5. The SHA-256 gate confirms every required original still matches its backup,
-   and only then is anything written. The write is read back immediately: equal
-   bytes, or a silent waveform, count as success.
+5. The gate compares each required original with its backup: byte equality is
+   enough, and when bytes differ the decoded spec and waveform must still match.
+   A genuine spec mismatch asks you to choose between using the current tone as
+   the new original and restoring the old backup. The write is read back
+   immediately: equal bytes, or a silent waveform, count as success.
 6. Tapping **Check** reads the files back, decodes them and measures the peak.
    At or below −60 dBFS the tone is silent; otherwise the result names the file
    and how loud it is.
@@ -325,12 +329,16 @@ Tap **Silence recording tone**. ToneFit will:
 - read the originals,
 - detect their exact format and duration,
 - generate matching silence,
-- verify the originals still match the backup (SHA-256), and
+- check each original against its backup: identical bytes, or a matching spec
+  and audible waveform, let the write continue, and
 - write the silence.
 
-If the original changed after the backup, or its format cannot be matched
-safely, ToneFit **refuses to write** and shows an error — it will not risk
-breaking call recording. Keep the app open until the operation finishes.
+If the byte content changed but the spec is the same, ToneFit records the
+difference and continues. If the spec really changed, it asks you to choose:
+use the tone currently on the device as the new original, or restore the older
+backup. Nothing is written until you decide. If the tone cannot be decoded or
+the backup holds silence, ToneFit refuses to write rather than risk breaking
+call recording. Keep the app open until the operation finishes.
 
 ### Step 5 — Check the result
 
@@ -452,5 +460,5 @@ original `LICENSE` is preserved. Credit to the AirBeep, AirCard, AirliftSilence
 and Placard contributors for the pairing, tunnel, sandbox file-access work and
 the original disclosure-tone research.
 
-ToneFit's change is dynamic, spec-matched silence generation plus a backup hash
+ToneFit's change is dynamic, spec-matched silence generation plus a backup-and-spec
 safety gate. Licensed under GPL-3.0 — see [LICENSE](LICENSE).

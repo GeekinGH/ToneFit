@@ -16,6 +16,8 @@ enum CallRecordingToneError: LocalizedError {
     case nothingToBackup
     case backupIncomplete
     case originalMismatch(String)
+    case invalidBackup(String)
+    case undecodableOriginal(String)
     case unsupportedTone(String)
 
     var errorDescription: String? {
@@ -46,6 +48,10 @@ enum CallRecordingToneError: LocalizedError {
             String(localized: "Only some of the original tones could be read, so the backup is incomplete. The rest can still be recovered by changing the system language once.")
         case .originalMismatch(let name):
             String(format: String(localized: "Refusing to write: %@ does not match its backup. The original tone may have changed after backup. Restore the originals first, then back up again."), name)
+        case .invalidBackup(let name):
+            String(format: String(localized: "Refusing to write: the backup of %@ is silent or has no audio. It cannot be used as an original. Change the system language once to regenerate the tones, then back up again."), name)
+        case .undecodableOriginal(let name):
+            String(format: String(localized: "Refusing to write: %@ could not be decoded as audio, so its format cannot be checked. Nothing was changed."), name)
         case .unsupportedTone(let name):
             String(format: String(localized: "Refusing to write: %@ uses an unsupported format and cannot be matched safely."), name)
         }
@@ -116,6 +122,10 @@ final class CallRecordingToneService: ObservableObject {
     @Published private(set) var verificationMessage: String?
     @Published private(set) var needsAirliftSetup = false
     @Published private(set) var busyMessage: String?
+    /// Set when a required original's spec differs from its backup. The user
+    /// decides whether to adopt the current tone as the new original or to
+    /// restore the old backup; nothing is written until they choose.
+    @Published private(set) var pendingMismatch: ToneMismatch?
     /// True while no Wi-Fi interface is up. Every device operation is a file
     /// read or write over the LocalDevVPN tunnel, and that tunnel cannot run
     /// over cellular, so the home screen says this up front instead of letting
@@ -124,6 +134,21 @@ final class CallRecordingToneService: ObservableObject {
 
     private enum AccessBackend {
         case airlift(pairingPath: String)
+    }
+
+    /// The state that needs a user decision before silence can be applied.
+    /// Carries the already-read bytes so the chosen action never has to re-read
+    /// the device (the read channel is unreliable on some iOS releases).
+    struct ToneMismatch: Identifiable {
+        let id = UUID()
+        let toneName: String
+        let currentSpec: ToneSpec
+        let backupSpec: ToneSpec
+        let differences: [String]
+        let current: [Data?]
+        let backups: [Data?]
+        let silence: [Data?]
+        let pairingPath: String
     }
 
     private struct ToneFile {
@@ -271,6 +296,60 @@ final class CallRecordingToneService: ObservableObject {
         verificationMessage = nil
     }
 
+    func clearMismatch() {
+        pendingMismatch = nil
+    }
+
+    /// Adopts the tone currently on the device as the new original: overwrite
+    /// its backup with the current bytes, then carry on with the silence that
+    /// was already generated from those exact bytes.
+    func resolveMismatchUseCurrent() async {
+        guard let mismatch = pendingMismatch, !isBusy else { return }
+        isBusy = true
+        defer { isBusy = false }
+        pendingMismatch = nil
+        ToneFitLog.shared.append("mismatch: user chose to rebuild backup from current \(mismatch.toneName)")
+        await withBusyScreen(String(localized: "Rebuilding backup and applying silence")) { [self] in
+            do {
+                // Overwrite only the tone in question; the rest of the backup
+                // is already consistent and must not be replaced.
+                guard let index = files.firstIndex(where: { $0.name == mismatch.toneName }),
+                      let data = mismatch.current.indices.contains(index) ? mismatch.current[index] : nil else {
+                    throw CallRecordingToneError.toneReadFailed(mismatch.toneName, "no data")
+                }
+                try FileManager.default.createDirectory(
+                    at: backupDirectory, withIntermediateDirectories: true
+                )
+                try data.write(
+                    to: backupDirectory.appending(path: files[index].backupName),
+                    options: .atomic
+                )
+                ToneFitLog.shared.append("mismatch: backup of \(mismatch.toneName) replaced with current tone")
+                refreshBackupState()
+
+                let backend = AccessBackend.airlift(pairingPath: mismatch.pairingPath)
+                let verified = try await writeTones(mismatch.silence, using: backend)
+                // A backup exists again after the rebuild, so this silence was
+                // not applied without one.
+                ToneBackupStateCache.save(false)
+                ToneFitStatusStore.shared.noteApplied(readBack: verified)
+                finishSuccess(String(localized: "The backup was updated to the tone currently on this device, and silence was applied."))
+                ToneFitLog.shared.append("mismatch: rebuild and silence succeeded")
+            } catch {
+                reportOperationError(error)
+            }
+        }
+    }
+
+    /// Writes the old backup back to the device, which restores the exact
+    /// bytes the backup holds. This is the original recovery path.
+    func resolveMismatchRestoreBackup() async {
+        guard let mismatch = pendingMismatch, !isBusy else { return }
+        pendingMismatch = nil
+        ToneFitLog.shared.append("mismatch: user chose to restore backup for \(mismatch.toneName)")
+        await restoreSystemTone()
+    }
+
     /// Reads the current disclosure tones and saves them as the restore source.
     ///
     /// Kept separate from silencing so the backup can be created while the
@@ -323,6 +402,7 @@ final class CallRecordingToneService: ObservableObject {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
+        pendingMismatch = nil
         updateNetworkState()
         ToneFitLog.shared.append("applySilentTone: start")
 
@@ -357,10 +437,20 @@ final class CallRecordingToneService: ObservableObject {
                 guard haveBackup else {
                     throw CallRecordingToneError.backupIncomplete
                 }
-                // Refuse to write if any required original no longer matches the
-                // backup we just verified — protects against overwriting a tone
-                // whose format/duration we did not analyze.
-                try self.validateOriginalsMatchBackup(current)
+                // Refuse to write only when an audible original no longer has
+                // the same spec as its backup. Byte differences that preserve
+                // the spec and the waveform (e.g. a rewritten container
+                // timestamp) are safe and are logged, not reported as errors.
+                let pairingPath: String
+                switch backend {
+                case .airlift(let path): pairingPath = path
+                }
+                guard try self.validateOriginalsMatchBackup(
+                    current, silence: silent, pairingPath: pairingPath
+                ) else {
+                    ToneFitLog.shared.append("applySilentTone: paused for mismatch decision")
+                    return
+                }
 
                 do {
                     let verified = try await self.writeTones(silent, using: backend)
@@ -662,7 +752,8 @@ final class CallRecordingToneService: ObservableObject {
         case .unsupported, .missingTone, .missingBackup, .invalidToneBundle,
              .verificationFailed, .languageRestoreRequired,
              .nothingToBackup, .backupIncomplete,
-             .originalMismatch, .unsupportedTone:
+             .originalMismatch, .invalidBackup, .undecodableOriginal,
+             .unsupportedTone:
             return false
         }
     }
@@ -799,11 +890,19 @@ final class CallRecordingToneService: ObservableObject {
         }
     }
 
-    /// Safety gate: before writing silence, confirm every required original is
-    /// byte-for-byte identical to the backup we saved. If the original changed
-    /// after backup (language switch, OS update, another tool), refuse to write
-    /// rather than silently overwriting a tone we no longer recognize.
-    private func validateOriginalsMatchBackup(_ current: [Data?]) throws {
+    /// Safety gate. Byte equality is a fast path, not the decision: bytes can
+    /// differ because iOS rewrote a container timestamp while the sound and
+    /// spec stayed identical. When bytes differ, the gate compares the decoded
+    /// spec and waveform instead. Only a real spec mismatch stops the write,
+    /// and it stops by asking the user rather than by showing a dead-end error.
+    ///
+    /// - Returns: `true` when the write may proceed; `false` when a decision is
+    ///   pending and the caller must not write.
+    private func validateOriginalsMatchBackup(
+        _ current: [Data?],
+        silence: [Data?],
+        pairingPath: String
+    ) throws -> Bool {
         let backups = try readBackupsTolerant()
         for (index, file) in files.enumerated() where !file.optional {
             guard let data = current.indices.contains(index) ? current[index] : nil,
@@ -814,12 +913,60 @@ final class CallRecordingToneService: ObservableObject {
                   !backup.isEmpty else {
                 throw CallRecordingToneError.missingBackup
             }
-            guard SilenceGenerator.sha256(data) == SilenceGenerator.sha256(backup) else {
-                ToneFitLog.shared.append("safety gate: \(file.name) hash differs from backup")
-                throw CallRecordingToneError.originalMismatch(file.name)
+
+            if data == backup {
+                ToneFitLog.shared.append("safety gate: \(file.name) byte-identical to backup")
+                continue
             }
+
+            guard let currentLoudness = ToneLoudnessMeter.measure(
+                    data, pathExtension: file.originalExtension),
+                  let backupLoudness = ToneLoudnessMeter.measure(
+                    backup, pathExtension: file.originalExtension) else {
+                throw CallRecordingToneError.undecodableOriginal(file.name)
+            }
+            // A silent backup cannot serve as the original for a restore.
+            guard !backupLoudness.isSilent else {
+                throw CallRecordingToneError.invalidBackup(file.name)
+            }
+            // The device is already quiet (silence from another tool, or an
+            // older render). There is no unrecognised audible tone to protect.
+            if currentLoudness.isSilent {
+                ToneFitLog.shared.append("safety gate: \(file.name) already silent by waveform")
+                continue
+            }
+
+            guard case .success(let currentSpec) = SilenceGenerator.probe(
+                    data, pathExtension: file.originalExtension),
+                  case .success(let backupSpec) = SilenceGenerator.probe(
+                    backup, pathExtension: file.originalExtension) else {
+                throw CallRecordingToneError.undecodableOriginal(file.name)
+            }
+            let differences = ToneSpec.differences(currentSpec, backupSpec)
+            guard !differences.isEmpty else {
+                ToneFitLog.shared.append(
+                    "safety gate: \(file.name) bytes differ (\(SilenceGenerator.sha256(data)) vs \(SilenceGenerator.sha256(backup))) but spec and waveform match backup"
+                )
+                continue
+            }
+
+            pendingMismatch = ToneMismatch(
+                toneName: file.name,
+                currentSpec: currentSpec,
+                backupSpec: backupSpec,
+                differences: differences,
+                current: current,
+                backups: backups,
+                silence: silence,
+                pairingPath: pairingPath
+            )
+            ToneFitLog.shared.append(
+                "safety gate: \(file.name) spec differs from backup (\(differences.joined(separator: ", "))); awaiting user decision"
+            )
+            return false
         }
-        ToneFitLog.shared.append("safety gate: all required originals match backups")
+        ToneFitLog.shared.append("safety gate: all required originals are compatible with backups")
+        return true
     }
 
     private func resourceURL(for file: ToneFile) -> URL? {

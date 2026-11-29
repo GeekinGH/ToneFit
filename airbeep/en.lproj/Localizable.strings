@@ -210,3 +210,21 @@
 "The six-dot screen in Settings wants your unlock passcode, not a pairing code. The pairing code is shown in this app once the device connects." = "The six-dot screen in Settings wants your unlock passcode, not a pairing code. The pairing code is shown in this app once the device connects.";
 /* Home title */
 "Silence Call Recording Tones" = "Silence Call Recording Tones";
+
+/* Spec differences shown when a tone no longer matches its backup */
+"format (%@ → %@)" = "format (%1$@ → %2$@)";
+"sample rate (%d → %d Hz)" = "sample rate (%1$d → %2$d Hz)";
+"channels (%d → %d)" = "channels (%1$d → %2$d)";
+"frames per packet (%d → %d)" = "frames per packet (%1$d → %2$d)";
+
+/* Gate: unusable backup or undecodable tone */
+"Refusing to write: the backup of %@ is silent or has no audio. It cannot be used as an original. Change the system language once to regenerate the tones, then back up again." = "Refusing to write: the backup of %@ is silent or has no audio. It cannot be used as an original. Change the system language once to regenerate the tones, then back up again.";
+"Refusing to write: %@ could not be decoded as audio, so its format cannot be checked. Nothing was changed." = "Refusing to write: %@ could not be decoded as audio, so its format cannot be checked. Nothing was changed.";
+
+/* Spec mismatch: user decision */
+"Original tone differs from backup" = "Original tone differs from backup";
+"%@ has different %@ from its backup. If the tone on this device sounds normal and call recording works, choose \"Use current tone\" to make it the new original. Choosing \"Restore old backup\" puts the older tone back, which may not match this system." = "%1$@ has different %2$@ from its backup. If the tone on this device sounds normal and call recording works, choose \"Use current tone\" to make it the new original. Choosing \"Restore old backup\" puts the older tone back, which may not match this system.";
+"Use current tone" = "Use current tone";
+"Restore old backup" = "Restore old backup";
+"Rebuilding backup and applying silence" = "Rebuilding backup and applying silence";
+"The backup was updated to the tone currently on this device, and silence was applied." = "The backup was updated to the tone currently on this device, and silence was applied.";

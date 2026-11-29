@@ -41,6 +41,28 @@ struct ToneSpec {
         ]
         return String(bytes: c, encoding: .ascii) ?? "0x\(String(format: "%08x", formatID))"
     }
+
+    /// Fields that decide whether silence built from one tone can stand in for
+    /// another. Duration is deliberately excluded: encoder priming makes it
+    /// vary by milliseconds between otherwise identical renders, and treating
+    /// that as a format change would recreate the false alarm this comparison
+    /// exists to remove. It is still measured and shown, just not gated on.
+    static func differences(_ lhs: ToneSpec, _ rhs: ToneSpec) -> [String] {
+        var out: [String] = []
+        if lhs.formatID != rhs.formatID {
+            out.append(String(format: String(localized: "format (%@ → %@)"), lhs.formatName, rhs.formatName))
+        }
+        if lhs.sampleRate != rhs.sampleRate {
+            out.append(String(format: String(localized: "sample rate (%d → %d Hz)"), Int(lhs.sampleRate), Int(rhs.sampleRate)))
+        }
+        if lhs.channels != rhs.channels {
+            out.append(String(format: String(localized: "channels (%d → %d)"), lhs.channels, rhs.channels))
+        }
+        if lhs.framesPerPacket != rhs.framesPerPacket {
+            out.append(String(format: String(localized: "frames per packet (%d → %d)"), lhs.framesPerPacket, rhs.framesPerPacket))
+        }
+        return out
+    }
 }
 
 // MARK: - Converter callback context
@@ -135,6 +157,23 @@ enum SilenceGenerator {
             if d.isFinite && d > 0 { spec.duration = d }
         }
         return .success(spec)
+    }
+
+    /// Probe a tone held in memory. Used by the safety gate, which compares
+    /// the current original with its backup without a second device read.
+    static func probe(_ data: Data, pathExtension: String) -> Result<ToneSpec, SilenceGenerationError> {
+        guard data.count > 32 else { return .failure(.probeFailed("tone too short")) }
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tonefit-probe-\(UUID().uuidString)", isDirectory: true)
+        guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil else {
+            return .failure(.probeFailed("cannot create temp folder"))
+        }
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("tone.\(pathExtension.isEmpty ? "caf" : pathExtension)")
+        guard (try? data.write(to: url)) != nil else {
+            return .failure(.probeFailed("cannot write temp tone"))
+        }
+        return probe(url: url)
     }
 
     /// Write a silence file; returns packet count. All AudioFile/Converter handles closed on return.

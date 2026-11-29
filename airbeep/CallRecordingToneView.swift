@@ -43,6 +43,26 @@ struct ToneFitRootView: View {
                         }
                     }
             }
+            .alert(
+                "Original tone differs from backup",
+                isPresented: Binding(
+                    get: { service.pendingMismatch != nil },
+                    set: { if !$0 { service.clearMismatch() } }
+                ),
+                presenting: service.pendingMismatch
+            ) { _ in
+                Button("Use current tone") {
+                    Task { await service.resolveMismatchUseCurrent() }
+                }
+                Button("Restore old backup", role: .destructive) {
+                    Task { await service.resolveMismatchRestoreBackup() }
+                }
+                Button("Cancel", role: .cancel) {
+                    service.clearMismatch()
+                }
+            } message: { mismatch in
+                Text(mismatchMessage(mismatch))
+            }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("ToneFit")
             .navigationBarTitleDisplayMode(.inline)
@@ -249,6 +269,16 @@ struct ToneFitRootView: View {
         guard !version.isEmpty else { return build }
         guard !build.isEmpty else { return version }
         return "\(version) (\(build))"
+    }
+
+    /// Explains the mismatch in terms the user can act on: which field differs,
+    /// and what each choice does. Spec values come from the files already read.
+    private func mismatchMessage(_ mismatch: CallRecordingToneService.ToneMismatch) -> String {
+        let detail = ListFormatter.localizedString(byJoining: mismatch.differences)
+        return String(
+            format: String(localized: "%@ has different %@ from its backup. If the tone on this device sounds normal and call recording works, choose \"Use current tone\" to make it the new original. Choosing \"Restore old backup\" puts the older tone back, which may not match this system."),
+            mismatch.toneName, detail
+        )
     }
 
     /// Title for the write confirmation. Built from the pending action so the

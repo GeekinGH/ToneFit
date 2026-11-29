@@ -210,3 +210,21 @@
 "The six-dot screen in Settings wants your unlock passcode, not a pairing code. The pairing code is shown in this app once the device connects." = "设置里那个六个圆圈的页面要的是手机解锁密码，不是配对码。配对码会在设备连上后显示在本 App 内。";
 /* 首页标题 */
 "Silence Call Recording Tones" = "静音通话录音提示音";
+
+/* 规格差异：提示音与备份不一致时显示 */
+"format (%@ → %@)" = "格式（%1$@ → %2$@）";
+"sample rate (%d → %d Hz)" = "采样率（%1$d → %2$d Hz）";
+"channels (%d → %d)" = "声道数（%1$d → %2$d）";
+"frames per packet (%d → %d)" = "每包帧数（%1$d → %2$d）";
+
+/* 闸门：备份不可用或提示音无法解码 */
+"Refusing to write: the backup of %@ is silent or has no audio. It cannot be used as an original. Change the system language once to regenerate the tones, then back up again." = "已拒绝写入：%@ 的备份是静音的，或者没有声音，不能当作原件。请切换一次系统语言让提示音重新生成，再重新备份。";
+"Refusing to write: %@ could not be decoded as audio, so its format cannot be checked. Nothing was changed." = "已拒绝写入：%@ 无法解码为音频，因此不能核对格式。没有改动任何内容。";
+
+/* 规格不一致：由用户决定 */
+"Original tone differs from backup" = "当前提示音与备份的规格不同";
+"%@ has different %@ from its backup. If the tone on this device sounds normal and call recording works, choose \"Use current tone\" to make it the new original. Choosing \"Restore old backup\" puts the older tone back, which may not match this system." = "%1$@ 与备份的区别是：%2$@。如果这台设备上的提示音听起来正常、通话录音也正常，选「使用当前提示音」把它设为新原件。选「恢复旧备份」会把老提示音放回去，可能与当前系统不匹配。";
+"Use current tone" = "使用当前提示音";
+"Restore old backup" = "恢复旧备份";
+"Rebuilding backup and applying silence" = "正在更新备份并写入静音";
+"The backup was updated to the tone currently on this device, and silence was applied." = "备份已更新为这台设备当前的提示音，静音已写入。";

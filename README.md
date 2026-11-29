@@ -394,8 +394,9 @@ troubleshooting.
 
 ## Limits and things to know
 
-- **Start and stop tones only.** The periodic tone played during a very long
-  recording lives on the read-only system volume and cannot be replaced.
+- **Start/stop tones only — the periodic tone in a long recording cannot be removed.** Apple states that both parties hear the notice when recording starts and that **the notice replays periodically during the call**, with no way to silence it. In practice, one long call produced the same chime at roughly **4, 12, 19, 27, 34 and 41 minutes and 1h04m** (intervals vary and are not exact), audible to **both participants**.
+  - That sound is `recurringDisclosureTwinkle.caf`, hardcoded at `/System/Library/PrivateFrameworks/TelephonyUtilities.framework/` on the **sealed, root-owned, boot-verified system volume**. The files ToneFit can silence live in `/var/mobile/Library/CallServices/Greetings/default/` (the user domain). The two are on different volumes — **sandbox escapes such as Airlift can only write the user domain, never the system volume**. This is outside the exploit's reach, not a permission or path problem; bypassing it would mean modifying an integrity-protected file, an entirely different attack surface.
+  - **Result: the periodic reminder still sounds during long calls even after start/stop are silenced.** The only reliable workaround today is to **record in segments shorter than four minutes**.
 - **Equal-length silence.** The generated silence matches the original's
   duration, so the app never writes a shorter or longer file.
 - **Changing the system language restores the originals.** iOS regenerates the

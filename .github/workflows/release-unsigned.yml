@@ -4,10 +4,6 @@ on:
   push:
     branches:
       - main
-    # The diagnostic probe lives in its own workflow. Without this filter every
-    # probe change would also ship a new ToneFit release, and every ToneFit
-    # change would re-upload a probe that had not moved.
-    #
     # The source file and the docs folder are excluded for a different reason:
     # the release job rewrites altstore-source.json and commits it back, so a
     # push of that file must never start another release.

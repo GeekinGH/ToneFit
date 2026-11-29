@@ -23,10 +23,10 @@
         {
           "version": "1.1.8",
           "buildVersion": "10",
-          "date": "2026-11-28T16:39:29Z",
+          "date": "2026-11-29T02:00:55Z",
           "localizedDescription": "Unsigned build — sign it with your own certificate.\n\nRelease notes: https://github.com/GeekinGH/ToneFit/releases/tag/v1.1.8",
           "downloadURL": "https://github.com/GeekinGH/ToneFit/releases/download/v1.1.8/ToneFit-v1.1.8-unsigned.ipa",
-          "size": 13701234,
+          "size": 13701244,
           "minOSVersion": "18.0"
         },
         {

@@ -153,7 +153,7 @@ final class CallRecordingToneService: ObservableObject {
             name: "StartDisclosureWithTone.m4a",
             systemPath: "/var/mobile/Library/CallServices/Greetings/default/StartDisclosureWithTone.m4a",
             backupName: "StartDisclosureWithTone.m4a",
-            resourceName: "AirBeepStartSilence",
+            resourceName: "ToneFitStartSilence",
             resourceExtension: "m4a",
             optional: false
         ),
@@ -161,7 +161,7 @@ final class CallRecordingToneService: ObservableObject {
             name: "StartDisclosure.caf",
             systemPath: "/var/mobile/Library/CallServices/Greetings/default/StartDisclosure.caf",
             backupName: "StartDisclosure.caf",
-            resourceName: "AirBeepStartSilence",
+            resourceName: "ToneFitStartSilence",
             resourceExtension: "caf",
             optional: true
         ),
@@ -169,18 +169,54 @@ final class CallRecordingToneService: ObservableObject {
             name: "StopDisclosure.caf",
             systemPath: "/var/mobile/Library/CallServices/Greetings/default/StopDisclosure.caf",
             backupName: "StopDisclosure.caf",
-            resourceName: "AirBeepStopSilence",
+            resourceName: "ToneFitStopSilence",
             resourceExtension: "caf",
             optional: false
         )
     ]
 
-    /// Backup location. The folder keeps its original AirBeep name so backups
-    /// taken before the rename keep working, and so the backup-management
-    /// screen can point at the exact folder the service reads.
+    /// Backup location. Old installs stored originals in `AirBeepBackups`;
+    /// the first access migrates that folder to `ToneFitBackups` and fills any
+    /// gaps if both folders already exist.
+    private static let documentsDirectory = FileManager.default.urls(
+        for: .documentDirectory, in: .userDomainMask
+    )[0]
+
+    /// Kept only so pre-rename backups stay readable if a migration is blocked.
+    private static let legacyBackupDirectoryURL = documentsDirectory
+        .appending(path: "AirBeepBackups", directoryHint: .isDirectory)
+
+    private static let backupMigration: Void = {
+        let fm = FileManager.default
+        let legacy = legacyBackupDirectoryURL
+        let current = documentsDirectory
+            .appending(path: "ToneFitBackups", directoryHint: .isDirectory)
+
+        guard fm.fileExists(atPath: legacy.path) else { return }
+
+        if !fm.fileExists(atPath: current.path) {
+            try? fm.moveItem(at: legacy, to: current)
+            if fm.fileExists(atPath: current.path) {
+                ToneFitLog.shared.append("backup: migrated legacy backup folder to ToneFitBackups")
+            }
+            return
+        }
+
+        // Both folders exist: fill only missing names, never overwrite a
+        // newer backup that ToneFit already wrote.
+        try? fm.createDirectory(at: current, withIntermediateDirectories: true)
+        for name in ["StartDisclosureWithTone.m4a", "StartDisclosure.caf", "StopDisclosure.caf"] {
+            let from = legacy.appending(path: name)
+            let to = current.appending(path: name)
+            guard fm.fileExists(atPath: from.path), !fm.fileExists(atPath: to.path) else { continue }
+            try? fm.copyItem(at: from, to: to)
+        }
+    }()
+
     static var backupDirectoryURL: URL {
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appending(path: "AirBeepBackups", directoryHint: .isDirectory)
+        _ = backupMigration
+        return documentsDirectory
+            .appending(path: "ToneFitBackups", directoryHint: .isDirectory)
     }
 
     private var backupDirectory: URL { Self.backupDirectoryURL }
@@ -713,7 +749,7 @@ final class CallRecordingToneService: ObservableObject {
     ///
     /// For every readable original we generate a silent file with the exact
     /// same codec, sample rate, channel count and duration as that original —
-    /// this is the fix for AirBeep's fixed-file format mismatch that could
+    /// this is the fix for the earlier fixed-file format mismatch that could
     /// disable call recording. If a tone cannot be read, we fall back to the
     /// legacy bundled file for that slot.
     ///
@@ -848,7 +884,12 @@ final class CallRecordingToneService: ObservableObject {
     }
 
     private func backupURL(for file: ToneFile) -> URL {
-        backupDirectory.appending(path: file.backupName)
+        let current = backupDirectory.appending(path: file.backupName)
+        if FileManager.default.fileExists(atPath: current.path) { return current }
+        // Only reached when migration was blocked; never prefer the old path.
+        let legacy = Self.legacyBackupDirectoryURL.appending(path: file.backupName)
+        if FileManager.default.fileExists(atPath: legacy.path) { return legacy }
+        return current
     }
 
     // MARK: - Writing

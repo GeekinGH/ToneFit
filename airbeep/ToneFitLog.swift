@@ -30,7 +30,28 @@ final class ToneFitLog {
             try? fm.createDirectory(at: base, withIntermediateDirectories: true)
         }
         logFileURL = base.appendingPathComponent("ToneFit-log.txt")
+        redactHistoricalPINs()
         openLogFile()
+    }
+
+    /// Old builds wrote the pairing PIN into the on-disk log. Scrub those
+    /// lines once at launch so an exported log can never carry a live code.
+    private func redactHistoricalPINs() {
+        guard let data = FileManager.default.contents(atPath: logFileURL.path),
+              var text = String(data: data, encoding: .utf8) else { return }
+        let original = text
+        text = text.replacingOccurrences(
+            of: #"pairing: PIN GENERATED [0-9]+"#,
+            with: "pairing: PIN GENERATED [redacted]",
+            options: .regularExpression
+        )
+        text = text.replacingOccurrences(
+            of: #"pairing: PIN callback fired on background thread: [0-9]+"#,
+            with: "pairing: PIN callback fired on background thread [redacted]",
+            options: .regularExpression
+        )
+        guard text != original else { return }
+        try? text.write(to: logFileURL, atomically: true, encoding: .utf8)
     }
 
     /// Append a line from any thread.

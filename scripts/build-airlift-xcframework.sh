@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 AIRCARD_REPO="${AIRCARD_REPO:-https://github.com/mak5er/AirCard-iOS.git}"
 AIRCARD_COMMIT="${AIRCARD_COMMIT:-40640c4d827aeab8d798285b57d24fcf6be070d0}"
 BUILD_PARENT="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
-BUILD_ROOT="$BUILD_PARENT/airbeep-aircard-$AIRCARD_COMMIT"
+BUILD_ROOT="$BUILD_PARENT/tonefit-aircard-$AIRCARD_COMMIT"
 PATCH_FILE="$ROOT/scripts/airlift-read-file.patch"
 
 # AirCard's build script otherwise defaults to a beta Xcode app that is not

@@ -103,7 +103,7 @@ actor AirliftToneTransport {
 
     private static func writeSync(files: [AirliftToneFile], pairingPath: String) throws {
         let stagingDirectory = FileManager.default.temporaryDirectory
-            .appending(path: "AirBeep-Airlift-\(UUID().uuidString)", directoryHint: .isDirectory)
+            .appending(path: "ToneFit-Airlift-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: stagingDirectory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: stagingDirectory) }
 

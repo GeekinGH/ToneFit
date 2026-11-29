@@ -23,7 +23,7 @@ core with three ideas:
   byte-for-byte with a file ToneFit wrote, so silence from another tool or an
   earlier install is recognized too.
 
-> **Status: v1.1.8** — pairing, silencing and normal call recording verified
+> **Status: v1.1.9** — pairing, silencing and normal call recording verified
 > together on a real device. The unsigned IPA is published on the
 > [Releases page](https://github.com/GeekinGH/ToneFit/releases), or add the
 > [source](#install) in your signing tool and update from there.
@@ -154,7 +154,7 @@ sample rate, the generated silence follows.
 ```mermaid
 flowchart TB
     A["① Pair · connect LocalDevVPN<br/>verify by reading a container"]
-    A --> B["② Read the original tones<br/>back up to AirBeepBackups"]
+    A --> B["② Read the original tones<br/>back up to ToneFitBackups"]
     B --> C["③ Detect the format<br/>codec · rate · channels"]
     C --> D["④ Generate the silence<br/>same codec · same frames"]
     D --> E{"⑤ SHA-256 gate<br/>original matches backup?"}
@@ -169,9 +169,10 @@ flowchart TB
 
 1. Pair the device and connect LocalDevVPN. ToneFit confirms the tunnel by
    actually reading a system container, not by trusting LocalDevVPN's own status.
-2. Read the start and stop tones and back them up to `Documents/AirBeepBackups`.
-   Only files with an audible waveform are kept as originals, so a tone that is
-   already silent is never filed as the original.
+2. Read the start and stop tones and back them up to `Documents/ToneFitBackups`.
+   Existing `AirBeepBackups` folders are migrated on first launch. Only files
+   with an audible waveform are kept as originals, so a tone that is already
+   silent is never filed as the original.
 3. Detect each original's codec, sample rate, channels and frame count.
 4. Generate silence with the same parameters — same container, same codec, same
    frame count. This is what keeps call recording intact.
@@ -307,8 +308,8 @@ PosterBoard container through the tunnel; only that check turns the app to
 ### Step 3 — Back up the originals
 
 On the home screen, tap **Back Up Original Tones**. This copies the current
-start and stop tones into the app's Documents directory (`AirBeepBackups` —
-the name is kept for compatibility with existing backups).
+start and stop tones into the app's Documents directory (`ToneFitBackups`).
+Backups in the older `AirBeepBackups` folder are migrated automatically.
 
 Only files with an **audible waveform** are backed up. If the device is already
 silent — because another tool wrote it, or a restore did not finish — that file

@@ -287,7 +287,7 @@ final class PairingController: ObservableObject {
         pairingPIN = pin
         pairingStatus = "Enter PIN \(pin) in Settings › Privacy & Security › Developer Mode › Pair with ToneFit"
         ToneFitLog.shared.append(
-            "pairing: PIN GENERATED \(pin) — a client connected and the handshake reached the PIN stage"
+            "pairing: PIN GENERATED (value withheld) — a client connected and the handshake reached the PIN stage"
         )
     }
 
@@ -325,7 +325,7 @@ private let pairPinCallback: ALPairPinCb = { pin, ctx in
     let pinString = String(cString: pin)
     // Log from the callback thread: the main queue may be suspended while the
     // user is in Settings, which is precisely when this fires.
-    ToneFitLog.shared.append("pairing: PIN callback fired on background thread: \(pinString)")
+    ToneFitLog.shared.append("pairing: PIN callback fired on background thread (value withheld)")
     DispatchQueue.main.async {
         controller.presentPin(pinString)
     }

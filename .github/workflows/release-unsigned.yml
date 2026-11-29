@@ -112,18 +112,14 @@ jobs:
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            v1.1.8 is a documentation release with one in-app change.
-            Settings › Introduction now states the three things ToneFit does
-            differently: silence generated on the device to the original's exact
-            spec, a SHA-256 backup gate before anything is written, and a check
-            that judges silence by the waveform's peak instead of by comparing
-            bytes with a file the app wrote itself. The READMEs were rewritten
-            to match the 1.1.7 check: a side-by-side comparison that shows
-            where the two checks diverge, a difference table with the backup
-            and read-back rules, and a top-down How it works diagram instead
-            of one long row. Nothing about pairing, writing or checking
-            behaves differently. Each release note now describes only that
-            release; older notes stay on their own release pages.
+            v1.1.9 is a hygiene release. Pairing PINs are no longer written to
+            the exportable log, and existing logs are redacted on first launch;
+            the code shown in the app is unchanged. Internal AirBeep names were
+            renamed to ToneFit for bundled silence files, the bridging header
+            and temporary folders. Original-tone backups now live in
+            Documents/ToneFitBackups: older AirBeepBackups folders migrate
+            automatically and stay readable if a migration is blocked. No
+            change to pairing, silencing or the waveform check.
 
             **Build info — use this to verify you have the latest file:**
 

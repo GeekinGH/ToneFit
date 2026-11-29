@@ -15,6 +15,7 @@ struct ToneFitBackupView: View {
     @State private var shareItems: [Any] = []
     @State private var showingShare = false
     @State private var notice: String?
+    @State private var errorTitle = "Operation Failed"
     @State private var errorText: String?
 
     var body: some View {
@@ -92,7 +93,7 @@ struct ToneFitBackupView: View {
                 ActivitySheet(items: shareItems)
             }
             .alert(
-                "Export Failed",
+                Text(errorTitle),
                 isPresented: Binding(
                     get: { errorText != nil },
                     set: { if !$0 { errorText = nil } }
@@ -147,6 +148,7 @@ struct ToneFitBackupView: View {
     private func openBackupFolder() {
         let dir = CallRecordingToneService.backupDirectoryURL
         guard FileManager.default.fileExists(atPath: dir.path) else {
+            errorTitle = String(localized: "Cannot Open Folder")
             errorText = String(localized: "There is no backup folder yet. Back up the original tones first.")
             return
         }
@@ -155,6 +157,7 @@ struct ToneFitBackupView: View {
         // cannot, so the export path below stays the reliable option.
         UIApplication.shared.open(dir, options: [:]) { opened in
             guard !opened else { return }
+            errorTitle = String(localized: "Cannot Open Folder")
             errorText = String(localized: "This environment cannot open the folder directly. Use \"Export backup as ZIP\" instead.")
         }
     }
@@ -166,6 +169,7 @@ struct ToneFitBackupView: View {
             shareItems = [url]
             showingShare = true
         } catch {
+            errorTitle = String(localized: "Export Failed")
             errorText = error.localizedDescription
         }
     }

@@ -74,7 +74,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          APP="$RUNNER_TEMP/tonefit.xcarchive/Products/Applications/airbeep.app"
+          APP="$RUNNER_TEMP/tonefit.xcarchive/Products/Applications/ToneFit.app"
           VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist")
           BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist")
           NAME="ToneFit-v${VERSION}-unsigned"
@@ -112,14 +112,14 @@ jobs:
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            v1.1.9 is a hygiene release. Pairing PINs are no longer written to
-            the exportable log, and existing logs are redacted on first launch;
-            the code shown in the app is unchanged. Internal AirBeep names were
-            renamed to ToneFit for bundled silence files, the bridging header
-            and temporary folders. Original-tone backups now live in
-            Documents/ToneFitBackups: older AirBeepBackups folders migrate
-            automatically and stay readable if a migration is blocked. No
-            change to pairing, silencing or the waveform check.
+            v1.2.0 makes the built app's internal name ToneFit as well. The
+            bundle identifier stays com.tonefit.app, so sideload updates work
+            the same way. Export Log now exports fresh content after Clear Log,
+            and clearing shows a visible confirmation. The Settings
+            introduction is rewritten in plain language, the backup-folder
+            alert has an accurate title, and the home screen adds a simple
+            back-up → silence → check strip plus a status icon. Pairing,
+            silencing and the waveform check are unchanged.
 
             **Build info — use this to verify you have the latest file:**
 

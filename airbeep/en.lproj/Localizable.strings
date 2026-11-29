@@ -54,6 +54,7 @@
 "Logs include pairing, tunnel and AirLift file operations." = "Logs include pairing, tunnel and AirLift file operations.";
 "Export Log" = "Export Log";
 "Clear Log" = "Clear Log";
+"Log cleared" = "Log cleared";
 "ToneFit backs up the call-recording disclosure tones, silences them, and restores the originals on demand. Back up before the first change so the originals are always recoverable." = "ToneFit backs up the call-recording disclosure tones, silences them, and restores the originals on demand. Back up before the first change so the originals are always recoverable.";
 "Version %@ (%@)" = "Version %@ (%@)";
 "Supported system: %@" = "Supported system: %@";
@@ -137,6 +138,7 @@
 "There is nothing to export yet." = "There is nothing to export yet.";
 "Could not create the archive: %@" = "Could not create the archive: %@";
 "Export Failed" = "Export Failed";
+"Cannot Open Folder" = "Cannot Open Folder";
 
 /* Status line and change log */
 "Not changed yet" = "Not changed yet";
@@ -155,6 +157,8 @@
 "Applied %@ · found original %@" = "Applied %@ · found original %@";
 "The tones on the device are original again. Silence was applied earlier, so either the device restarted or iOS regenerated them." = "The tones on the device are original again. Silence was applied earlier, so either the device restarted or iOS regenerated them.";
 "Check" = "Check";
+"Backup" = "Backup";
+"Silence" = "Silence";
 "Reapply silence" = "Reapply silence";
 "Silence failed — tap to fix" = "Silence failed — tap to fix";
 "Change log" = "Change log";
@@ -186,12 +190,14 @@
 "Restore Original Tones?" = "Restore Original Tones?";
 "Restore" = "Restore";
 "This writes the backed-up originals back to the device. The silence effect will be gone until you apply it again." = "This writes the backed-up originals back to the device. The silence effect will be gone until you apply it again.";
-"Spec-matched silence" = "Spec-matched silence";
-"ToneFit reads the disclosure tones on this device, detects their exact format, and generates silence with the same codec, sample rate, channels and frame count — so call recording keeps working." = "ToneFit reads the disclosure tones on this device, detects their exact format, and generates silence with the same codec, sample rate, channels and frame count — so call recording keeps working.";
-"Backup-hash gate" = "Backup-hash gate";
-"Before writing, a SHA-256 check confirms each original still matches its backup, and a file that is already silent is never stored as an original. If they differ, nothing is written." = "Before writing, a SHA-256 check confirms each original still matches its backup, and a file that is already silent is never stored as an original. If they differ, nothing is written.";
-"Judged by waveform" = "Judged by waveform";
-"Check decodes the tone into a waveform and measures its peak level; at or below −60 dBFS it is silent. Silence written by another tool is recognized too." = "Check decodes the tone into a waveform and measures its peak level; at or below −60 dBFS it is silent. Silence written by another tool is recognized too.";
+"ToneFit silences the two beeps played at the start and end of a call recording. It saves the original sounds first, and you can restore them whenever you want. Recording itself keeps working." = "ToneFit silences the two beeps played at the start and end of a call recording. It saves the original sounds first, and you can restore them whenever you want. Recording itself keeps working.";
+"Made for this device" = "Made for this device";
+"Instead of writing a fixed silence file, ToneFit reads the original beep on this iPhone and makes a matching silent one, so recording does not break." = "Instead of writing a fixed silence file, ToneFit reads the original beep on this iPhone and makes a matching silent one, so recording does not break.";
+"Checked before writing" = "Checked before writing";
+"Before any change, ToneFit checks that the original still matches the backup. If it does not, nothing is written. A file that is already silent is never saved as an original." = "Before any change, ToneFit checks that the original still matches the backup. If it does not, nothing is written. A file that is already silent is never saved as an original.";
+"Check means listen for sound" = "Check means listen for sound";
+"Check opens the file and measures its loudest point. It counts as silent only when that point is quiet enough, even if another tool wrote the silence." = "Check opens the file and measures its loudest point. It counts as silent only when that point is quiet enough, even if another tool wrote the silence.";
+"The periodic tone during a long recording lives on a read-only system volume and cannot be changed." = "The periodic tone during a long recording lives on a read-only system volume and cannot be changed.";
 
 /* Pairing screen: importing a pairing file is the primary route */
 

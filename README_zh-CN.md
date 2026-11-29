@@ -10,7 +10,7 @@ ToneFit 是 [AirBeep](https://github.com/LinkPass888/AirBeep) 的改造版。它
 - **基于备份哈希的安全闸门**：写入前用 SHA-256 核对原件是否仍与备份一致，不一致就拒绝写入；反过来，备份时也只有波形上真有声音的文件才算"原件"，静音件不会被误存成原件。
 - **按波形判断是否静音**：检查时把设备上的文件解码成波形、测峰值，≤ −60 dBFS 才算静音，而不是与 ToneFit 自己写过的文件比字节——别的工具写的静音、重装前写的静音，同样会被认出来。
 
-> **状态：v1.1.9** —— 配对、静音、通话录音正常三者已在真机同时成立。unsigned IPA 发布在 [Releases 页面](https://github.com/GeekinGH/ToneFit/releases)，也可以直接在签名工具里添加[源](#安装)更新。
+> **状态：v1.2.0** —— 配对、静音、通话录音正常三者已在真机同时成立。unsigned IPA 发布在 [Releases 页面](https://github.com/GeekinGH/ToneFit/releases)，也可以直接在签名工具里添加[源](#安装)更新。
 
 ---
 

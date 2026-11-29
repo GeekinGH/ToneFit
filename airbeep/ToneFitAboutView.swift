@@ -5,24 +5,36 @@ struct ToneFitAboutView: View {
     @State private var showingAdvanced = false
     @State private var showingAirliftSetup = false
     @State private var showingBackupFiles = false
+    /// ShareLink takes its item when the view is built, so the text has to be
+    /// state that is refreshed after a clear — not a direct call to exportText().
+    @State private var exportedLog = ToneFitLog.shared.exportText()
+    @State private var logCleared = false
 
     var body: some View {
         NavigationStack {
             List {
                 Section("Introduction") {
                     VStack(alignment: .leading, spacing: 14) {
+                        Text("ToneFit silences the two beeps played at the start and end of a call recording. It saves the original sounds first, and you can restore them whenever you want. Recording itself keeps working.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+
                         introPoint(
-                            "Spec-matched silence",
-                            "ToneFit reads the disclosure tones on this device, detects their exact format, and generates silence with the same codec, sample rate, channels and frame count — so call recording keeps working."
+                            "Made for this device",
+                            "Instead of writing a fixed silence file, ToneFit reads the original beep on this iPhone and makes a matching silent one, so recording does not break."
                         )
                         introPoint(
-                            "Backup-hash gate",
-                            "Before writing, a SHA-256 check confirms each original still matches its backup, and a file that is already silent is never stored as an original. If they differ, nothing is written."
+                            "Checked before writing",
+                            "Before any change, ToneFit checks that the original still matches the backup. If it does not, nothing is written. A file that is already silent is never saved as an original."
                         )
                         introPoint(
-                            "Judged by waveform",
-                            "Check decodes the tone into a waveform and measures its peak level; at or below −60 dBFS it is silent. Silence written by another tool is recognized too."
+                            "Check means listen for sound",
+                            "Check opens the file and measures its loudest point. It counts as silent only when that point is quiet enough, even if another tool wrote the silence."
                         )
+                        Text("The periodic tone during a long recording lives on a read-only system volume and cannot be changed.")
+                            .font(.footnote)
+                            .foregroundStyle(.tertiary)
+
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Supported system: \(SystemCompatibility.supportedRangeDescription)")
                             Text("Later system versions cannot be supported.")
@@ -67,16 +79,24 @@ struct ToneFitAboutView: View {
                     Label("Logs include pairing, tunnel and AirLift file operations.", systemImage: "list.bullet.rectangle")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                    ShareLink(item: ToneFitLog.shared.exportText()) {
+                    ShareLink(item: exportedLog) {
                         Label("Export Log", systemImage: "square.and.arrow.up")
                     }
                     Button("Clear Log", role: .destructive) {
                         ToneFitLog.shared.clear()
+                        exportedLog = ToneFitLog.shared.exportText()
+                        logCleared = true
                     }
                     .font(.footnote)
+                    if logCleared {
+                        Label("Log cleared", systemImage: "checkmark.circle.fill")
+                            .font(.footnote)
+                            .foregroundStyle(.green)
+                    }
                 }
 
             }
+            .onAppear { exportedLog = ToneFitLog.shared.exportText() }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

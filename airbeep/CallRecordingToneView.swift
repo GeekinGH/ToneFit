@@ -139,6 +139,7 @@ struct ToneFitRootView: View {
     private var content: some View {
         VStack(spacing: 24) {
             header
+            workflowRail
             banners
             statusCard
             toneActions
@@ -194,6 +195,43 @@ struct ToneFitRootView: View {
                 .foregroundStyle(.tertiary)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// A small, useful visual anchor in the space where the old orange glyph
+    /// used to be: the three things this app does, with real state as colour.
+    private var workflowRail: some View {
+        HStack(spacing: 6) {
+            workflowStep(title: "Backup", symbol: "square.and.arrow.down.fill", done: service.backupReady)
+            workflowArrow
+            workflowStep(title: "Silence", symbol: "speaker.slash.fill", done: displayState.isSilenced)
+            workflowArrow
+            workflowStep(title: "Check", symbol: "checkmark.seal.fill", done: displayState.isConfirmedSilent)
+        }
+        .padding(8)
+        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+    }
+
+    private var workflowArrow: some View {
+        Image(systemName: "chevron.right")
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.tertiary)
+    }
+
+    private func workflowStep(title: LocalizedStringKey, symbol: String, done: Bool) -> some View {
+        VStack(spacing: 5) {
+            Image(systemName: done ? "checkmark.circle.fill" : symbol)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(done ? Color.orange : Color.secondary)
+            Text(title)
+                .font(.caption2.weight(done ? .semibold : .regular))
+                .foregroundStyle(done ? Color.primary : Color.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(done ? Color.orange.opacity(0.12) : Color.clear)
+        )
     }
 
     /// System version, then app name plus version.
@@ -313,7 +351,11 @@ struct ToneFitRootView: View {
     /// belief into a confirmation, which is why it sits here and stays manual.
     private var statusCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: statusIconName)
+                    .font(.title3)
+                    .foregroundStyle(statusIconColor)
+                    .padding(.top, 2)
                 VStack(alignment: .leading, spacing: 4) {
                     headline
                         .font(.title3.bold())
@@ -353,6 +395,19 @@ struct ToneFitRootView: View {
 
     private var displayState: ToneFitDisplayState {
         status.displayState(backupReady: service.backupReady)
+    }
+
+    private var statusIconName: String {
+        if displayState.isLost { return "exclamationmark.triangle.fill" }
+        if displayState.isConfirmedSilent { return "checkmark.seal.fill" }
+        if displayState.isSilenced { return "speaker.slash.fill" }
+        return "waveform"
+    }
+
+    private var statusIconColor: Color {
+        if displayState.isLost { return .orange }
+        if displayState.isConfirmedSilent { return .green }
+        return .secondary
     }
 
     private var headline: Text {

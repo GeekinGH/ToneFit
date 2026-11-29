@@ -23,7 +23,7 @@ core with three ideas:
   byte-for-byte with a file ToneFit wrote, so silence from another tool or an
   earlier install is recognized too.
 
-> **Status: v1.1.9** — pairing, silencing and normal call recording verified
+> **Status: v1.2.0** — pairing, silencing and normal call recording verified
 > together on a real device. The unsigned IPA is published on the
 > [Releases page](https://github.com/GeekinGH/ToneFit/releases), or add the
 > [source](#install) in your signing tool and update from there.

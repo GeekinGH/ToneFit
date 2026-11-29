@@ -54,6 +54,7 @@
 "Logs include pairing, tunnel and AirLift file operations." = "日志包含配对、隧道和 AirLift 文件操作记录。";
 "Export Log" = "导出日志";
 "Clear Log" = "清除日志";
+"Log cleared" = "日志已清除";
 "ToneFit backs up the call-recording disclosure tones, silences them, and restores the originals on demand. Back up before the first change so the originals are always recoverable." = "ToneFit 可备份通话录音提示音、将其静音，并按需恢复原音。请在首次修改前先备份，原始提示音便始终可以找回。";
 "Version %@ (%@)" = "版本 %@ (%@)";
 "Supported system: %@" = "支持的系统：%@";
@@ -137,6 +138,7 @@
 "There is nothing to export yet." = "目前还没有可导出的内容。";
 "Could not create the archive: %@" = "无法创建压缩包：%@";
 "Export Failed" = "导出失败";
+"Cannot Open Folder" = "无法打开文件夹";
 
 /* 状态行与变更记录 */
 "Not changed yet" = "未做过修改";
@@ -155,6 +157,8 @@
 "Applied %@ · found original %@" = "应用时间 %@ · 发现原声 %@";
 "The tones on the device are original again. Silence was applied earlier, so either the device restarted or iOS regenerated them." = "设备上的提示音已变回原声。此前应用过静音，说明设备重启过，或 iOS 重新生成了提示音。";
 "Check" = "检查";
+"Backup" = "备份";
+"Silence" = "静音";
 "Reapply silence" = "重新应用静音";
 "Silence failed — tap to fix" = "静音已失效，点击修复";
 "Change log" = "变更记录";
@@ -186,12 +190,14 @@
 "Restore Original Tones?" = "要恢复原始提示音吗？";
 "Restore" = "恢复";
 "This writes the backed-up originals back to the device. The silence effect will be gone until you apply it again." = "这会把备份的原件写回设备，静音效果将消失，直到你再次应用。";
-"Spec-matched silence" = "同规格静音";
-"ToneFit reads the disclosure tones on this device, detects their exact format, and generates silence with the same codec, sample rate, channels and frame count — so call recording keeps working." = "读取这台设备上的录音提示音并探测确切格式，生成编码、采样率、声道、帧数都一致的静音件，通话录音因此不受影响。";
-"Backup-hash gate" = "备份哈希闸门";
-"Before writing, a SHA-256 check confirms each original still matches its backup, and a file that is already silent is never stored as an original. If they differ, nothing is written." = "写入前用 SHA-256 核对原件是否仍与备份一致；本身没有声音的文件绝不会被存成原件。对不上就不写。";
-"Judged by waveform" = "按波形判断";
-"Check decodes the tone into a waveform and measures its peak level; at or below −60 dBFS it is silent. Silence written by another tool is recognized too." = "检查会把提示音解码成波形并测量峰值音量，−60 dBFS 及以下才算静音；别的工具写的静音同样认。";
+"ToneFit silences the two beeps played at the start and end of a call recording. It saves the original sounds first, and you can restore them whenever you want. Recording itself keeps working." = "ToneFit 用来关掉通话录音开始和结束时那两声提示音。它会先保存原来的声音，随时可以恢复；通话录音本身照常工作。";
+"Made for this device" = "按你这台手机来做";
+"Instead of writing a fixed silence file, ToneFit reads the original beep on this iPhone and makes a matching silent one, so recording does not break." = "ToneFit 不塞固定静音文件，而是先读这台手机上原来的提示音，再做一段配套的静音，录音不会因此中断。";
+"Checked before writing" = "改之前先核对";
+"Before any change, ToneFit checks that the original still matches the backup. If it does not, nothing is written. A file that is already silent is never saved as an original." = "每次改动前都会确认原件和备份一样；对不上就不改。已经没声音的文件不会被当成原件存起来。";
+"Check means listen for sound" = "检查就是看有没有声音";
+"Check opens the file and measures its loudest point. It counts as silent only when that point is quiet enough, even if another tool wrote the silence." = "点检查会把提示音打开，量一下最响的地方；够安静才算静音，别的工具做的静音也认得出来。";
+"The periodic tone during a long recording lives on a read-only system volume and cannot be changed." = "长时间录音中每隔一阵响的那声在系统只读区，改不了。";
 
 /* 配对页：以导入配对文件为主路径 */
 

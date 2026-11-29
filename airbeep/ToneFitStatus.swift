@@ -27,6 +27,23 @@ enum ToneFitDisplayState: Equatable {
         if case .lost = self { return true }
         return false
     }
+
+    /// Silence was written at some point, even if it has not been confirmed
+    /// since. Used by the home screen's three-step strip.
+    var isSilenced: Bool {
+        switch self {
+        case .silencedVerified, .silencedUnverified, .silencedAfterRestart, .silencedLegacy:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// A check has actually read the tone back and found it silent.
+    var isConfirmedSilent: Bool {
+        if case .silencedVerified = self { return true }
+        return false
+    }
 }
 
 /// Localized, timestamped record of what happened to the tones.

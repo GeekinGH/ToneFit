@@ -15,8 +15,6 @@ on:
     # Documentation is excluded so that editing a README does not publish a
     # release for a version that did not change.
     paths-ignore:
-      - "PairingProbe/**"
-      - ".github/workflows/probe-unsigned.yml"
       - "altstore-source.json"
       - "docs/**"
       - "**/*.md"

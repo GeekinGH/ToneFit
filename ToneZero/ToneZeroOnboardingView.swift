@@ -39,6 +39,9 @@ struct ToneZeroOnboardingView: View {
         NavigationStack {
             VStack(spacing: 18) {
                 progress
+                if service.isSystemPatched {
+                    patchedNotice
+                }
                 ScrollView { stage }
                 // Pinned above the buttons so it stays visible on a long step.
                 if service.isBusy {
@@ -53,6 +56,9 @@ struct ToneZeroOnboardingView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
+                    // Skip stays live on a patched release: the wizard cannot
+                    // do anything there, and trapping the user inside it would
+                    // be worse than letting them close it.
                     Button("Skip") { finish() }
                         .disabled(service.isBusy)
                 }
@@ -101,6 +107,30 @@ struct ToneZeroOnboardingView: View {
         .padding(16)
         .background(Color.orange.opacity(0.12), in: .rect(cornerRadius: 16))
         .accessibilityElement(children: .combine)
+    }
+
+    /// Shown on a release where Apple closed the file channel. The wizard stays
+    /// browsable — reading what it would do is harmless — but every action is
+    /// disabled, because the first one that ran would move a tone out of its
+    /// folder with no way to put it back.
+    private var patchedNotice: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("This iOS release cannot be used", systemImage: "xmark.octagon.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.red)
+
+            Text(
+                String(
+                    format: String(localized: "%@ is past the release where Apple closed the file channel, so none of these steps can run. If the tones are silenced and you want the originals back, change the system language once (Settings › General › Language & Region)."),
+                    SystemCompatibility.currentVersionDescription
+                )
+            )
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(Color.red.opacity(0.12), in: .rect(cornerRadius: 14))
     }
 
     private var progress: some View {
@@ -285,7 +315,7 @@ struct ToneZeroOnboardingView: View {
             .buttonStyle(.borderedProminent)
             .tint(.orange)
             .controlSize(.large)
-            .disabled(service.isBusy)
+            .disabled(service.isBusy || service.isSystemPatched)
         }
     }
 
@@ -334,7 +364,7 @@ struct ToneZeroOnboardingView: View {
             .buttonStyle(.borderedProminent)
             .tint(.orange)
             .controlSize(.large)
-            .disabled(service.isBusy)
+            .disabled(service.isBusy || service.isSystemPatched)
         }
     }
 
@@ -374,7 +404,7 @@ struct ToneZeroOnboardingView: View {
             .buttonStyle(.borderedProminent)
             .tint(.orange)
             .controlSize(.large)
-            .disabled(service.isBusy)
+            .disabled(service.isBusy || service.isSystemPatched)
         }
     }
 
@@ -411,6 +441,9 @@ struct ToneZeroOnboardingView: View {
     private var controls: some View {
         HStack(spacing: 12) {
             if step != .welcome {
+                // Navigation stays available on a patched release: only the
+                // actions are refused, and walking the steps is how the user
+                // finds out what the app would have done.
                 Button("Back") { step = Step(rawValue: step.rawValue - 1)! }
                     .buttonStyle(.bordered)
                     .controlSize(.large)

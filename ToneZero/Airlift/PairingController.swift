@@ -17,7 +17,6 @@ final class PairingController: ObservableObject {
     private var netService: NetService?
     private let serviceLogger = NetServiceLogger()
     private let localNetwork = LocalNetworkAuthorization()
-    private let keepAlive = KeepAlive()
 
     @Published private(set) var running = false
     @Published var pairingStatus: String = "idle"
@@ -135,7 +134,7 @@ final class PairingController: ObservableObject {
 
     func softCancel() {
         stopAdvertising()
-        keepAlive.stopAll()
+        KeepAlive.shared.stopAll()
         running = false
         pairingPIN = nil
         pairingStatus = "Cancelled"
@@ -150,7 +149,7 @@ final class PairingController: ObservableObject {
 
     func start() {
         stopAdvertising()
-        keepAlive.stopAll()
+        KeepAlive.shared.stopAll()
         running = true
         pairingPIN = nil
         pairingStatus = "Starting local host…"
@@ -160,7 +159,7 @@ final class PairingController: ObservableObject {
             _ = await localNetwork.request()
             guard running else { return }
 
-            keepAlive.startAudio()
+            KeepAlive.shared.begin()
             ToneZeroLog.shared.append("pairing: keepAlive audio started (background audio mode)")
             pairingStatus = "Broadcasting… open Settings to pair"
             runHost()
@@ -240,7 +239,7 @@ final class PairingController: ObservableObject {
         stopAdvertising()
         // Keep background alive for 5s so iOS doesn't kill the app before user returns from Settings
         DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) { [weak self] in
-            self?.keepAlive.stopAll()
+            KeepAlive.shared.stopAll()
         }
         running = false
         pairingPIN = nil

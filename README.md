@@ -17,7 +17,7 @@ ToneZero silences iPhone/iPad call-recording disclosure tones with silence gener
 
 ## Requirements
 
-- **iPhone or iPad**; verified range is **iOS/iPadOS 18.0 – 27.2 B2**. Newer versions are not hard-blocked: the home screen shows a soft warning and you can continue for that session.
+- **iPhone or iPad**; verified range is **iOS/iPadOS 18.0 – 27.1**. From **iOS 27.2** Apple closed the AirTraffic file boundary this app depends on: writes outside Media are silently skipped and a symlink can no longer be staged, so ToneZero refuses every device operation there. Releases it has not tested below that range still only show a soft warning you can dismiss for the session.
 - **Wi-Fi** and a connected **loopback tunnel (LocalDevVPN)** for every tone operation, not just setup. LocalDevVPN does not work over cellular.
 - **Pairing** with the app. On iOS 27+ you can pair on the device (Settings › Developer Mode); otherwise import a pairing file generated with [iloader](https://github.com/nab138/iloader) or [idevice_pair](https://github.com/jkcoxson/idevice_pair).
 - An **unsigned IPA** sideloaded with your own certificate (SideStore, LiveContainer, etc.).

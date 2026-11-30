@@ -19,6 +19,16 @@ struct ToneZeroAboutView: View {
     private let licenseURL = "https://github.com/GeekinGH/ToneZero/blob/main/LICENSE"
     private let referenceURL = "https://github.com/jiutinglifeng/ios-calltone-silence"
 
+    /// Green inside the verified range, red where the channel is closed, orange
+    /// for anything else — the same three states the home card uses.
+    private var supportColor: Color {
+        switch SystemCompatibility.support {
+        case .supported: return .green
+        case .patched: return .red
+        case .unverified, .knownUnsupported: return .orange
+        }
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -47,11 +57,13 @@ struct ToneZeroAboutView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("This device: \(SystemCompatibility.currentVersionDescription)")
                             Text(SystemCompatibility.supportDescription)
-                                .foregroundStyle(
-                                    SystemCompatibility.support == .supported ? Color.green : Color.orange
-                                )
+                                .foregroundStyle(supportColor)
                             Text("Verified range: \(SystemCompatibility.supportedRangeDescription)")
-                            Text("An unverified version can still be tried from the home screen — the actual file read is the final test.")
+                            if SystemCompatibility.blocksOperations {
+                                Text("Apple fixed the AirTraffic file channel in iOS 27.2. ToneZero will not touch the tone files on this release, because a read cannot be undone here.")
+                            } else {
+                                Text("An unverified version can still be tried from the home screen — the actual file read is the final test.")
+                            }
                         }
                         .font(.footnote)
                         .foregroundStyle(.secondary)

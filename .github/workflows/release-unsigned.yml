@@ -112,37 +112,37 @@ jobs:
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            v2.0.5 adds a safety net under reading, which is the one operation
-            that can lose a file.
+            v2.0.6 stops touching the device on iOS 27.2 and later, where Apple
+            closed the file channel this app needs.
 
-            Reading a tone is not a read. AirTraffic has to move the real file
-            out of its system folder, let ToneZero copy the bytes, and write the
-            file back. If the tunnel drops between those steps the folder ends
-            up one tone short, and a missing disclosure tone quietly changes
-            what the next call sounds like.
+            Writing a tone was never a file write. It is a symlink staged inside
+            Media, then two AirTraffic moves that carry the payload out of
+            Media and back for reading. iOS 27.2 sealed both halves: a symlink
+            must now resolve inside the extraction root, and a destination that
+            resolves outside Media returns without moving anything and without
+            an error. Reads break too, because a read moves the real file out
+            first and writes it back through that same channel.
 
-            - ToneZero now recognises the two failures that happen after the
-              move, and puts the local backup copy straight back through the
-              write channel — the one path that never moves an existing file.
-              It tries three times with a short backoff before giving up.
-            - A card on the home screen says what happened and why it matters:
-              whether the file was put back (original audio, so run Check and
-              reapply silence), there was no backup to put back (change the
-              system language once so iOS regenerates the tones), or the
-              write-back failed too (reconnect the tunnel and try again). Repair
-              again retries on the write channel only.
-            - Check and System Tones Now now refuse to read a required tone that
-              has no local backup, instead of moving a file with nothing to fall
-              back on. The first backup is the only read that has to happen
-              without that safety net.
-            - A complete read is reused for ten minutes and dropped by any write
-              or when the app is reopened, so tapping Check twice no longer
-              moves all three files twice for the same answer. The read-back
-              after a write still reads fresh.
-            - "Restore original tone" now checks the local backup before
-              touching the device: with nothing to restore and nothing ever
-              silenced there is nothing to do, so it no longer moves three
-              files to prove it.
+            - iOS 27.2 and later are now blocked outright, reads included. The
+              home screen shows a red card with no "continue anyway", and every
+              step in the wizard is disabled. Nothing is written, nothing is
+              moved. The tone files stay exactly as they are.
+            - The reason reads are blocked as well: on a patched release a read
+              can move a tone out of its folder and have no way to put it back,
+              while the write reports success because AirTraffic carries no
+              per-asset result. One tap would cost a tone.
+            - The one recovery path left is built into the message: change the
+              system language once and iOS rebuilds the tone files itself. That
+              path uses no exploit, so it still works on a patched release.
+            - Every device operation now holds a silent-audio keep-alive. A read
+              is move-out, read, write-back, and an app suspended in between
+              never writes back — which is how a tone was getting lost in the
+              first place.
+            - The build number (kern.osversion, e.g. 24B119) is now shown next
+              to the version. 27.2 beta 2, 27.2 final and 27.2.1 all report
+              27.2.0, so only the build tells a working device from a patched
+              one.
+            - The verified range is now iOS/iPadOS 18.0 – 27.1.
 
             Upgrading from v2.0.0 keeps your backup and settings — the bundle ID
             is unchanged. Migrating from ToneFit still needs the one-time

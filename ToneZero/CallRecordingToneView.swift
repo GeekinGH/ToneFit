@@ -186,6 +186,9 @@ struct ToneZeroRootView: View {
 
     @ViewBuilder
     private var banners: some View {
+        if service.isSystemPatched {
+            patchedSystemCard
+        }
         if service.showsSystemWarning {
             systemWarningCard
         }
@@ -215,6 +218,40 @@ struct ToneZeroRootView: View {
         // left outside its folder is the most urgent thing on this screen and
         // must stay visible while an operation runs.
         repairCard
+    }
+
+    /// The one verdict that is a gate rather than a warning.
+    ///
+    /// Apple closed the AirTraffic file boundary in iOS 27.2: a write that
+    /// resolves outside Media is now skipped without an error, and a symlink
+    /// cannot be staged or created at all. Reading is a move-and-restore, so a
+    /// read here would move a tone into Media, read it, and have no way to put
+    /// it back — with the restore step being the exact channel that closed.
+    /// That is why nothing runs, and why this card has no "continue anyway".
+    private var patchedSystemCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("This iOS release cannot be used", systemImage: "xmark.octagon.fill")
+                .font(.headline)
+                .foregroundStyle(.red)
+
+            Text(patchedSystemDetail)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+            Text("Nothing will be read or written here. The tone files are left exactly as they are.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Color.red.opacity(0.12), in: .rect(cornerRadius: 16))
+    }
+
+    private var patchedSystemDetail: String {
+        String(
+            format: String(localized: "%@ is a release where Apple closed the file channel ToneZero needs, so reading or writing the tones cannot work any more. If they are currently silenced and you want the originals back, change the system language once (Settings › General › Language & Region) and iOS rebuilds them itself."),
+            SystemCompatibility.currentVersionDescription
+        )
     }
 
     /// Version verdicts are advisory. This card asks for a one-tap,
@@ -253,6 +290,8 @@ struct ToneZeroRootView: View {
             return "System version not verified"
         case .knownUnsupported:
             return "System version outside supported range"
+        case .patched:
+            return "This iOS release cannot be used"
         }
     }
 
@@ -270,6 +309,8 @@ struct ToneZeroRootView: View {
                 format: String(localized: "%@ is below the system range ToneZero was built for, so the tone files are unlikely to be reachable. You can still try at your own risk."),
                 SystemCompatibility.currentVersionDescription
             )
+        case .patched:
+            return patchedSystemDetail
         }
     }
 
@@ -315,13 +356,13 @@ struct ToneZeroRootView: View {
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(.red)
-                        .disabled(service.isBusy)
+                        .disabled(actionsDisabled)
                     }
                     Button("Dismiss") {
                         service.clearRepairNotice()
                     }
                     .buttonStyle(.bordered)
-                    .disabled(service.isBusy)
+                    .disabled(actionsDisabled)
                 }
                 .font(.subheadline)
             }
@@ -528,7 +569,7 @@ struct ToneZeroRootView: View {
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .tint(.orange)
-            .disabled(service.isBusy)
+            .disabled(actionsDisabled)
 
             if service.backupReady {
                 Button {
@@ -540,7 +581,7 @@ struct ToneZeroRootView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
-                .disabled(service.isBusy)
+                .disabled(actionsDisabled)
             } else {
                 Button {
                     Task { await service.backupOriginalTones() }
@@ -551,7 +592,7 @@ struct ToneZeroRootView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
-                .disabled(service.isBusy)
+                .disabled(actionsDisabled)
 
                 Text("Original tones are backed up before the first change.")
                     .font(.footnote)
@@ -615,7 +656,7 @@ struct ToneZeroRootView: View {
                 .tint(.orange)
                 .controlSize(.regular)
                 .frame(minWidth: 84, minHeight: 36)
-                .disabled(service.isBusy)
+                .disabled(actionsDisabled)
                 .accessibilityLabel("Check tone status")
             }
 
@@ -631,6 +672,13 @@ struct ToneZeroRootView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+    }
+
+    /// A patched release disables every device action. Nothing on this screen
+    /// can work there, and a greyed-out button plus the card above says so
+    /// before a tap instead of after an alert.
+    private var actionsDisabled: Bool {
+        service.isBusy || service.isSystemPatched
     }
 
     private var displayState: ToneZeroDisplayState {

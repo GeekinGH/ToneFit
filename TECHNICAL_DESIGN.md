@@ -145,6 +145,30 @@ To change it, first rebuild the patched native library with `scripts/build-airli
 
 On iOS 26.4 and later, legacy Lockdown loopback connections also depend on the physical Wi-Fi subnet. Configure both LocalDevVPN addresses for the actual network, check for address conflicts, and use precise routes rather than changing an existing proxy configuration. Reconfigure after changing Wi-Fi subnets. Target selection alone does not guarantee system-file access or successful tone replacement.
 
+<a id="patched-releases"></a>
+
+### 5.5 iOS 27.2 and later: Apple closed the channel
+
+Airlift can write outside Media because of three chained moves: a **relative symlink** goes into the archive, the first Book move lands it under Media (where the same relative path now points at the real directory), the second move sends the payload through that link to a place outside Media, and the third brings the file back for AFC to read. The destination check only compares the string prefix `/var/mobile/Media/`; it does not resolve what a link points at.
+
+From iOS 27.2 (build 24B119) both halves are closed, independently:
+
+- `com.apple.streaming_zip_conduit` requires a link to **resolve inside the extraction root**: `../../../var/mobile/...` is materialised as a plain directory, absolute targets are rejected outright, and a root-level entry gets no parent traversal at all. `MAKE_LINK` returns not-supported on both `afc` and `house_arrest`, so a link cannot be created directly either.
+- The destination is standardised and then prefix-checked, and anything resolving outside Media **returns without moving and without an error**.
+
+Both halves hurt us:
+
+- **Writes**: silence, restore, and the write-back that follows a read all use that link channel. Worse, `ATHostConnectionSendAssetCompleted` carries no per-asset result, so a caller that only checks for errors is told the write succeeded. The failure is silent.
+- **Reads**: a read is move-out, read, write-back. The move out uses a different gap (the source path accepts `..`). If that still works the file is left sitting in Media with the write-back impossible; if it no longer works, a failure partway through can still leave a moved file behind. Either way a tone is at risk.
+
+So ToneZero **refuses every device operation on these releases, reads included**: `SystemCompatibility.support` returns `.patched`, `prepareForOperation()` and the preview read return before any network check, the home screen shows a red card with no "continue anyway", and the wizard disables its step buttons.
+
+The version is the only signal available: 27.2 beta 3, 27.2 final and 27.2.1 all report `27.2.0` to `ProcessInfo`. The build (`kern.osversion`, e.g. 24B119) is recorded once at launch for diagnostics and bug reports only.
+
+**The only recovery path left**: change the system language once (Settings › General › Language & Region). iOS rebuilds the tone files itself, and that path goes through no exploit, so it still works on a patched release.
+
+Evidence: upstream [airlift #11](https://github.com/0xjohnnydev/airlift/issues/11) (27.2 / 24B119, reproduced independently and later narrowed to `streaming_zip_conduit`), plus the AirCard-iOS compatibility table and issues #90, #93 and #95.
+
 ## 6. Backup and write gate
 
 ### 6.1 Backup store
@@ -182,6 +206,12 @@ After the write, the file is read back. Equal bytes or a silent waveform both co
 ### 6.3 Restore and recovery
 
 Restore writes the backed-up originals back. If backups were lost, changing the system language once makes iOS regenerate the originals; reopen ToneZero and back up again.
+
+### 6.4 Keeping the process alive during an operation
+
+A read is two round trips — move out, read, write back. If iOS suspends the app between them, the write-back never happens and the tone stays in Media. So every device operation (back up, silence, restore, check, preview, repair) holds one silent-audio keep-alive inside `withBusyScreen`: `KeepAlive` loops an all-zero buffer with `.playback` and `.mixWithOthers`, which is enough to keep the process running, and releases it afterwards.
+
+`KeepAlive` is a shared, reference-counted singleton (`begin()` / `end()`), because pairing and a device operation can overlap and two independent engines would fight over the one audio session — the first `setActive(false)` would end it for the other holder. Pairing finishes with `stopAll()`, which clears every holder.
 
 <a id="verification-and-state"></a>
 

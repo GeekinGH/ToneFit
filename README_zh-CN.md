@@ -17,7 +17,7 @@ ToneZero 用**根据设备本机原始提示音生成**的静音文件，静音 
 
 ## 系统要求
 
-- **iPhone 或 iPad**，已验证范围为 **iOS/iPadOS 18.0 – 27.2 B2**。更高版本不会硬性禁用：首页显示软警告，可点一次仅本次会话放行。
+- **iPhone 或 iPad**，已验证范围为 **iOS/iPadOS 18.0 – 27.1**。从 **iOS 27.2** 起，Apple 关掉了本 App 依赖的 AirTraffic 文件通道：写向 Media 之外的操作会被静默跳过，符号链接也无法再暂存，因此 ToneZero 在该版本上拒绝所有设备操作。范围内未验证的版本仍只显示软警告，可点一次仅本次会话放行。
 - 每次提示音操作都需要 **Wi-Fi** 和已连接的**回环隧道（LocalDevVPN）**，不只是首次设置；LocalDevVPN 无法在蜂窝网络下工作。
 - 与 App **配对**：iOS 27+ 可在机上配对（设置 › 开发者模式）；否则用 [iloader](https://github.com/nab138/iloader) 或 [idevice_pair](https://github.com/jkcoxson/idevice_pair) 生成配对文件后导入。
 - 用自有证书侧载 **unsigned IPA**（SideStore、LiveContainer 等）。

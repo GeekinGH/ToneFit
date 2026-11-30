@@ -7,12 +7,34 @@ import Network
 
 /// Keeps the app running in the background while the user approves the pairing
 /// PIN in Settings → Developer Mode.
+///
+/// One shared instance, reference counted: pairing and a device operation can
+/// overlap (the wizard pairs, then backs up), and two independent engines would
+/// fight over the one shared audio session — the first `stopAudio()` would
+/// deactivate it under the second holder.
 @MainActor
 final class KeepAlive: NSObject {
+
+    static let shared = KeepAlive()
 
     private let engine = AVAudioEngine()
     private let player = AVAudioPlayerNode()
     private var audioRunning = false
+    private var holders = 0
+
+    /// Starts the silent loop on the first holder and keeps it for the rest.
+    func begin() {
+        holders += 1
+        guard holders == 1 else { return }
+        startAudio()
+    }
+
+    /// Drops one holder. The loop stops only when the last one lets go.
+    func end() {
+        holders = max(0, holders - 1)
+        guard holders == 0 else { return }
+        stopAudio()
+    }
 
     func startAudio() {
         guard !audioRunning else { return }
@@ -68,7 +90,10 @@ final class KeepAlive: NSObject {
         try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
     }
 
+    /// Drops every holder, including pairing's. Used when a flow ends or fails
+    /// and the count can no longer be trusted.
     func stopAll() {
+        holders = 0
         stopAudio()
     }
 }

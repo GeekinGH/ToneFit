@@ -398,7 +398,16 @@ final class CallRecordingToneService: ObservableObject {
 
     private var backupDirectory: URL { Self.backupDirectoryURL }
 
-    private init() {}
+    private init() {
+        // Log the OS build once per launch. The version number alone cannot
+        // tell 27.2 beta 2 (works) from 27.2 beta 3 (closed), so a report
+        // without the build is not diagnosable afterwards.
+        ToneZeroLog.shared.append(
+            "system: \(SystemCompatibility.currentVersionDescription) "
+                + "build=\(SystemCompatibility.currentBuild ?? "unknown") "
+                + "support=\(String(describing: SystemCompatibility.support))"
+        )
+    }
 
     /// Refreshes what can be known without touching the device.
     ///
@@ -491,9 +500,16 @@ final class CallRecordingToneService: ObservableObject {
 
     /// Whether the home screen should show the system-version warning. A
     /// supported release, or one the user has already acknowledged this
-    /// session, shows nothing.
+    /// session, shows nothing. A patched release never shows it: that one gets
+    /// its own card, because there is nothing to acknowledge your way past.
     var showsSystemWarning: Bool {
-        SystemCompatibility.support != .supported && !systemWarningAcknowledged
+        let support = SystemCompatibility.support
+        return support != .supported && support != .patched && !systemWarningAcknowledged
+    }
+
+    /// Apple closed the escape, so no device operation can work.
+    var isSystemPatched: Bool {
+        SystemCompatibility.blocksOperations
     }
 
     func acknowledgeSystemWarning() {
@@ -517,6 +533,11 @@ final class CallRecordingToneService: ObservableObject {
                 format: String(localized: "%@ is outside ToneZero's supported range, so the tone files are unlikely to be reachable. You can still tap \"Continue Anyway\" on the home screen and try."),
                 SystemCompatibility.currentVersionDescription
             )
+        case .patched:
+            return String(
+                format: String(localized: "%@ is past the release where Apple closed the AirTraffic file channel, so nothing can be read or written here. Change the system language once (Settings › General › Language & Region) and iOS rebuilds the original tones itself."),
+                SystemCompatibility.currentVersionDescription
+            )
         }
     }
 
@@ -528,6 +549,26 @@ final class CallRecordingToneService: ObservableObject {
     /// never enters the Rust retry chain that made failures take tens of
     /// seconds and look like a broken pairing.
     private func prepareForOperation() async -> Bool {
+        // Hard gate, not a warning. From iOS 27.2 the escape cannot put a file
+        // back, and reading is a move-and-restore: the tone is moved into Media,
+        // read there, and written back through the exact channel Apple closed.
+        // A read would therefore take a tone out and leave it out — and the
+        // write-back that used to be the safety net is the same closed channel.
+        // So nothing runs here, on purpose, not even a read.
+        if SystemCompatibility.blocksOperations {
+            needsAirliftSetup = false
+            lastError = systemWarningMessage
+            successMessage = nil
+            verificationMessage = nil
+            busyMessage = nil
+            repairNotice = nil
+            ToneZeroLog.shared.append(
+                "system: every operation refused — AirTraffic channel closed on \(SystemCompatibility.currentVersionDescription)"
+            )
+            ToneZeroLog.shared.flushToDisk()
+            return false
+        }
+
         // Advisory version gate: one tap on the home card is enough for this
         // session. Never persisted, never a permanent lockout — an untested
         // release may still have the tone files and must be allowed to try.
@@ -982,11 +1023,22 @@ final class CallRecordingToneService: ObservableObject {
         if readiness.blocksOperations {
             return ToneReadout(samples: [], error: readiness.blockedMessage)
         }
+        if SystemCompatibility.blocksOperations {
+            ToneZeroLog.shared.append(
+                "readTonesForPreview: refused — AirTraffic channel closed on \(SystemCompatibility.currentVersionDescription)"
+            )
+            return ToneReadout(samples: [], error: systemWarningMessage)
+        }
         if let refusal = readWithoutBackupRefusal() {
             ToneZeroLog.shared.append("readTonesForPreview: refused, no backup to fall back on")
             return ToneReadout(samples: [], error: refusal)
         }
 
+        // Same reasoning as `withBusyScreen`: this read moves three real files
+        // out of their folder and puts them back, so the process must not be
+        // suspended halfway through.
+        KeepAlive.shared.begin()
+        defer { KeepAlive.shared.end() }
         do {
             let backend = try accessBackend()
             ToneZeroLog.shared.append("readTonesForPreview: start")
@@ -1119,7 +1171,15 @@ final class CallRecordingToneService: ObservableObject {
     private func withBusyScreen(_ message: String, operation: @escaping () async -> Void) async {
         busyMessage = message
         UIApplication.shared.isIdleTimerDisabled = true
+        // Hold the process alive for the whole operation. These steps move real
+        // system files and write them back in a second round trip; if iOS
+        // suspends the app in between — the user switches to Settings, the
+        // screen locks, a call comes in — the write-back never runs and the
+        // tone stays wherever the move left it. The audio session keeps the
+        // app running, which is cheaper than repairing that afterwards.
+        KeepAlive.shared.begin()
         defer {
+            KeepAlive.shared.end()
             busyMessage = nil
             UIApplication.shared.isIdleTimerDisabled = false
         }

@@ -11,6 +11,9 @@ enum SilenceGenerationError: LocalizedError {
     case probeFailed(String)
     case generationFailed(String)
     case zeroDuration(String)
+    /// Both attempts failed. The attached details are written into the user
+    /// message and the log so a new tone format can be reported with evidence.
+    case cannotMatchSpec(original: String, sameFormat: String, fallback: String)
 
     var errorDescription: String? {
         switch self {
@@ -19,6 +22,11 @@ enum SilenceGenerationError: LocalizedError {
         case .probeFailed(let m): return "Tone probe failed: \(m)"
         case .generationFailed(let m): return "Silence generation failed: \(m)"
         case .zeroDuration(let n): return "Zero duration in original tone: \(n)"
+        case .cannotMatchSpec(let original, let sameFormat, let fallback):
+            return String(
+                format: String(localized: "Cannot generate silence with the same spec. Original: %1$@. Same-format attempt: %2$@. Same-spec fallback: %3$@."),
+                original, sameFormat, fallback
+            )
         }
     }
 }
@@ -65,12 +73,33 @@ struct ToneSpec {
     }
 }
 
+// MARK: - Result
+
+/// Which path produced the silence. Recorded in the log so a future format can
+/// be diagnosed without guessing whether same-format encoding or the
+/// compatible fallback was used.
+enum SilenceStrategy: String {
+    case sameFormat
+    case compatibleFallback
+}
+
+struct SilenceGenerationResult {
+    let data: Data
+    let strategy: SilenceStrategy
+    let generatedSpec: ToneSpec
+}
+
 // MARK: - Converter callback context
 
 private final class SilenceContext {
+    let channels: Int
     var pcm: [Int16]
     var offset = 0
-    init(frames: Int) { pcm = [Int16](repeating: 0, count: frames) }
+
+    init(frames: Int, channels: Int) {
+        self.channels = max(1, channels)
+        pcm = [Int16](repeating: 0, count: frames * self.channels)
+    }
 }
 
 private func silenceInputProc(
@@ -82,12 +111,13 @@ private func silenceInputProc(
 ) -> OSStatus {
     guard let raw = inUserData else { return OSStatus(-1) }
     let ctx = Unmanaged<SilenceContext>.fromOpaque(raw).takeUnretainedValue()
-    let give = min(Int(ioNumberDataPackets.pointee), ctx.pcm.count - ctx.offset)
+    let availableFrames = ctx.pcm.count / ctx.channels
+    let give = min(Int(ioNumberDataPackets.pointee), availableFrames - ctx.offset)
     ioData.pointee.mNumberBuffers = 1
-    ioData.pointee.mBuffers.mNumberChannels = 1
-    ioData.pointee.mBuffers.mDataByteSize = UInt32(give * 2)
+    ioData.pointee.mBuffers.mNumberChannels = UInt32(ctx.channels)
+    ioData.pointee.mBuffers.mDataByteSize = UInt32(give * ctx.channels * 2)
     ioData.pointee.mBuffers.mData = ctx.pcm.withUnsafeMutableBufferPointer { b in
-        UnsafeMutableRawPointer(b.baseAddress!.advanced(by: ctx.offset))
+        UnsafeMutableRawPointer(b.baseAddress!.advanced(by: ctx.offset * ctx.channels))
     }
     ioNumberDataPackets.pointee = UInt32(give)
     ctx.offset += give
@@ -102,28 +132,34 @@ enum SilenceGenerator {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
-    private static func pcmASBD(rate: Double) -> AudioStreamBasicDescription {
-        AudioStreamBasicDescription(
-            mSampleRate: rate, mFormatID: kAudioFormatLinearPCM,
-            mFormatFlags: kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked,
-            mBytesPerPacket: 2, mFramesPerPacket: 1, mBytesPerFrame: 2,
-            mChannelsPerFrame: 1, mBitsPerChannel: 16, mReserved: 0)
+    private static func normalizedExtension(_ pathExtension: String) -> String {
+        pathExtension.isEmpty ? "caf" : pathExtension
     }
 
-    private static func targetASBD(for spec: ToneSpec) -> AudioStreamBasicDescription {
-        switch spec.formatID {
-        case kAudioFormatOpus:
-            return AudioStreamBasicDescription(
-                mSampleRate: spec.sampleRate, mFormatID: kAudioFormatOpus, mFormatFlags: 0,
-                mBytesPerPacket: 0, mFramesPerPacket: 960, mBytesPerFrame: 0,
-                mChannelsPerFrame: 1, mBitsPerChannel: 0, mReserved: 0)
-        case kAudioFormatMPEG4AAC:
+    private static func pcmASBD(rate: Double, channels: Int) -> AudioStreamBasicDescription {
+        let ch = UInt32(max(1, channels))
+        return AudioStreamBasicDescription(
+            mSampleRate: rate, mFormatID: kAudioFormatLinearPCM,
+            mFormatFlags: kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked,
+            mBytesPerPacket: ch * 2, mFramesPerPacket: 1, mBytesPerFrame: ch * 2,
+            mChannelsPerFrame: ch, mBitsPerChannel: 16, mReserved: 0)
+    }
+
+    /// Same-spec fallback. The container stays the same; the codec may change.
+    /// This is the path verified by ios-calltone-silence issue 2: an Opus CAF
+    /// original accepted a PCM s16 CAF of equal rate/channels/duration.
+    private static func fallbackASBD(for spec: ToneSpec) -> AudioStreamBasicDescription? {
+        guard spec.sampleRate > 0 else { return nil }
+        switch spec.fileType {
+        case kAudioFileM4AType:
             return AudioStreamBasicDescription(
                 mSampleRate: spec.sampleRate, mFormatID: kAudioFormatMPEG4AAC, mFormatFlags: 0,
                 mBytesPerPacket: 0, mFramesPerPacket: 1024, mBytesPerFrame: 0,
-                mChannelsPerFrame: 1, mBitsPerChannel: 0, mReserved: 0)
+                mChannelsPerFrame: spec.channels, mBitsPerChannel: 0, mReserved: 0)
+        case kAudioFileCAFType, kAudioFileWAVEType:
+            return pcmASBD(rate: spec.sampleRate, channels: Int(spec.channels))
         default:
-            return pcmASBD(rate: spec.sampleRate)
+            return nil
         }
     }
 
@@ -148,6 +184,7 @@ enum SilenceGenerator {
         spec.channels = asbd.mChannelsPerFrame
         spec.framesPerPacket = asbd.mFramesPerPacket
         spec.packetCount = Int(packets)
+        spec.fileType = Self.fileType(for: url.pathExtension)
         if asbd.mSampleRate > 0 && asbd.mFramesPerPacket > 0 {
             spec.duration = Double(packets) * Double(asbd.mFramesPerPacket) / asbd.mSampleRate
         }
@@ -157,6 +194,103 @@ enum SilenceGenerator {
             if d.isFinite && d > 0 { spec.duration = d }
         }
         return .success(spec)
+    }
+
+    /// Reads the complete stream description. `ToneSpec` intentionally keeps
+    /// only the fields needed for comparisons; LPCM silence must be recreated
+    /// with the original ASBD (bit depth, flags, bytes per frame/packet), so
+    /// the full value is required here.
+    private static func readASBD(url: URL) -> Result<AudioStreamBasicDescription, SilenceGenerationError> {
+        var af: AudioFileID?
+        let st = AudioFileOpenURL(url as CFURL, .readPermission, 0, &af)
+        guard st == noErr, let file = af else {
+            return .failure(.probeFailed("AudioFileOpenURL \(st)"))
+        }
+        defer { AudioFileClose(file) }
+        var asbd = AudioStreamBasicDescription()
+        var sz = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
+        let pst = AudioFileGetProperty(file, kAudioFilePropertyDataFormat, &sz, &asbd)
+        guard pst == noErr else { return .failure(.probeFailed("GetProperty(format) \(pst)")) }
+        return .success(asbd)
+    }
+
+    private static func fileType(for pathExtension: String) -> AudioFileTypeID {
+        switch normalizedExtension(pathExtension).lowercased() {
+        case "m4a", "m4b", "mp4", "aac": return kAudioFileM4AType
+        case "wav", "wave": return kAudioFileWAVEType
+        default: return kAudioFileCAFType
+        }
+    }
+
+    private static func outputExtension(for fileType: AudioFileTypeID) -> String {
+        switch fileType {
+        case kAudioFileM4AType: return "m4a"
+        case kAudioFileWAVEType: return "wav"
+        default: return "caf"
+        }
+    }
+
+    /// Creates an all-zero PCM file using the supplied ASBD verbatim. For LPCM
+    /// there is no encoder to derive from, so the safest silence is a byte-for-
+    /// byte same layout with every sample zeroed and the same packet count.
+    private static func writeLPCMSilence(
+        asbd: AudioStreamBasicDescription,
+        packetCount: Int,
+        fileType: AudioFileTypeID,
+        to url: URL
+    ) throws {
+        guard asbd.mFramesPerPacket > 0,
+              asbd.mBytesPerPacket > 0,
+              asbd.mBytesPerFrame > 0 else {
+            throw SilenceGenerationError.generationFailed("LPCM layout has zero frame or byte size")
+        }
+        let frames = packetCount > 0
+            ? packetCount * Int(asbd.mFramesPerPacket)
+            : 0
+        guard frames > 0 else {
+            throw SilenceGenerationError.zeroDuration("LPCM")
+        }
+        let interleaved = (asbd.mFormatFlags & kAudioFormatFlagIsNonInterleaved) == 0
+        let buffers = interleaved ? 1 : Int(asbd.mChannelsPerFrame)
+        guard buffers > 0 else {
+            throw SilenceGenerationError.generationFailed("LPCM has no channels")
+        }
+        let totalBytes = frames * Int(asbd.mBytesPerFrame) * buffers
+        guard totalBytes > 0, totalBytes <= Int(UInt32.max) else {
+            throw SilenceGenerationError.generationFailed("LPCM silence size out of range")
+        }
+
+        try? FileManager.default.removeItem(at: url)
+        var format = asbd
+        var af: AudioFileID?
+        let createStatus = AudioFileCreateWithURL(
+            url as CFURL, fileType, &format, .eraseFile, &af)
+        guard createStatus == noErr, let file = af else {
+            throw SilenceGenerationError.generationFailed("AudioFileCreate \(createStatus)")
+        }
+        defer { AudioFileClose(file) }
+
+        let zeros = Data(repeating: 0, count: totalBytes)
+        var offset = 0
+        var remaining = UInt32(totalBytes)
+        while remaining > 0 {
+            var chunk = remaining
+            let status = zeros.withUnsafeBytes { raw -> OSStatus in
+                guard let base = raw.baseAddress else {
+                    return OSStatus(-1)
+                }
+                return AudioFileWriteBytes(
+                    file, false, Int64(offset), &chunk, base.advanced(by: offset))
+            }
+            guard status == noErr else {
+                throw SilenceGenerationError.generationFailed("WriteBytes \(status)")
+            }
+            guard chunk > 0 else {
+                throw SilenceGenerationError.generationFailed("WriteBytes made no progress")
+            }
+            offset += Int(chunk)
+            remaining -= chunk
+        }
     }
 
     /// Probe a tone held in memory. Used by the safety gate, which compares
@@ -169,7 +303,7 @@ enum SilenceGenerator {
             return .failure(.probeFailed("cannot create temp folder"))
         }
         defer { try? FileManager.default.removeItem(at: folder) }
-        let url = folder.appendingPathComponent("tone.\(pathExtension.isEmpty ? "caf" : pathExtension)")
+        let url = folder.appendingPathComponent("tone.\(normalizedExtension(pathExtension))")
         guard (try? data.write(to: url)) != nil else {
             return .failure(.probeFailed("cannot write temp tone"))
         }
@@ -183,7 +317,8 @@ enum SilenceGenerator {
         fileType: AudioFileTypeID,
         to url: URL
     ) -> Result<Int, SilenceGenerationError> {
-        var pcm = pcmASBD(rate: outputASBD.mSampleRate)
+        let channels = max(1, Int(outputASBD.mChannelsPerFrame))
+        var pcm = pcmASBD(rate: outputASBD.mSampleRate, channels: channels)
         var conv: AudioConverterRef?
         let cst = AudioConverterNew(&pcm, &outputASBD, &conv)
         guard cst == noErr, let c = conv else {
@@ -191,7 +326,7 @@ enum SilenceGenerator {
         }
         defer { AudioConverterDispose(c) }
 
-        let ctx = SilenceContext(frames: inputFrames)
+        let ctx = SilenceContext(frames: inputFrames, channels: channels)
         let raw = Unmanaged.passUnretained(ctx).toOpaque()
         try? FileManager.default.removeItem(at: url)
         var actualFmt = AudioStreamBasicDescription()
@@ -226,7 +361,7 @@ enum SilenceGenerator {
             var np = UInt32(maxP)
             var abl = AudioBufferList(
                 mNumberBuffers: 1,
-                mBuffers: AudioBuffer(mNumberChannels: 1, mDataByteSize: UInt32(maxP * 16), mData: buf))
+                mBuffers: AudioBuffer(mNumberChannels: UInt32(channels), mDataByteSize: UInt32(maxP * 16), mData: buf))
             let est = withUnsafeMutablePointer(to: &np) { n in
                 withUnsafeMutablePointer(to: &abl) { a in
                     AudioConverterFillComplexBuffer(c, silenceInputProc, raw, n, a, descs.baseAddress)
@@ -248,50 +383,232 @@ enum SilenceGenerator {
         return .success(total)
     }
 
-    /// Generate silence data matching the original tone's exact format and duration.
-    /// - Parameters:
-    ///   - original: raw bytes of the original tone read from the device
-    ///   - pathExtension: original file extension ("m4a" or "caf"), used as a file-type hint
-    static func generateSilence(matching original: Data, pathExtension: String) throws -> Data {
-        let tmp = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tonezero-gen-\(UUID().uuidString)")
-        try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: tmp) }
+    // MARK: - Attempts
 
-        let originalURL = tmp.appendingPathComponent("original.\(pathExtension)")
-        try original.write(to: originalURL)
-        guard FileManager.default.fileExists(atPath: originalURL.path) else {
-            throw SilenceGenerationError.unreadableOriginal(pathExtension)
+    private static func specSummary(_ spec: ToneSpec) -> String {
+        String(
+            format: "%@, %.0f Hz, %d ch, %.3f s, %d packets",
+            spec.formatName, spec.sampleRate, spec.channels, spec.duration, spec.packetCount
+        )
+    }
+
+    private static func packetCount(for spec: ToneSpec, asbd: AudioStreamBasicDescription) -> Int {
+        if spec.packetCount > 0 { return spec.packetCount }
+        if spec.duration > 0, asbd.mFramesPerPacket > 0 {
+            return Int((spec.duration * spec.sampleRate / Double(asbd.mFramesPerPacket)).rounded())
         }
+        return 0
+    }
 
-        var spec: ToneSpec
-        switch probe(url: originalURL) {
-        case .success(let s): spec = s
-        case .failure(let e): throw e
+    /// Attempt 1: rebuild silence in the original format.
+    private static func sameFormatSilence(
+        originalURL: URL,
+        spec: ToneSpec,
+        directory: URL,
+        fileType: AudioFileTypeID
+    ) throws -> Data {
+        switch readASBD(url: originalURL) {
+        case .failure(let error): throw error
+        case .success(let asbd):
+            let url = directory.appendingPathComponent(
+                "same-format.\(outputExtension(for: fileType))")
+            if spec.formatID == kAudioFormatLinearPCM {
+                try writeLPCMSilence(
+                    asbd: asbd,
+                    packetCount: packetCount(for: spec, asbd: asbd),
+                    fileType: fileType,
+                    to: url
+                )
+            } else {
+                var output = asbd
+                if output.mSampleRate <= 0 { output.mSampleRate = spec.sampleRate }
+                if output.mChannelsPerFrame == 0 { output.mChannelsPerFrame = spec.channels }
+                let frames = Int((spec.duration * spec.sampleRate).rounded())
+                guard frames > 0 else { throw SilenceGenerationError.zeroDuration(spec.formatName) }
+                switch writeSilenceFile(
+                    inputFrames: frames, outputASBD: &output, fileType: fileType, to: url
+                ) {
+                case .failure(let error): throw error
+                case .success: break
+                }
+            }
+            guard let data = try? Data(contentsOf: url) else {
+                throw SilenceGenerationError.generationFailed("read back same-format silence")
+            }
+            return data
         }
+    }
 
-        guard spec.formatID == kAudioFormatOpus || spec.formatID == kAudioFormatMPEG4AAC else {
+    /// Attempt 2: keep container, rate, channels and duration; allow the codec
+    /// to change when the original codec cannot be encoded by this device.
+    private static func compatibleFallbackSilence(
+        spec: ToneSpec,
+        directory: URL,
+        fileType: AudioFileTypeID
+    ) throws -> Data {
+        guard let asbd = fallbackASBD(for: spec) else {
             throw SilenceGenerationError.unsupportedFormat(spec.formatName)
         }
         guard spec.duration > 0, spec.sampleRate > 0 else {
             throw SilenceGenerationError.zeroDuration(spec.formatName)
         }
-
-        let inputFrames = Int((spec.duration * spec.sampleRate).rounded())
-        var outASBD = targetASBD(for: spec)
-        let fileType: AudioFileTypeID = spec.formatID == kAudioFormatOpus
-            ? kAudioFileCAFType : kAudioFileM4AType
-        let outURL = tmp.appendingPathComponent(
-            spec.formatID == kAudioFormatOpus ? "silence.caf" : "silence.m4a")
-
-        switch writeSilenceFile(inputFrames: inputFrames, outputASBD: &outASBD,
-                                fileType: fileType, to: outURL) {
-        case .failure(let e): throw e
-        case .success: break
+        let url = directory.appendingPathComponent(
+            "fallback.\(outputExtension(for: fileType))")
+        if asbd.mFormatID == kAudioFormatLinearPCM {
+            let frames = Int((spec.duration * spec.sampleRate).rounded())
+            guard frames > 0 else { throw SilenceGenerationError.zeroDuration(spec.formatName) }
+            try writeLPCMSilence(asbd: asbd, packetCount: frames, fileType: fileType, to: url)
+        } else {
+            var output = asbd
+            let frames = Int((spec.duration * spec.sampleRate).rounded())
+            guard frames > 0 else { throw SilenceGenerationError.zeroDuration(spec.formatName) }
+            switch writeSilenceFile(
+                inputFrames: frames, outputASBD: &output, fileType: fileType, to: url
+            ) {
+            case .failure(let error): throw error
+            case .success: break
+            }
         }
-        guard let data = try? Data(contentsOf: outURL) else {
-            throw SilenceGenerationError.generationFailed("read back generated file")
+        guard let data = try? Data(contentsOf: url) else {
+            throw SilenceGenerationError.generationFailed("read back fallback silence")
         }
         return data
+    }
+
+    // MARK: - Verification
+
+    private struct SilenceVerification {
+        let ok: Bool
+        let summary: String
+    }
+
+    private static func verify(
+        _ data: Data,
+        pathExtension: String,
+        against original: ToneSpec,
+        requireSameFormat: Bool
+    ) -> SilenceVerification {
+        guard case .success(let generated) = probe(data, pathExtension: pathExtension) else {
+            let reason = probeFailureText(data, pathExtension: pathExtension)
+            return SilenceVerification(ok: false, summary: "generated file could not be probed (\(reason))")
+        }
+        var issues: [String] = []
+        if requireSameFormat, generated.formatID != original.formatID {
+            issues.append("format \(original.formatName) → \(generated.formatName)")
+        }
+        if generated.sampleRate != original.sampleRate {
+            issues.append(String(format: "rate %.0f → %.0f Hz", original.sampleRate, generated.sampleRate))
+        }
+        if generated.channels != original.channels {
+            issues.append("channels \(original.channels) → \(generated.channels)")
+        }
+        // Lossy encoders add at most a couple of priming packets. LPCM is exact.
+        let packetSeconds = Double(original.framesPerPacket) / max(original.sampleRate, 1)
+        let tolerance = min(0.5, max(0.05, packetSeconds * 3))
+        if abs(generated.duration - original.duration) > tolerance {
+            issues.append(String(format: "duration %.3f → %.3f s", original.duration, generated.duration))
+        }
+        guard let loudness = ToneLoudnessMeter.measure(data, pathExtension: pathExtension) else {
+            issues.append("generated file could not be decoded")
+            return SilenceVerification(ok: false, summary: issues.joined(separator: "; "))
+        }
+        if !loudness.isSilent {
+            issues.append("generated peak \(loudness.peakLabel)")
+        }
+        if issues.isEmpty {
+            return SilenceVerification(
+                ok: true,
+                summary: "\(generated.formatName), \(Int(generated.sampleRate)) Hz, \(generated.channels) ch, \(String(format: "%.3f", generated.duration)) s"
+            )
+        }
+        return SilenceVerification(ok: false, summary: issues.joined(separator: "; "))
+    }
+
+    private static func probeFailureText(_ data: Data, pathExtension: String) -> String {
+        switch probe(data, pathExtension: pathExtension) {
+        case .failure(let error): return error.localizedDescription
+        case .success: return "unknown"
+        }
+    }
+
+    // MARK: - Public entry points
+
+    /// Generate silence with a three-step policy:
+    /// 1. same format as the original (preserving its ASBD where possible);
+    /// 2. same container / rate / channels / duration with a format this device
+    ///    can encode (the fallback verified by ios-calltone-silence issue 2);
+    /// 3. otherwise throw with both failure reasons so the user can file an
+    ///    issue. Nothing is returned in that case, so nothing can be written.
+    static func generateSilenceDetailed(
+        matching original: Data,
+        pathExtension: String
+    ) throws -> SilenceGenerationResult {
+        let ext = normalizedExtension(pathExtension)
+        let tmp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tonezero-gen-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+
+        let originalURL = tmp.appendingPathComponent("original.\(ext)")
+        try original.write(to: originalURL)
+        guard FileManager.default.fileExists(atPath: originalURL.path) else {
+            throw SilenceGenerationError.unreadableOriginal(ext)
+        }
+
+        let spec: ToneSpec
+        switch probe(url: originalURL) {
+        case .success(let value): spec = value
+        case .failure(let error): throw error
+        }
+        guard spec.sampleRate > 0, spec.duration > 0 else {
+            throw SilenceGenerationError.zeroDuration(spec.formatName)
+        }
+        let fileType = fileType(for: ext)
+        let originalDescription = specSummary(spec)
+
+        var sameFormatDetail: String
+        do {
+            let candidate = try sameFormatSilence(
+                originalURL: originalURL, spec: spec, directory: tmp, fileType: fileType)
+            let verdict = verify(
+                candidate, pathExtension: ext, against: spec, requireSameFormat: true)
+            if verdict.ok {
+                return SilenceGenerationResult(
+                    data: candidate, strategy: .sameFormat,
+                    generatedSpec: (try? probe(candidate, pathExtension: ext).get()) ?? spec)
+            }
+            sameFormatDetail = verdict.summary
+        } catch {
+            sameFormatDetail = error.localizedDescription
+        }
+
+        var fallbackDetail: String
+        do {
+            let candidate = try compatibleFallbackSilence(
+                spec: spec, directory: tmp, fileType: fileType)
+            let verdict = verify(
+                candidate, pathExtension: ext, against: spec, requireSameFormat: false)
+            if verdict.ok {
+                return SilenceGenerationResult(
+                    data: candidate, strategy: .compatibleFallback,
+                    generatedSpec: (try? probe(candidate, pathExtension: ext).get()) ?? spec)
+            }
+            fallbackDetail = verdict.summary
+        } catch {
+            fallbackDetail = error.localizedDescription
+        }
+
+        throw SilenceGenerationError.cannotMatchSpec(
+            original: originalDescription,
+            sameFormat: sameFormatDetail,
+            fallback: fallbackDetail
+        )
+    }
+
+    /// Compatibility wrapper: returns only the bytes. Callers that want the
+    /// strategy for logging should use `generateSilenceDetailed`.
+    @discardableResult
+    static func generateSilence(matching original: Data, pathExtension: String) throws -> Data {
+        try generateSilenceDetailed(matching: original, pathExtension: pathExtension).data
     }
 }

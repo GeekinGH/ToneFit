@@ -2,13 +2,13 @@
 
 > English | [简体中文](README_zh-CN.md)
 
-ToneZero silences iPhone/iPad call-recording disclosure tones with silence generated **from the device's own originals** — same codec, sample rate, channels and duration. It is a GPL-3.0 rework of [AirBeep](https://github.com/LinkPass888/AirBeep), keeping the pairing / tunnel / container-access pipeline while replacing fixed bundled silence with dynamic, spec-matched silence.
+ToneZero silences iPhone/iPad call-recording disclosure tones with silence generated **from the device's own originals** — same format first, and a same-spec fallback when that codec cannot be rebuilt. It is a GPL-3.0 rework of [AirBeep](https://github.com/LinkPass888/AirBeep), keeping the pairing / tunnel / container-access pipeline while replacing fixed bundled silence with the dynamic approach from [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence).
 
-> **Status: v2.0.0** — pairing, silencing and normal call recording verified together on a real device. Get the unsigned IPA from [Releases](https://github.com/GeekinGH/ToneZero/releases) or add the [source](#install) in your signing tool.
+> **Status: v2.0.1** — pairing, silencing and normal call recording verified together on a real device. Get the unsigned IPA from [Releases](https://github.com/GeekinGH/ToneZero/releases) or add the [source](#install) in your signing tool.
 
 ## Features
 
-- **Dynamic, spec-matched silence.** The app reads the tone on your device and generates silence with the same audio format and frame count. No one-size-fits-all silence file is written on the normal path.
+- **Dynamic, spec-matched silence.** The app reads the tone on your device, tries to rebuild the same format first, then falls back to a different format with the same container, rate, channels and duration. No one-size-fits-all silence file is written on the normal path.
 - **Backup-and-spec gate.** Before writing, the app compares the current tone with its backup. Byte equality passes immediately; otherwise the decoded waveform and audio spec must match. A real spec mismatch asks you what to do instead of writing blindly.
 - **Waveform-based check.** Check decodes the files and measures the peak level, so silence from another tool or an earlier install is recognized too.
 - **Backup and restore.** The originals are copied into the app's Documents directory and can be written back with one tap.

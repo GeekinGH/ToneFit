@@ -47,7 +47,7 @@ struct ToneZeroRootView: View {
             .alert(
                 "Original tone differs from backup",
                 isPresented: Binding(
-                    get: { service.pendingMismatch != nil },
+                    get: { !service.alertsSuppressed && service.pendingMismatch != nil },
                     set: { if !$0 { service.clearMismatch() } }
                 ),
                 presenting: service.pendingMismatch
@@ -106,14 +106,16 @@ struct ToneZeroRootView: View {
             ToneZeroJournalView()
         }
         .sheet(isPresented: $showingOnboarding, onDismiss: {
-            service.refresh()
+            // The wizard owns its result messages and clears them on finish.
+            // A full refresh here would wipe feedback the user has not seen.
+            service.refreshNetworkState()
         }) {
             ToneZeroOnboardingView()
         }
         .alert(
             "Operation Failed",
             isPresented: Binding(
-                get: { service.lastError != nil },
+                get: { !service.alertsSuppressed && service.lastError != nil },
                 set: { presented in
                     if !presented {
                         service.clearError()
@@ -130,7 +132,7 @@ struct ToneZeroRootView: View {
         .alert(
             "Done",
             isPresented: Binding(
-                get: { service.successMessage != nil },
+                get: { !service.alertsSuppressed && service.successMessage != nil },
                 set: { presented in
                     if !presented {
                         service.clearSuccess()
@@ -147,7 +149,7 @@ struct ToneZeroRootView: View {
         .alert(
             "Tone Status",
             isPresented: Binding(
-                get: { service.verificationMessage != nil },
+                get: { !service.alertsSuppressed && service.verificationMessage != nil },
                 set: { presented in
                     if !presented {
                         service.clearVerification()

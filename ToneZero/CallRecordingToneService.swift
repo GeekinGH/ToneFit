@@ -17,7 +17,7 @@ enum CallRecordingToneError: LocalizedError {
     case originalMismatch(String)
     case invalidBackup(String)
     case undecodableOriginal(String)
-    case unsupportedTone(String)
+    case unsupportedTone(String, String)
 
     var errorDescription: String? {
         switch self {
@@ -49,8 +49,8 @@ enum CallRecordingToneError: LocalizedError {
             String(format: String(localized: "Refusing to write: the backup of %@ is silent or has no audio. It cannot be used as an original. Change the system language once to regenerate the tones, then back up again."), name)
         case .undecodableOriginal(let name):
             String(format: String(localized: "Refusing to write: %@ could not be decoded as audio, so its format cannot be checked. Nothing was changed."), name)
-        case .unsupportedTone(let name):
-            String(format: String(localized: "Refusing to write: %@ uses an unsupported format and cannot be matched safely."), name)
+        case .unsupportedTone(let name, let format):
+            String(format: String(localized: "Cannot silence %1$@: ToneZero could not generate silence with the same spec. Nothing was written, and backup and restore still work. Please report this issue with the log and these details: %2$@"), name, format)
         }
     }
 }
@@ -140,6 +140,9 @@ final class CallRecordingToneService: ObservableObject {
     /// — no airlift call — so it is cheap enough to do on every appearance.
     @Published private(set) var backupReady = false
     @Published private(set) var isBusy = false
+    /// Set while the setup wizard is on screen. The wizard shows each result
+    /// inline, so the home screen's global alerts must not steal its sheet.
+    @Published private(set) var alertsSuppressed = false
     @Published private(set) var lastError: String?
     /// Set when an operation finished successfully; the view shows it as an
     /// alert. The current tone state is deliberately not displayed: detecting it
@@ -480,6 +483,10 @@ final class CallRecordingToneService: ObservableObject {
         busyMessage = message
     }
 
+    func setAlertsSuppressed(_ value: Bool) {
+        alertsSuppressed = value
+    }
+
     func clearError() {
         lastError = nil
     }
@@ -493,6 +500,16 @@ final class CallRecordingToneService: ObservableObject {
     }
 
     func clearMismatch() {
+        pendingMismatch = nil
+    }
+
+    /// Called when the setup wizard closes. The wizard keeps its own copy of
+    /// each result, so no stale success/error/mismatch message should follow
+    /// the user back to the home screen.
+    func clearTransientFeedback() {
+        lastError = nil
+        successMessage = nil
+        verificationMessage = nil
         pendingMismatch = nil
     }
 
@@ -566,14 +583,15 @@ final class CallRecordingToneService: ObservableObject {
                 let backend = try accessBackend()
                 setStage(String(localized: "Reading the original tones…"))
                 let current = await readTonesTolerant(using: backend)
-                let silent = try silentTones(for: current)
-                // Only conclude "already silent" when at least one tone was
-                // actually read: an all-nil table is a read failure, not a
-                // silent device, and falls through to the backup check.
-                let anyReadable = current.contains { $0 != nil }
-                if anyReadable, Self.tones(current, equal: silent, requireAll: false) {
-                    // Every readable tone is already the bundled silence, so
-                    // there are no originals left to save.
+                // Decide silence from the decoded waveform, not from a
+                // generated comparison file. Backup must stay available even
+                // on iOS releases whose tone format the generator cannot yet
+                // reproduce (for example LPCM CAF in some English voice packs).
+                let readable = zip(files, current).filter { $0.1 != nil }
+                if !readable.isEmpty, readable.allSatisfy({ toneIsSilent($0.1, file: $0.0) }) {
+                    // Every readable tone is already silent, so there are no
+                    // originals left to save. An all-nil table is a read
+                    // failure and falls through to the backup check.
                     throw CallRecordingToneError.nothingToBackup
                 }
 
@@ -613,8 +631,11 @@ final class CallRecordingToneService: ObservableObject {
                 let backend = try accessBackend()
                 setStage(String(localized: "Reading the original tones…"))
                 let current = await readTonesTolerant(using: backend)
-                let silent = try silentTones(for: current)
-                if Self.tones(current, equal: silent, requireAll: true) {
+                // "Already silent" is a waveform decision. Generate a
+                // replacement only after that check fails, so a format the
+                // generator cannot rebuild never blocks a no-op.
+                if current.count == files.count,
+                   zip(files, current).allSatisfy({ $0.1 != nil && toneIsSilent($0.1, file: $0.0) }) {
                     // Already silent. Reported as success without a write, and
                     // without touching ToneBackupStateCache: nothing was
                     // replaced in this run.
@@ -636,6 +657,7 @@ final class CallRecordingToneService: ObservableObject {
                 guard haveBackup else {
                     throw CallRecordingToneError.backupIncomplete
                 }
+                let silent = try silentTones(for: current)
                 // Refuse to write only when an audible original no longer has
                 // the same spec as its backup. Byte differences that preserve
                 // the spec and the waveform (e.g. a rewritten container
@@ -822,7 +844,6 @@ final class CallRecordingToneService: ObservableObject {
                 let backend = try accessBackend()
                 setStage(String(localized: "Reading the tone files…"))
                 let current = await readTonesTolerant(using: backend)
-                let silent = try silentTones(for: current)
                 let backups = try? self.readBackupsTolerant()
 
                 guard let backups, self.isCompleteRequiredBackup(backups) else {
@@ -840,8 +861,8 @@ final class CallRecordingToneService: ObservableObject {
                     // We silenced without a backup. Any tone that could be read
                     // and is not the bundled silence means iOS already
                     // regenerated the original disclosure audio.
-                    let anyReadable = current.contains { $0 != nil }
-                    if anyReadable, !Self.tones(current, equal: silent, requireAll: false) {
+                    let readable = zip(files, current).filter { $0.1 != nil }
+                    if !readable.isEmpty, !readable.allSatisfy({ toneIsSilent($0.1, file: $0.0) }) {
                         ToneBackupStateCache.save(false)
                         self.refreshBackupState()
                         ToneZeroStatusStore.shared.noteRestored()
@@ -1069,6 +1090,15 @@ final class CallRecordingToneService: ObservableObject {
         return true
     }
 
+    /// Waveform-only silence check used for decisions that must not depend on
+    /// the generator: backup, restore and the "nothing to do" check. An
+    /// undecodable file is treated as not silent so it can never be skipped or
+    /// filed away as an original.
+    private func toneIsSilent(_ data: Data?, file: ToneFile) -> Bool {
+        guard let data, !data.isEmpty else { return false }
+        return ToneLoudnessMeter.measure(data, pathExtension: file.originalExtension)?.isSilent == true
+    }
+
     // MARK: - Silent assets & backups
 
     /// Produces a silence table aligned with `current`.
@@ -1108,19 +1138,22 @@ final class CallRecordingToneService: ObservableObject {
                 return data
             }
             do {
-                let silence = try SilenceGenerator.generateSilence(
+                let result = try SilenceGenerator.generateSilenceDetailed(
                     matching: data, pathExtension: file.originalExtension
                 )
-                SilenceFingerprintCache.insert(SilenceGenerator.sha256(silence))
+                SilenceFingerprintCache.insert(SilenceGenerator.sha256(result.data))
                 ToneZeroLog.shared.append(
-                    "silentTones: generated \(file.name) silence (\(silence.count) bytes)"
+                    "silentTones: generated \(file.name) silence "
+                    + "(\(result.data.count) bytes, strategy=\(result.strategy.rawValue), "
+                    + "format=\(result.generatedSpec.formatName))"
                 )
-                return silence
+                return result.data
             } catch {
+                let detail = error.localizedDescription
                 ToneZeroLog.shared.append(
-                    "silentTones: generation failed for \(file.name): \(error.localizedDescription)"
+                    "silentTones: generation failed for \(file.name): \(detail)"
                 )
-                throw CallRecordingToneError.unsupportedTone(file.name)
+                throw CallRecordingToneError.unsupportedTone(file.name, detail)
             }
         }
     }
@@ -1221,9 +1254,8 @@ final class CallRecordingToneService: ObservableObject {
 
     /// Saves a backup for every tone that was read successfully and does not
     /// already have one. Existing backups are never overwritten, and entries
-    /// that are already the bundled silence are not stored as "originals".
+    /// that are already silent are not stored as "originals".
     private func ensureBackup(_ current: [Data?]) throws {
-        let silent = try silentTones(for: current)
         try FileManager.default.createDirectory(
             at: backupDirectory,
             withIntermediateDirectories: true
@@ -1232,8 +1264,8 @@ final class CallRecordingToneService: ObservableObject {
             guard let data = current.indices.contains(index) ? current[index] : nil else { continue }
             let url = backupURL(for: file)
             guard !FileManager.default.fileExists(atPath: url.path) else { continue }
-            if let silentData = silent[index], data == silentData {
-                ToneZeroLog.shared.append("ensureBackup: \(file.name) is already silence, not backed up")
+            if toneIsSilent(data, file: file) {
+                ToneZeroLog.shared.append("ensureBackup: \(file.name) is already silent by waveform, not backed up")
                 continue
             }
             try data.write(to: url, options: .atomic)

@@ -34,6 +34,8 @@ On first launch ToneZero walks through seven short steps:
 6. **Check** — confirm the result by reading the files back.
 7. **Finish** — ready for daily use.
 
+If backup, silence or check fails, the wizard stays on that step, explains why and offers a retry. You can also tap **Skip** and continue from the home screen later — it will not drop you back to the home screen without warning.
+
 You can replay it later from **Settings › About & License › Replay setup guide**.
 
 ## 1. Pair the app
@@ -82,7 +84,7 @@ Do this **before** silencing. ToneZero also backs up automatically when you sile
 
 ## 3. Silence the tones
 
-Tap **Silence recording tone**. ToneZero will read the originals, detect their exact format and duration, generate matching silence, check each original against its backup, and then write the silence.
+Tap **Silence recording tone**. ToneZero will read the originals, detect their exact format and duration, try to rebuild the same format first, fall back to same-spec silence when needed, verify the result is actually silent, check each original against its backup, and then write.
 
 - If only the byte content changed (for example a container timestamp) but the format still fits, ToneZero records the difference and continues.
 - If the format really changed, ToneZero asks you to choose: use the tone currently on the device as the new original, or restore the older backup. Nothing is written until you decide.
@@ -156,6 +158,7 @@ ToneZero uses a new bundle ID (`com.tonezero.app`), so iOS treats it as a new ap
 | Cannot find Airlift Setup | It is not in iOS Settings. Use the home-screen card after a failed operation, or **Settings › Pairing & Files › Airlift Setup**. |
 | LocalDevVPN says Connected but ToneZero cannot connect | See the previous row. You can also tap **Check and enter** in Airlift Setup to verify the tunnel on its own. Reboot and retry if it persists. |
 | “Refusing to write: … does not match its backup” | The original changed after backup. Restore the originals, then back up again. |
+| Backup fails with an English voice pack and the log says `Unsupported tone format: lpcm` | Older builds only knew how to re-encode Opus/AAC. Update to this build: backup, restore and check use the decoded waveform, so an LPCM CAF no longer blocks them. If silencing then reports that it cannot generate silence with the same spec, export the run log and report the issue — the message includes the original spec and why both attempts failed. No tone was written and your backup is untouched. |
 | Tones are audible again after a reboot | iOS re-installed the defaults. Tap **Check**, then reapply silence. The backup is still valid. |
 | Check says no tone file could be read | The tunnel was fine, but this iOS release did not expose the read channel. Retry later; if it persists, judge by a test call and confirm recording still works. |
 | Check says the result is only partial | A required file could not be read or decoded. ToneZero will not claim a verified silence on partial evidence; run the check again. |

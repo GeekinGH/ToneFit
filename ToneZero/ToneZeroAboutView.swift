@@ -17,6 +17,7 @@ struct ToneZeroAboutView: View {
     private let repositoryURL = "https://github.com/GeekinGH/ToneZero"
     private let sourceURL = "https://raw.githubusercontent.com/GeekinGH/ToneZero/main/altstore-source.json"
     private let licenseURL = "https://github.com/GeekinGH/ToneZero/blob/main/LICENSE"
+    private let referenceURL = "https://github.com/jiutinglifeng/ios-calltone-silence"
 
     var body: some View {
         NavigationStack {
@@ -130,6 +131,10 @@ struct ToneZeroAboutView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change 2026-11-28, latest changes 2026-11-30.")
                         Text("This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence.")
+                        Text("Dynamic, on-device silence generation follows ios-calltone-silence: it reads this device's original tone and makes a matching silent one.")
+                        if let url = URL(string: referenceURL) {
+                            Link("ios-calltone-silence reference", destination: url)
+                        }
                         if let url = URL(string: licenseURL) {
                             Link("Read the GPL-3.0 licence", destination: url)
                         }

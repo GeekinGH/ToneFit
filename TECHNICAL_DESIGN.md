@@ -33,7 +33,7 @@ ToneZero keeps AirBeep's on-device pairing / tunnel / container-access pipeline 
 flowchart TB
     A["① Pair · connect LocalDevVPN<br/>verify by reading a container"] --> B["② Read original tones<br/>back up to ToneZeroBackups"]
     B --> C["③ Detect format<br/>codec · rate · channels · frames"]
-    C --> D["④ Generate silence<br/>same container · codec · frames"]
+    C --> D["④ Generate silence<br/>same format first · same spec fallback"]
     D --> E{"⑤ Gate: bytes equal,<br/>or spec + waveform match?"}
     E -- compatible --> F["⑥ Write the silent tone"]
     E -- spec differs --> G["Ask user:<br/>use current / restore backup"]
@@ -48,30 +48,37 @@ flowchart TB
 
 ### 3.1 Why the format matters
 
-The two tones are not the same kind of audio:
+The tones are not all the same kind of audio:
 
 - **Start tone** (`StartDisclosureWithTone.m4a`) — AAC in an M4A container.
-- **Stop tone** (`StopDisclosure.caf`) — an Opus-format CAF on current devices.
+- **Stop tone** (`StopDisclosure.caf`) — commonly an Opus CAF in Chinese assets; some English voice packs use an LPCM CAF instead.
+- **Spoken-start variant** (`StartDisclosure.caf`) — an LPCM CAF has been seen in English assets.
 
-Writing a PCM CAF over an Opus tone changes the encoding the system expects. That is the exact failure ToneZero is built to avoid. The generated silence is re-encoded into the same format the original used (Opus CAF or AAC M4A), with the same number of frames.
+AirBeep writes a fixed bundled file, which breaks when the device uses a different codec or length. The dynamic approach comes from [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence): its `静音件生成.sh` reads the original's codec, sample rate, channels and duration, generates matching silence and verifies it. Its README covers `StopDisclosure.caf` and `StartDisclosureWithTone.m4a`, with an actual call confirming the tones are gone. Its [issue 2](https://github.com/jiutinglifeng/ios-calltone-silence/issues/2) goes further: an Opus CAF original accepted a PCM s16le CAF silence file, even though the file grew from 43,139 to 157,569 bytes, and recording still worked.
 
-ToneZero does **not** assume “the stop tone is Opus”. The format is measured from the file on the device on every run, so if a system update changes the codec or sample rate, the generated silence follows.
+ToneZero's rule is therefore: **same format first, same spec as the fallback. Bytes and codec may differ; the spec must match.** ToneZero extends that idea to the third `StartDisclosure.caf` and wraps it in backup and write gates.
 
 ### 3.2 Spec detection and silence generation
 
 The audio engine uses iOS system audio APIs to read each original and detect:
 
-- container type,
+- container type and extension,
 - codec,
 - sample rate,
 - channel count,
-- frame count.
+- frames / duration.
 
-It then generates a silent buffer and encodes it with those same parameters. The normal write path never uses a bundled fixed file. Legacy silence assets remain in the repository only as a historical fallback and are not part of the normal write path.
+Silence generation is a three-step chain:
+
+1. **Same format.** Opus CAF in, Opus CAF out; AAC M4A in, AAC M4A out; LPCM CAF in, all-zero samples with the original ASBD. Encoding parameters are preserved where possible.
+2. **Same-spec fallback.** If that codec cannot be encoded here, keep the container and extension and generate silence with the same sample rate, channels and duration. `.caf` uses LPCM s16 CAF; `.m4a` uses AAC M4A. This is the path issue 2 validated.
+3. **Neither works.** No data is returned, so nothing can be written. The error names the original spec and both failure reasons, and asks the user to file an issue with the log.
+
+Every generated file is re-probed and checked: sample rate, channels and duration (lossy codecs get one packet of tolerance), plus a decoded-waveform peak test. If any check fails, that path is treated as failed and the chain continues. The normal write path never uses a bundled fixed file; legacy silence assets remain in the repository only as history.
 
 ### 3.3 Equal length and recording safety
 
-The generated silence matches the original's frame count, so the app never writes a shorter or longer file. Keeping the container, codec and frame count identical is what allows the disclosure-tone sequence to complete without taking call recording down with it.
+The generated silence matches the original's duration and frames, so the app never writes a noticeably shorter or longer file. What protects recording is **spec equality**, not byte equality: the codec is preserved when possible, but when it has to change, rate, channels and duration still have to match and the result must decode as silence.
 
 ## 4. ToneZero vs AirBeep
 
@@ -95,7 +102,7 @@ flowchart TB
 ```mermaid
 flowchart TB
     T1["Read original tone"] --> T2["Detect codec · rate<br/>channels · frames"]
-    T2 --> T3["Generate matching silence<br/>same container · codec · frames"]
+    T2 --> T3["Generate matching silence<br/>same format first · same spec fallback"]
     T3 --> T4{"Gate: bytes equal,<br/>or spec + waveform match?"}
     T4 -- Yes --> T5["Write the silent tone"]
     T4 -- No --> T6["Ask user:<br/>use current / restore backup"]
@@ -105,17 +112,18 @@ flowchart TB
 
 | | AirBeep | ToneZero |
 |---|---|---|
-| Silence source | Fixed files in app bundle (`*.caf` / `*.m4a`) | Generated on the device from the original tone |
+| Silence source | Fixed files in app bundle (`*.caf` / `*.m4a`) | Generated on the device from the original tone, following ios-calltone-silence |
 | Format detection | None | Detects codec, sample rate, channels, frames at runtime |
-| Duration | Fixed by the bundled file | Matched to the original's frame count |
-| Languages / OS versions | Needs a silence file for each known asset | Automatic — adapts to whatever format the device uses |
+| Duration | Fixed by the bundled file | Matched to the original's duration / frames |
+| Languages / OS versions | Needs a silence file for each known asset | Same format first; same-spec fallback when that codec cannot be rebuilt |
+| No silence can be generated | Still writes the bundled file | Writes nothing, reports both failure reasons and asks for an issue |
 | Write safety | Backup, then write; write proceeds even if backup is incomplete | **Backup-and-spec gate** — byte equality is a fast path; otherwise waveform and audio spec must match. A real spec mismatch asks the user instead of writing |
 | What counts as an “original” | Whatever could be read is stored | Only a file with an audible waveform is stored; a silent file is never filed as one |
 | Recognizing “already silent” | Compares against the bundled files | Decodes the waveform and measures the peak; ≤ −60 dBFS is silent |
 | Files that cannot be decoded | Not distinguished | Reported as unmeasured — never as silence |
 | Read-back after writing | Not verified | Bytes equal, or waveform silent, both count as written |
 | Result of one check | Yes / no | Silenced (with the loudest point) · still audible (names file and dB) · partly confirmed · could not check |
-| Call recording | Can stop working when a fixed file does not match | Designed to keep recording intact by preserving the exact format |
+| Call recording | Can stop working when a fixed file does not match | Protected by spec equality and post-generation waveform checks; codec may change, spec may not |
 | Pairing / tunnel / file access | AirTraffic + Airlift | Same pipeline, retained from AirBeep |
 | Backup & restore | Automatic backup, one-tap restore | Same, with incomplete-backup protection |
 
@@ -165,7 +173,7 @@ On iOS 26.4 and later, legacy Lockdown loopback connections also depend on the p
 
 Backups live in `Documents/ToneZeroBackups`. Older `AirBeepBackups` folders are migrated on first launch. Backups are kept and are not overwritten by normal tone operations.
 
-Only files with an **audible waveform** are stored as originals. A tone that is already silent is never filed as the original, so a later restore cannot write silence back.
+Only files with an **audible waveform** are stored as originals. A tone that is already silent is never filed as the original, so a later restore cannot write silence back. Backup, restore and the “no originals to back up” decision all measure the waveform directly instead of generating a comparison silence first, so an asset format the generator cannot yet reproduce does not block those paths.
 
 ### 6.2 Gate decision
 
@@ -265,4 +273,4 @@ Derived from [AirBeep](https://github.com/LinkPass888/AirBeep) (GPL-3.0). The or
 
 ToneZero's change is dynamic, spec-matched silence generation plus a backup-and-spec safety gate. Licensed under GPL-3.0 — see [LICENSE](LICENSE).
 
-Because the IPA gets forwarded, **Settings › About & License** inside the app also carries the AirBeep GPL attribution, the modification dates (first 2026-11-28, latest 2026-11-30), the no-warranty notice, the licence link, and the GitHub repository / AltStore-SideStore source URLs; the added ios-calltone-silence reference and the full credit list are documented here.
+Because the IPA gets forwarded, **Settings › About & License** inside the app also carries the AirBeep GPL attribution, the modification dates (first 2026-11-28, latest 2026-11-30), the no-warranty notice, the licence link, the GitHub repository / AltStore-SideStore source URLs, and a tappable note that on-device silence generation follows ios-calltone-silence. The full credit list and the issue 2 evidence are documented here.

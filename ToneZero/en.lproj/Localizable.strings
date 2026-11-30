@@ -204,7 +204,8 @@
 
 /* Safety gate refusals */
 "Refusing to write: %@ does not match its backup. The original tone may have changed after backup. Restore the originals first, then back up again." = "Refusing to write: %@ does not match its backup. The original tone may have changed after backup. Restore the originals first, then back up again.";
-"Refusing to write: %@ uses an unsupported format and cannot be matched safely." = "Refusing to write: %@ uses an unsupported format and cannot be matched safely.";
+"Cannot silence %1$@: ToneZero could not generate silence with the same spec. Nothing was written, and backup and restore still work. Please report this issue with the log and these details: %2$@" = "Cannot silence %1$@: ToneZero could not generate silence with the same spec. Nothing was written, and backup and restore still work. Please report this issue with the log and these details: %2$@";
+"Cannot generate silence with the same spec. Original: %1$@. Same-format attempt: %2$@. Same-spec fallback: %3$@." = "Cannot generate silence with the same spec. Original: %1$@. Same-format attempt: %2$@. Same-spec fallback: %3$@.";
 
 /* Pairing screen: unlock passcode versus pairing code */
 "Tap Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneZero. The system asks for your unlock passcode first; the pairing code appears here afterwards." = "Tap Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneZero. The system asks for your unlock passcode first; the pairing code appears here afterwards.";
@@ -269,6 +270,8 @@
 "ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change 2026-11-28, latest changes 2026-11-30." = "ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change 2026-11-28, latest changes 2026-11-30.";
 "This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence." = "This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence.";
 "Read the GPL-3.0 licence" = "Read the GPL-3.0 licence";
+"Dynamic, on-device silence generation follows ios-calltone-silence: it reads this device's original tone and makes a matching silent one." = "Dynamic, on-device silence generation follows ios-calltone-silence: it reads this device's original tone and makes a matching silent one.";
+"ios-calltone-silence reference" = "ios-calltone-silence reference";
 "GitHub repository" = "GitHub repository";
 "Source code and releases. If you received this IPA from someone else, this is where updates come from." = "Source code and releases. If you received this IPA from someone else, this is where updates come from.";
 "AltStore / SideStore source" = "AltStore / SideStore source";
@@ -294,6 +297,12 @@
 "No pairing file yet" = "No pairing file yet";
 "Back up again" = "Back up again";
 "Backup already exists" = "Backup already exists";
+"Retry backup" = "Retry backup";
+"Retry silence" = "Retry silence";
+"Backup incomplete. Retry, or tap Skip and continue from the home screen. Nothing has been changed." = "Backup incomplete. Retry, or tap Skip and continue from the home screen. Nothing has been changed.";
+"Silence was not applied. Retry, or tap Skip and handle it from the home screen. Nothing was changed by a failed attempt." = "Silence was not applied. Retry, or tap Skip and handle it from the home screen. Nothing was changed by a failed attempt.";
+"The tone no longer matches its backup. Skip this step and choose what to do on the home screen." = "The tone no longer matches its backup. Skip this step and choose what to do on the home screen.";
+"Check again, or tap Skip and use Check on the home screen." = "Check again, or tap Skip and use Check on the home screen.";
 "ToneZero silences the two beeps iOS plays when a call recording starts and ends. It saves the original sounds first, so you can restore them at any time. Recording itself keeps working." = "ToneZero silences the two beeps iOS plays when a call recording starts and ends. It saves the original sounds first, so you can restore them at any time. Recording itself keeps working.";
 "Every tone operation reads or writes files on the iPhone through the LocalDevVPN loopback tunnel. That tunnel needs Wi-Fi — it does not work over cellular." = "Every tone operation reads or writes files on the iPhone through the LocalDevVPN loopback tunnel. That tunnel needs Wi-Fi — it does not work over cellular.";
 "Pairing lets ToneZero reach the system tone files. On iOS 27+ you can pair on the device itself in Settings › Developer Mode; first enter the phone's unlock passcode, then the pairing code appears in ToneZero." = "Pairing lets ToneZero reach the system tone files. On iOS 27+ you can pair on the device itself in Settings › Developer Mode; first enter the phone's unlock passcode, then the pairing code appears in ToneZero.";

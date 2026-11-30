@@ -16,9 +16,14 @@ struct ToneZeroOnboardingView: View {
     @State private var step: Step = .welcome
     @State private var showingAirliftSetup = false
     @State private var pairingReady = false
-    @State private var didRunBackup = false
-    @State private var didRunSilence = false
-    @State private var didRunCheck = false
+    /// Each step keeps its own result. The home screen's shared messages can
+    /// be cleared by a refresh, so the wizard must not depend on them.
+    @State private var backupMessage: String?
+    @State private var backupError: String?
+    @State private var silenceMessage: String?
+    @State private var silenceError: String?
+    @State private var checkMessage: String?
+    @State private var checkError: String?
 
     private enum Step: Int, CaseIterable {
         case welcome, environment, pairing, backup, silence, check, done
@@ -39,13 +44,21 @@ struct ToneZeroOnboardingView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Skip") { finish() }
+                        .disabled(service.isBusy)
                 }
             }
             .sheet(isPresented: $showingAirliftSetup, onDismiss: {
                 refreshPairing()
-                service.refresh()
+                service.refreshNetworkState()
             }) {
                 ToneZeroAirliftSetupView()
+            }
+            .onAppear {
+                service.setAlertsSuppressed(true)
+                refreshPairing()
+            }
+            .onDisappear {
+                service.setAlertsSuppressed(false)
             }
         }
     }
@@ -206,19 +219,31 @@ struct ToneZeroOnboardingView: View {
                 Label("Backup already exists", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
             }
-            if let message = service.successMessage, didRunBackup {
+            if let message = backupMessage {
                 Text(message).font(.footnote).foregroundStyle(.green)
             }
-            if let error = service.lastError, didRunBackup {
+            if let error = backupError {
                 Text(error).font(.footnote).foregroundStyle(.orange)
+                Text("Backup incomplete. Retry, or tap Skip and continue from the home screen. Nothing has been changed.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
             Button {
-                didRunBackup = true
-                Task { await service.backupOriginalTones() }
+                backupMessage = nil
+                backupError = nil
+                Task {
+                    await service.backupOriginalTones()
+                    backupMessage = service.successMessage
+                    backupError = service.lastError
+                }
             } label: {
-                Label(service.backupReady ? "Back up again" : "Back Up Original Tones",
-                      systemImage: "square.and.arrow.down.fill")
-                    .frame(maxWidth: .infinity)
+                Label(
+                    backupError == nil
+                        ? (service.backupReady ? "Back up again" : "Back Up Original Tones")
+                        : "Retry backup",
+                    systemImage: "square.and.arrow.down.fill"
+                )
+                .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .tint(.orange)
@@ -238,15 +263,36 @@ struct ToneZeroOnboardingView: View {
                 .font(.body)
                 .foregroundStyle(.secondary)
 
-            if let error = service.lastError, didRunSilence {
+            if let message = silenceMessage {
+                Text(message).font(.footnote).foregroundStyle(.green)
+            }
+            if let error = silenceError {
                 Text(error).font(.footnote).foregroundStyle(.orange)
+                Text("Silence was not applied. Retry, or tap Skip and handle it from the home screen. Nothing was changed by a failed attempt.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
             Button {
-                didRunSilence = true
-                Task { await service.applySilentTone() }
+                silenceMessage = nil
+                silenceError = nil
+                Task {
+                    await service.applySilentTone()
+                    if service.pendingMismatch != nil {
+                        service.clearMismatch()
+                        silenceError = String(
+                            localized: "The tone no longer matches its backup. Skip this step and choose what to do on the home screen."
+                        )
+                    } else {
+                        silenceMessage = service.successMessage
+                        silenceError = service.lastError
+                    }
+                }
             } label: {
-                Label("Silence recording tone", systemImage: "speaker.slash.fill")
-                    .frame(maxWidth: .infinity)
+                Label(
+                    silenceError == nil ? "Silence recording tone" : "Retry silence",
+                    systemImage: "speaker.slash.fill"
+                )
+                .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .tint(.orange)
@@ -266,14 +312,26 @@ struct ToneZeroOnboardingView: View {
                 .font(.body)
                 .foregroundStyle(.secondary)
 
-            if let message = service.verificationMessage, didRunCheck {
+            if let message = checkMessage {
                 Text(message).font(.footnote).foregroundStyle(.primary)
             }
+            if let error = checkError {
+                Text(error).font(.footnote).foregroundStyle(.orange)
+                Text("Check again, or tap Skip and use Check on the home screen.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
             Button {
-                didRunCheck = true
-                Task { await service.verifyToneStatus() }
+                checkMessage = nil
+                checkError = nil
+                Task {
+                    await service.verifyToneStatus()
+                    checkMessage = service.verificationMessage
+                    checkError = service.lastError
+                }
             } label: {
-                Label("Check tone status", systemImage: "checkmark.seal")
+                Label(checkError == nil ? "Check tone status" : "Check again",
+                      systemImage: "checkmark.seal")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -298,12 +356,28 @@ struct ToneZeroOnboardingView: View {
 
     // MARK: - Controls
 
+    /// A failed or unrun operation never silently advances the wizard. Skip
+    /// remains available in the toolbar for anyone who wants to finish later.
+    private var canContinue: Bool {
+        switch step {
+        case .backup:
+            return service.backupReady || (backupMessage != nil && backupError == nil)
+        case .silence:
+            return silenceMessage != nil && silenceError == nil
+        case .check:
+            return checkMessage != nil && checkError == nil
+        default:
+            return true
+        }
+    }
+
     private var controls: some View {
         HStack(spacing: 12) {
             if step != .welcome {
                 Button("Back") { step = Step(rawValue: step.rawValue - 1)! }
                     .buttonStyle(.bordered)
                     .controlSize(.large)
+                    .disabled(service.isBusy)
             }
             Spacer()
             if step == .done {
@@ -319,6 +393,7 @@ struct ToneZeroOnboardingView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(.orange)
                 .controlSize(.large)
+                .disabled(!canContinue || service.isBusy)
             }
         }
     }
@@ -332,6 +407,9 @@ struct ToneZeroOnboardingView: View {
     }
 
     private func finish() {
+        // Keep the wizard's results on its own screen only. Without this, a
+        // just-failed step could pop an old global alert on the home screen.
+        service.clearTransientFeedback()
         ToneZeroOnboarding.markDone()
         dismiss()
     }

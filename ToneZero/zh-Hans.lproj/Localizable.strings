@@ -204,7 +204,8 @@
 
 /* 安全闸门拒绝写入 */
 "Refusing to write: %@ does not match its backup. The original tone may have changed after backup. Restore the originals first, then back up again." = "已拒绝写入：%@ 与备份不一致。原件可能在备份后被改动。请先恢复原始提示音，再重新备份。";
-"Refusing to write: %@ uses an unsupported format and cannot be matched safely." = "已拒绝写入：%@ 的格式不受支持，无法安全匹配。";
+"Cannot silence %1$@: ToneZero could not generate silence with the same spec. Nothing was written, and backup and restore still work. Please report this issue with the log and these details: %2$@" = "无法静音 %1$@：ToneZero 无法生成规格一致的静音件。没有写入任何内容，备份和恢复仍然可用。请连同运行日志和以下细节反馈问题：%2$@";
+"Cannot generate silence with the same spec. Original: %1$@. Same-format attempt: %2$@. Same-spec fallback: %3$@." = "无法生成规格一致的静音件。原件：%1$@。同格式尝试：%2$@。同规格兜底：%3$@。";
 
 /* 配对页：解锁密码与配对码的区别 */
 "Tap Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneZero. The system asks for your unlock passcode first; the pairing code appears here afterwards." = "点「开始配对」，然后打开“设置 › 隐私与安全性 › 开发者模式 › 与 ToneZero 配对”。系统会先要求输入手机解锁密码，之后配对码才会显示在本 App 内。";
@@ -269,6 +270,8 @@
 "ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change 2026-11-28, latest changes 2026-11-30." = "ToneZero 是基于 AirBeep（GPL-3.0）二次开发的版本。原作版权归 AirBeep 作者所有；ToneZero 修改部分版权归 2026 ToneZero 贡献者所有。首次修改日期 2026-11-28，最近修改 2026-11-30。";
 "This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence." = "本程序不提供任何担保。它是依据 GNU 通用公共许可证第 3 版（GPLv3）发布的自由软件，你可以按同一许可证再分发。";
 "Read the GPL-3.0 licence" = "查看 GPL-3.0 许可证";
+"Dynamic, on-device silence generation follows ios-calltone-silence: it reads this device's original tone and makes a matching silent one." = "本机动态生成静音件参考自 ios-calltone-silence：读取本机原始提示音并生成规格匹配的静音件。";
+"ios-calltone-silence reference" = "ios-calltone-silence 参考项目";
 "GitHub repository" = "GitHub 仓库";
 "Source code and releases. If you received this IPA from someone else, this is where updates come from." = "源代码与安装包发布页。如果这个 IPA 是别人转发给你的，更新从这里获取。";
 "AltStore / SideStore source" = "AltStore / SideStore 源地址";
@@ -294,6 +297,12 @@
 "No pairing file yet" = "尚无配对文件";
 "Back up again" = "再次备份";
 "Backup already exists" = "备份已存在";
+"Retry backup" = "重试备份";
+"Retry silence" = "重试静音";
+"Backup incomplete. Retry, or tap Skip and continue from the home screen. Nothing has been changed." = "备份未完成。可以重试，或点“跳过”后回到首页继续。当前没有改动任何提示音。";
+"Silence was not applied. Retry, or tap Skip and handle it from the home screen. Nothing was changed by a failed attempt." = "本次未能静音。可以重试，或点“跳过”后回首页处理。失败的尝试没有改动任何内容。";
+"The tone no longer matches its backup. Skip this step and choose what to do on the home screen." = "当前提示音与备份不一致。请跳过本步，回首页选择处理方式。";
+"Check again, or tap Skip and use Check on the home screen." = "可以重新检查，或点“跳过”后在首页检查。";
 "ToneZero silences the two beeps iOS plays when a call recording starts and ends. It saves the original sounds first, so you can restore them at any time. Recording itself keeps working." = "ToneZero 会把 iOS 在通话录音开始和结束时播放的两声提示音静音。它会先保存原始声音，你可以随时恢复。录音功能本身不受影响。";
 "Every tone operation reads or writes files on the iPhone through the LocalDevVPN loopback tunnel. That tunnel needs Wi-Fi — it does not work over cellular." = "所有提示音操作都要通过 LocalDevVPN 回环隧道读写 iPhone 上的文件。该隧道需要 Wi-Fi，无法在蜂窝网络下工作。";
 "Pairing lets ToneZero reach the system tone files. On iOS 27+ you can pair on the device itself in Settings › Developer Mode; first enter the phone's unlock passcode, then the pairing code appears in ToneZero." = "配对后 ToneZero 才能访问系统提示音文件。iOS 27+ 可直接在设备上的「设置 › 开发者模式」中配对：先输入手机解锁密码，配对码随后会出现在 ToneZero 里。";

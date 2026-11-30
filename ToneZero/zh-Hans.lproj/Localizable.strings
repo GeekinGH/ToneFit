@@ -244,6 +244,17 @@
 "Working… keep ToneZero open." = "正在处理中…请保持本软件在前台。";
 "Working…" = "正在处理…";
 "Measuring the waveform…" = "正在测量波形…";
+"That tone file was put back" = "该提示音文件已放回";
+"A tone file is missing" = "有一个提示音文件缺失";
+"A tone file is still missing" = "仍有提示音文件缺失";
+"Repair again" = "再修复一次";
+"Dismiss" = "忽略";
+"Putting the tone file back" = "正在放回提示音文件";
+"The tone file was put back from the local backup." = "已用本地备份把提示音文件放回。";
+"Reading %@ left it outside its system folder, and ToneZero put the local backup copy back. That file holds the original audio again, so the silence no longer covers it. Run Check, then apply silence again if you want it silent." = "读取 %@ 时它被留在了系统目录之外，ToneZero 已用本地备份放回。这个文件现在是原始提示音，静音对它不再生效。可以点检查确认，需要的话再执行一次静音。";
+"Reading %@ left it outside its system folder, and there is no local backup to put back. Change the system language once (Settings › General › Language & Region) so iOS regenerates the tones, then back up again." = "读取 %@ 时它被留在了系统目录之外，而且没有本地备份可以放回。请切换一次系统语言（设置 › 通用 › 语言与地区）让 iOS 重新生成提示音，然后重新备份。";
+"Reading %@ left it outside its system folder, and putting the backup copy back failed as well. Connect LocalDevVPN and try the repair again." = "读取 %@ 时它被留在了系统目录之外，用备份放回也失败了。请连上 LocalDevVPN 后再点一次修复。";
+"Refusing to read: %@ has no local backup. Reading temporarily moves the file out of its system folder, and a failed restore would leave nothing to put back. Back up the original tones first." = "拒绝读取：%@ 没有本地备份。读取会临时把该文件移出系统目录，如果放回失败就没有任何副本可以恢复。请先备份原始提示音。";
 "Loopback Tunnel Required" = "需要连接回环隧道";
 "Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneZero. Backing up, silencing, restoring and checking all need this tunnel." = "Wi-Fi 已连接，但回环隧道未连接。请打开 LocalDevVPN，点「连接」，然后返回本软件。备份、静音、恢复和检查都需要这条隧道。";
 "The loopback tunnel is not responding" = "回环隧道没有响应";

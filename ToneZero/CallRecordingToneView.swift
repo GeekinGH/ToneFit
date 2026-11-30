@@ -92,6 +92,10 @@ struct ToneZeroRootView: View {
             // alert the user has not read yet, hence the narrow call.
             if phase == .active {
                 service.refreshNetworkState()
+                // The tones can be rewritten from Settings — a language change
+                // regenerates them — so a cached reading from before that trip
+                // must not be presented as the current state.
+                service.invalidateToneReadCache()
             }
         }
         .sheet(isPresented: $showingAbout) {
@@ -207,6 +211,10 @@ struct ToneZeroRootView: View {
         if case .silencedAfterRestart = displayState {
             restartRestoreCard
         }
+        // Not part of the transport switch above: a tone that a failed read
+        // left outside its folder is the most urgent thing on this screen and
+        // must stay visible while an operation runs.
+        repairCard
     }
 
     /// Version verdicts are advisory. This card asks for a one-tap,
@@ -282,6 +290,71 @@ struct ToneZeroRootView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(Color.orange.opacity(0.12), in: .rect(cornerRadius: 16))
+    }
+
+    /// A failed read can leave one tone outside its system folder, because
+    /// reading is a move-and-restore. This card is the only place that says so:
+    /// the log is not a notification, and a missing disclosure tone quietly
+    /// changes what the next call sounds like.
+    @ViewBuilder
+    private var repairCard: some View {
+        if let notice = service.repairNotice {
+            VStack(alignment: .leading, spacing: 10) {
+                Label(repairTitle(notice.outcome), systemImage: repairSymbol(notice.outcome))
+                    .font(.headline)
+                    .foregroundStyle(notice.outcome == .restoredFromBackup ? Color.orange : Color.red)
+
+                Text(repairMessage(notice))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+
+                HStack(spacing: 12) {
+                    if notice.outcome != .restoredFromBackup {
+                        Button("Repair again") {
+                            Task { await service.repairTonesFromBackup() }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.red)
+                        .disabled(service.isBusy)
+                    }
+                    Button("Dismiss") {
+                        service.clearRepairNotice()
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(service.isBusy)
+                }
+                .font(.subheadline)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(
+                (notice.outcome == .restoredFromBackup ? Color.orange : Color.red).opacity(0.12),
+                in: .rect(cornerRadius: 16)
+            )
+        }
+    }
+
+    private func repairTitle(_ outcome: ToneRepairOutcome) -> LocalizedStringKey {
+        switch outcome {
+        case .restoredFromBackup: return "That tone file was put back"
+        case .noBackup: return "A tone file is missing"
+        case .writeBackFailed: return "A tone file is still missing"
+        }
+    }
+
+    private func repairSymbol(_ outcome: ToneRepairOutcome) -> String {
+        switch outcome {
+        case .restoredFromBackup: return "exclamationmark.triangle.fill"
+        case .noBackup, .writeBackFailed: return "exclamationmark.octagon.fill"
+        }
+    }
+
+    /// One source of truth for the three outcomes: the error already explains
+    /// what happened and what to do next.
+    private func repairMessage(_ notice: ToneRepairNotice) -> String {
+        CallRecordingToneError
+            .toneLeftInMedia(notice.toneName, notice.outcome)
+            .localizedDescription
     }
 
     /// Shown whenever no Wi-Fi interface is up, before any operation is tried.

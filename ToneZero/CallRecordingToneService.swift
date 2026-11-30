@@ -2,6 +2,32 @@ import Combine
 import Foundation
 import UIKit
 
+/// What became of a tone that a failed read left outside its system folder.
+///
+/// Reading is a move-and-restore: AirTraffic moves the real file into Media,
+/// the bytes are read there, and the file is written back into its folder. A
+/// failure after the move leaves the system folder without that tone, so the
+/// result of the repair attempt decides what the user has to do next.
+enum ToneRepairOutcome: Equatable {
+    /// The local backup was written back. The file holds the original audio
+    /// again, which also means silence no longer covers it.
+    case restoredFromBackup
+    /// No local copy exists, so there was nothing to put back.
+    case noBackup
+    /// A local copy exists but the write channel failed as well.
+    case writeBackFailed
+}
+
+/// One tone that a failed read may have left outside its system folder.
+///
+/// Reported through `repairNotice` so the home screen can show it: a missing
+/// disclosure tone is not something to leave in a log line.
+struct ToneRepairNotice: Identifiable, Equatable {
+    let id = UUID()
+    let toneName: String
+    let outcome: ToneRepairOutcome
+}
+
 enum CallRecordingToneError: LocalizedError {
     case pairingRequired
     case airliftUnavailable
@@ -18,6 +44,10 @@ enum CallRecordingToneError: LocalizedError {
     case invalidBackup(String)
     case undecodableOriginal(String)
     case unsupportedTone(String, String)
+    /// A read moved the tone out of its system folder and did not put it back.
+    case toneLeftInMedia(String, ToneRepairOutcome)
+    /// The read was refused because there is no local copy to fall back on.
+    case readRefusedWithoutBackup(String)
 
     var errorDescription: String? {
         switch self {
@@ -51,6 +81,17 @@ enum CallRecordingToneError: LocalizedError {
             String(format: String(localized: "Refusing to write: %@ could not be decoded as audio, so its format cannot be checked. Nothing was changed."), name)
         case .unsupportedTone(let name, let format):
             String(format: String(localized: "Cannot silence %1$@: ToneZero could not generate silence with the same spec. Nothing was written, and backup and restore still work. Please report this issue with the log and these details: %2$@"), name, format)
+        case .toneLeftInMedia(let name, let outcome):
+            switch outcome {
+            case .restoredFromBackup:
+                String(format: String(localized: "Reading %@ left it outside its system folder, and ToneZero put the local backup copy back. That file holds the original audio again, so the silence no longer covers it. Run Check, then apply silence again if you want it silent."), name)
+            case .noBackup:
+                String(format: String(localized: "Reading %@ left it outside its system folder, and there is no local backup to put back. Change the system language once (Settings › General › Language & Region) so iOS regenerates the tones, then back up again."), name)
+            case .writeBackFailed:
+                String(format: String(localized: "Reading %@ left it outside its system folder, and putting the backup copy back failed as well. Connect LocalDevVPN and try the repair again."), name)
+            }
+        case .readRefusedWithoutBackup(let name):
+            String(format: String(localized: "Refusing to read: %@ has no local backup. Reading temporarily moves the file out of its system folder, and a failed restore would leave nothing to put back. Back up the original tones first."), name)
         }
     }
 }
@@ -192,6 +233,10 @@ final class CallRecordingToneService: ObservableObject {
     /// decides whether to adopt the current tone as the new original or to
     /// restore the old backup; nothing is written until they choose.
     @Published private(set) var pendingMismatch: ToneMismatch?
+    /// Set when a failed read may have left a tone outside its system folder.
+    /// A missing disclosure tone changes how calls behave, so it is surfaced as
+    /// a card with a repair action instead of only being written to the log.
+    @Published private(set) var repairNotice: ToneRepairNotice?
     /// L2 probe result cache. A successful probe is trusted for 5 s, a failed
     /// one for 2 s (so a just-connected VPN can be retried promptly). Any L1
     /// change invalidates it immediately.
@@ -217,6 +262,27 @@ final class CallRecordingToneService: ObservableObject {
     private var probeCache = ProbeCache()
     private var lastWiFi: Bool?
     private var lastTunnel: Bool?
+
+    /// The last complete read of all three tones, reused for a few minutes.
+    ///
+    /// Every read is three move-and-restore round trips, so two taps in a row
+    /// used to move the files twice for the same answer. The cache is only ever
+    /// filled from a read where every required tone came back (a partial read
+    /// would let a later step think a file is unreadable when it is fine), and
+    /// it is dropped by every write: a cached value always means "what was on
+    /// the device after the last write", never "before it".
+    private struct ToneReadCache {
+        let tones: [Data?]
+        let at: Date
+
+        static let lifetime: TimeInterval = 600
+
+        var isValid: Bool {
+            Date().timeIntervalSince(at) < Self.lifetime
+        }
+    }
+
+    private var readCache: ToneReadCache?
 
     private enum AccessBackend {
         case airlift(pairingPath: String)
@@ -345,6 +411,10 @@ final class CallRecordingToneService: ObservableObject {
         // Entering the app (or dismissing Setup after toggling the VPN) is the
         // moment to forget an old L2 verdict: re-probe on the next operation.
         probeCache.invalidate()
+        // Same for the cached read: a language change or a reboot rewrites the
+        // tones while ToneZero is not looking, and a stale answer here would be
+        // reported as the current state.
+        readCache = nil
         if readiness == .tunnelUnreachable { readiness = .unknown }
         updateNetworkState()
         refreshBackupState()
@@ -366,6 +436,15 @@ final class CallRecordingToneService: ObservableObject {
         probeCache.invalidate()
         if readiness == .tunnelUnreachable { readiness = .unknown }
         updateNetworkState()
+    }
+
+    /// Forgets the cached tone read.
+    ///
+    /// Called when the app returns to the foreground: a language change or a
+    /// reboot rewrites the tones while ToneZero is not looking, so the previous
+    /// answer must not survive the trip through another app.
+    func invalidateToneReadCache() {
+        readCache = nil
     }
 
     /// L1 only: both Wi-Fi and a tunnel interface are needed for any device
@@ -758,6 +837,13 @@ final class CallRecordingToneService: ObservableObject {
         isBusy = true
         defer { isBusy = false }
         guard await prepareForOperation() else { return }
+        if let refusal = readWithoutBackupRefusal() {
+            lastError = refusal
+            successMessage = nil
+            verificationMessage = nil
+            ToneZeroLog.shared.append("verifyToneStatus: refused, no backup to fall back on")
+            return
+        }
         ToneZeroLog.shared.append("verifyToneStatus: start")
 
         await withBusyScreen(String(localized: "Checking the recording tone status")) { [self] in
@@ -896,6 +982,10 @@ final class CallRecordingToneService: ObservableObject {
         if readiness.blocksOperations {
             return ToneReadout(samples: [], error: readiness.blockedMessage)
         }
+        if let refusal = readWithoutBackupRefusal() {
+            ToneZeroLog.shared.append("readTonesForPreview: refused, no backup to fall back on")
+            return ToneReadout(samples: [], error: refusal)
+        }
 
         do {
             let backend = try accessBackend()
@@ -935,9 +1025,23 @@ final class CallRecordingToneService: ObservableObject {
                 NetworkStatus.syncTargetHostsToAirlift()
 
                 let backend = try accessBackend()
+                // Decide from the local backup first. With nothing to restore
+                // and nothing ever silenced there is nothing to do, and reading
+                // the device would move all three files for no reason.
+                let backups = try? self.readBackupsTolerant()
+                let usableBackup = backups.map { self.isCompleteRequiredBackup($0) } ?? false
+                if !usableBackup, !ToneBackupStateCache.load() {
+                    self.refreshBackupState()
+                    ToneZeroStatusStore.shared.noteRestored()
+                    self.finishSuccess(
+                        String(localized: "The original recording tones are already in place.")
+                    )
+                    ToneZeroLog.shared.append("restoreSystemTone: no backup, already original")
+                    return
+                }
+
                 setStage(String(localized: "Reading the tone files…"))
                 let current = await readTonesTolerant(using: backend)
-                let backups = try? self.readBackupsTolerant()
 
                 guard let backups, self.isCompleteRequiredBackup(backups) else {
                     // No usable backup. If we never silenced without one, the
@@ -1114,7 +1218,21 @@ final class CallRecordingToneService: ObservableObject {
     /// on some iOS releases even though the write channel works, so a failed
     /// read never aborts the operation — the entry is `nil` and the caller
     /// decides how to proceed (backup fallback or language-change recovery).
-    private func readTonesTolerant(using backend: AccessBackend) async -> [Data?] {
+    ///
+    /// `forceRefresh` bypasses the short-lived cache. It is required for the
+    /// read-back check after a write, which exists precisely to see the file
+    /// that write just produced.
+    private func readTonesTolerant(
+        using backend: AccessBackend,
+        forceRefresh: Bool = false
+    ) async -> [Data?] {
+        if !forceRefresh, let cache = readCache, cache.isValid, cache.tones.count == files.count {
+            ToneZeroLog.shared.append(
+                "readTones: served from cache (\(Int(Date().timeIntervalSince(cache.at)))s old), files not moved"
+            )
+            return cache.tones
+        }
+
         var tones: [Data?] = []
         tones.reserveCapacity(files.count)
 
@@ -1135,6 +1253,16 @@ final class CallRecordingToneService: ObservableObject {
             }
         }
 
+        // A partial read is never cached: a later step would take the missing
+        // entry for an unreadable file instead of retrying it.
+        let complete = zip(files, tones).allSatisfy { file, data in
+            file.optional || data != nil
+        }
+        if complete {
+            readCache = ToneReadCache(tones: tones, at: Date())
+        } else {
+            readCache = nil
+        }
         return tones
     }
 
@@ -1156,6 +1284,20 @@ final class CallRecordingToneService: ObservableObject {
                     )
                 }
             } catch {
+                // A read is a move-and-restore. If the move already happened and
+                // the file never came back, the system folder is now short one
+                // tone; put the local copy back before doing anything else, and
+                // never fall through to a fallback path that would move another
+                // file on top of a missing one.
+                if Self.readLeftToneOutside(error) {
+                    ToneZeroLog.shared.append(
+                        "readTones: \(file.name) was left outside its folder (\(error.localizedDescription))"
+                    )
+                    let outcome = await putBackToneFromBackup(file, using: backend)
+                    repairNotice = ToneRepairNotice(toneName: file.name, outcome: outcome)
+                    throw CallRecordingToneError.toneLeftInMedia(file.name, outcome)
+                }
+
                 lastError = error
                 ToneZeroLog.shared.append(
                     "readTones: \(file.name) not readable at \(path) (\(error.localizedDescription))"
@@ -1164,6 +1306,134 @@ final class CallRecordingToneService: ObservableObject {
         }
 
         throw lastError
+    }
+
+    /// True when a failed read may have left the tone outside its system folder.
+    ///
+    /// The Rust core reports these two states only after it has already told
+    /// AirTraffic to move the file: `did not recover` means the move happened
+    /// but the copy never appeared in Media, and `but restoring it failed`
+    /// means the copy was read but the write-back did not land. Every other
+    /// failure happens before the first FileComplete, so the file was untouched
+    /// and retrying another path is safe.
+    private static func readLeftToneOutside(_ error: Error) -> Bool {
+        guard let toneError = error as? CallRecordingToneError,
+              case .airliftFailed(let reason) = toneError else { return false }
+        return reason.contains("did not recover") || reason.contains("but restoring it failed")
+    }
+
+    // MARK: - Repair
+
+    /// Puts one tone back from the local backup using the write channel only.
+    ///
+    /// The write channel never moves an existing file, so it is the one path
+    /// that cannot make things worse. Three attempts with a short backoff cover
+    /// the usual failure here — the tunnel dropping mid-read — without holding
+    /// the screen for long.
+    ///
+    /// The restored bytes are the *backup*, so the file comes back as the
+    /// original audio. That is deliberate: an audible tone is a working device,
+    /// a missing one is not.
+    private func putBackToneFromBackup(
+        _ file: ToneFile,
+        using backend: AccessBackend
+    ) async -> ToneRepairOutcome {
+        let url = backupURL(for: file)
+        guard let data = try? Data(contentsOf: url), !data.isEmpty else {
+            ToneZeroLog.shared.append("repair: no local backup for \(file.name), nothing to put back")
+            return .noBackup
+        }
+
+        for attempt in 0..<3 {
+            do {
+                try await sendTones(
+                    [AirliftToneFile(name: file.name, data: data)],
+                    using: backend
+                )
+                ToneZeroLog.shared.append(
+                    "repair: put \(file.name) back from backup on attempt \(attempt + 1)"
+                )
+                return .restoredFromBackup
+            } catch {
+                ToneZeroLog.shared.append(
+                    "repair: \(file.name) write-back attempt \(attempt + 1) failed "
+                        + "(\(error.localizedDescription))"
+                )
+                if attempt < 2 {
+                    let delay: UInt64 = attempt == 0 ? 500_000_000 : 1_500_000_000
+                    try? await Task.sleep(nanoseconds: delay)
+                }
+            }
+        }
+
+        return .writeBackFailed
+    }
+
+    /// Retries the repair for the tone named in `repairNotice`.
+    ///
+    /// Reached from the home card when the automatic attempt during the failed
+    /// read could not write (usually the tunnel dropped). It works entirely
+    /// through the write channel: no read, so no further file is moved.
+    func repairTonesFromBackup() async {
+        guard let notice = repairNotice else { return }
+        guard !isBusy else { return }
+        isBusy = true
+        defer { isBusy = false }
+        guard await prepareForOperation() else { return }
+        ToneZeroLog.shared.append("repairTonesFromBackup: start for \(notice.toneName)")
+
+        await withBusyScreen(String(localized: "Putting the tone file back")) { [self] in
+            do {
+                NetworkStatus.syncTargetHostsToAirlift()
+                let backend = try accessBackend()
+                guard let file = files.first(where: { $0.name == notice.toneName }) else {
+                    repairNotice = nil
+                    return
+                }
+
+                let outcome = await putBackToneFromBackup(file, using: backend)
+                repairNotice = ToneRepairNotice(toneName: file.name, outcome: outcome)
+                switch outcome {
+                case .restoredFromBackup:
+                    refreshBackupState()
+                    finishSuccess(
+                        String(localized: "The tone file was put back from the local backup.")
+                    )
+                    ToneZeroLog.shared.append("repairTonesFromBackup: success")
+                case .noBackup, .writeBackFailed:
+                    lastError = CallRecordingToneError
+                        .toneLeftInMedia(file.name, outcome)
+                        .localizedDescription
+                    ToneZeroLog.shared.append("repairTonesFromBackup: failed (\(outcome))")
+                }
+            } catch {
+                reportOperationError(error)
+            }
+        }
+    }
+
+    func clearRepairNotice() {
+        repairNotice = nil
+    }
+
+    /// Refuses a read-only-information operation when a required tone has no
+    /// local copy.
+    ///
+    /// Every read moves the real file out of its folder and back. With no
+    /// backup there is no way to undo a failed restore, so the informational
+    /// reads (check, preview) ask the user to back up first, which is the one
+    /// read that has to happen with no safety net.
+    private func readWithoutBackupRefusal() -> String? {
+        let backups = (try? readBackupsTolerant()) ?? []
+        for (index, file) in files.enumerated() where !file.optional {
+            let backed = backups.indices.contains(index) && backups[index]?.isEmpty == false
+            guard backed else {
+                return CallRecordingToneError
+                    .readRefusedWithoutBackup(file.name)
+                    .localizedDescription
+            }
+        }
+        return nil
     }
 
     /// Element-wise comparison of tone arrays. `nil` entries (unread tone or
@@ -1401,6 +1671,25 @@ final class CallRecordingToneService: ObservableObject {
 
     // MARK: - Writing
 
+    /// Sends files through the airlift write channel and nothing else.
+    ///
+    /// The write channel creates a symlink into the target folder and drops the
+    /// payload through it, so unlike a read it never moves an existing file.
+    /// That is why recovery after a damaged read uses this path: it is the only
+    /// operation here that cannot lose a tone.
+    private func sendTones(_ payload: [AirliftToneFile], using backend: AccessBackend) async throws {
+        guard !payload.isEmpty else { return }
+        switch backend {
+        case .airlift(let pairingPath):
+            try await AirliftToneTransport.shared.write(files: payload, pairingPath: pairingPath)
+        }
+        // Whatever is on the device now came from this write, so an older read
+        // must never be handed to a later step. A successful write also clears a
+        // stale repair card: the file it complained about has just been written.
+        readCache = nil
+        repairNotice = nil
+    }
+
     /// Writes the given tones (aligned with `files`; `nil` entries are
     /// skipped) through the airlift write channel. The write channel is
     /// independent of the flaky read channel, so it stays the source of
@@ -1413,18 +1702,17 @@ final class CallRecordingToneService: ObservableObject {
     /// failed; the caller picks the corresponding success wording.
     @discardableResult
     private func writeTones(_ tones: [Data?], using backend: AccessBackend) async throws -> Bool {
-        switch backend {
-        case .airlift(let pairingPath):
-            let payload = zip(files, tones).compactMap { file, data -> AirliftToneFile? in
-                guard let data else { return nil }
-                return AirliftToneFile(name: file.name, data: data)
-            }
-            guard !payload.isEmpty else { return true }
-            try await AirliftToneTransport.shared.write(files: payload, pairingPath: pairingPath)
+        let payload = zip(files, tones).compactMap { file, data -> AirliftToneFile? in
+            guard let data else { return nil }
+            return AirliftToneFile(name: file.name, data: data)
         }
+        guard !payload.isEmpty else { return true }
+        try await sendTones(payload, using: backend)
 
         setStage(String(localized: "Verifying the result…"))
-        let verified = await readTonesTolerant(using: backend)
+        // The cache was just cleared by the write, but be explicit: this read
+        // exists to see the file the write produced.
+        let verified = await readTonesTolerant(using: backend, forceRefresh: true)
         var allVerified = true
         for (index, file) in files.enumerated() {
             guard let expected = tones.indices.contains(index) ? tones[index] : nil else { continue }

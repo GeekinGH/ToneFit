@@ -112,23 +112,37 @@ jobs:
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            v2.0.4 shows what the setup wizard is doing while it works.
+            v2.0.5 adds a safety net under reading, which is the one operation
+            that can lose a file.
 
-            - The first-run wizard now shows the same progress card as the home
-              screen: a spinner plus the current stage, updating from
-              "Reading the original tones…" through "Writing silence to the
-              device…" to "Verifying the result…". Before this the action button
-              only greyed out, so a slow tunnel looked like a tap that did
-              nothing.
-            - The card stays pinned above the buttons, so it is visible even
-              when a step's text is long enough to scroll.
-            - The check step now reports "Measuring the waveform…" after
-              reading the files, instead of still claiming it was reading while
-              it decoded and measured them.
-            - The backup screen's footer no longer mentions restoring. It sits
-              directly above "System Tones Now" and read as if that section
-              wrote files back to the system; it now says the screen only reads.
-              Restoring is still the home screen's "Restore original tone".
+            Reading a tone is not a read. AirTraffic has to move the real file
+            out of its system folder, let ToneZero copy the bytes, and write the
+            file back. If the tunnel drops between those steps the folder ends
+            up one tone short, and a missing disclosure tone quietly changes
+            what the next call sounds like.
+
+            - ToneZero now recognises the two failures that happen after the
+              move, and puts the local backup copy straight back through the
+              write channel — the one path that never moves an existing file.
+              It tries three times with a short backoff before giving up.
+            - A card on the home screen says what happened and why it matters:
+              whether the file was put back (original audio, so run Check and
+              reapply silence), there was no backup to put back (change the
+              system language once so iOS regenerates the tones), or the
+              write-back failed too (reconnect the tunnel and try again). Repair
+              again retries on the write channel only.
+            - Check and System Tones Now now refuse to read a required tone that
+              has no local backup, instead of moving a file with nothing to fall
+              back on. The first backup is the only read that has to happen
+              without that safety net.
+            - A complete read is reused for ten minutes and dropped by any write
+              or when the app is reopened, so tapping Check twice no longer
+              moves all three files twice for the same answer. The read-back
+              after a write still reads fresh.
+            - "Restore original tone" now checks the local backup before
+              touching the device: with nothing to restore and nothing ever
+              silenced there is nothing to do, so it no longer moves three
+              files to prove it.
 
             Upgrading from v2.0.0 keeps your backup and settings — the bundle ID
             is unchanged. Migrating from ToneFit still needs the one-time

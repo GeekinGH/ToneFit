@@ -170,5 +170,8 @@ ToneZero uses a new bundle ID (`com.tonezero.app`), so iOS treats it as a new ap
 | Tones are audible again after a reboot | iOS re-installed the defaults. Tap **Check**, then reapply silence. The backup is still valid. |
 | Check says no tone file could be read | The tunnel was fine, but this iOS release did not expose the read channel. Retry later; if it persists, judge by a test call and confirm recording still works. |
 | Check says the result is only partial | A required file could not be read or decoded. ToneZero will not claim a verified silence on partial evidence; run the check again. |
+| A card says a tone file is missing | Reading moves each tone out of its system folder and writes it back. When that write-back fails, ToneZero puts the local backup copy back and says so: that file is the original audio again, so run **Check** and apply silence again. If there was no backup to put back, change the system language once so iOS regenerates the tones, then back up again. |
+| Check or System Tones Now refuses to read | A required tone has no local backup, and a read temporarily moves the file out of its folder. Back up the originals first — the first backup is the only read that has to happen without that safety net. |
+| Tapping Check twice does not read twice | A complete read is reused for ten minutes, and dropped by any write or when the app is reopened, so repeated checks and the preview do not move the files again for the same answer. |
 | Lost backups | Change the system language once to regenerate the originals, then back up again. |
 | The periodic chime still sounds in a long call | That is expected. See [Technical Design](TECHNICAL_DESIGN.md#system-volume-vs-user-domain); record in segments under four minutes. |

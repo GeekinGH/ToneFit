@@ -244,6 +244,17 @@
 "Working… keep ToneZero open." = "Working… keep ToneZero open.";
 "Working…" = "Working…";
 "Measuring the waveform…" = "Measuring the waveform…";
+"That tone file was put back" = "That tone file was put back";
+"A tone file is missing" = "A tone file is missing";
+"A tone file is still missing" = "A tone file is still missing";
+"Repair again" = "Repair again";
+"Dismiss" = "Dismiss";
+"Putting the tone file back" = "Putting the tone file back";
+"The tone file was put back from the local backup." = "The tone file was put back from the local backup.";
+"Reading %@ left it outside its system folder, and ToneZero put the local backup copy back. That file holds the original audio again, so the silence no longer covers it. Run Check, then apply silence again if you want it silent." = "Reading %@ left it outside its system folder, and ToneZero put the local backup copy back. That file holds the original audio again, so the silence no longer covers it. Run Check, then apply silence again if you want it silent.";
+"Reading %@ left it outside its system folder, and there is no local backup to put back. Change the system language once (Settings › General › Language & Region) so iOS regenerates the tones, then back up again." = "Reading %@ left it outside its system folder, and there is no local backup to put back. Change the system language once (Settings › General › Language & Region) so iOS regenerates the tones, then back up again.";
+"Reading %@ left it outside its system folder, and putting the backup copy back failed as well. Connect LocalDevVPN and try the repair again." = "Reading %@ left it outside its system folder, and putting the backup copy back failed as well. Connect LocalDevVPN and try the repair again.";
+"Refusing to read: %@ has no local backup. Reading temporarily moves the file out of its system folder, and a failed restore would leave nothing to put back. Back up the original tones first." = "Refusing to read: %@ has no local backup. Reading temporarily moves the file out of its system folder, and a failed restore would leave nothing to put back. Back up the original tones first.";
 "Loopback Tunnel Required" = "Loopback Tunnel Required";
 "Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneZero. Backing up, silencing, restoring and checking all need this tunnel." = "Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneZero. Backing up, silencing, restoring and checking all need this tunnel.";
 "The loopback tunnel is not responding" = "The loopback tunnel is not responding";

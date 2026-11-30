@@ -202,6 +202,14 @@ Files that cannot be decoded are reported as unmeasured, never as silence.
 
 Reading a tone is not a true read: underneath, each file is moved to a staging area, read out, then written back. That is why Check stays manual and never runs on launch. An automatic check would either fail on every launch or lock the buttons behind a broken read. A “could not check” result means this attempt read nothing, not that the silence is broken.
 
+Two things follow from that move.
+
+**It is cached.** A complete read is kept for ten minutes and dropped by every write and whenever the app returns to the foreground, so Check followed by the preview does not move the files twice, and the first-run wizard reads the device once for backup, silence and check instead of three times. A partial read is never cached, because a later step would take a missing entry for an unreadable file instead of retrying it.
+
+**A failed restore is repaired.** The Rust core reports two failures only after it has already told AirTraffic to move the file: `did not recover`, where the copy never appeared in Media, and `restoring it failed`, where the copy was read but the write-back did not land. Both leave the system folder short one disclosure tone. ToneZero classifies them apart from an ordinary read failure, writes the local backup straight back through the write channel — which drops a file through a symlink and never moves an existing one, so it cannot make things worse — retries three times with a short backoff, and raises a card on the home screen naming the tone. The restored bytes are the backup, so that file comes back as the original audio and the silence no longer covers it: a working device matters more than a silent one.
+
+Because a repair needs a local copy, Check and the preview refuse up front when a required tone has no backup, with the reason. The first backup is the one read that has to happen without a safety net, so it is also the only case where a failed restore can be undone solely by changing the system language.
+
 ### 7.2 Status state machine
 
 The status line is a record, not a live reading. ToneZero is not a background service; it only observes while it is open.

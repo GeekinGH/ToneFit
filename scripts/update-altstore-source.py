@@ -7,7 +7,7 @@ manual control:
 
     python3 scripts/update-altstore-source.py \
         --version 1.1.7 --build 9 \
-        --url https://github.com/GeekinGH/ToneFit/releases/download/v1.1.7/ToneFit-v1.1.7-unsigned.ipa \
+        --url https://github.com/GeekinGH/ToneZero/releases/download/v1.1.7/ToneZero-v1.1.7-unsigned.ipa \
         --size 13700000
 
 Re-running for the same version replaces that entry instead of adding a second
@@ -20,8 +20,8 @@ import json
 import os
 import sys
 
-REPO = "https://github.com/GeekinGH/ToneFit"
-DEFAULT_BUNDLE = "com.tonefit.app"
+REPO = "https://github.com/GeekinGH/ToneZero"
+DEFAULT_BUNDLE = "com.tonezero.app"
 
 
 def parse_args():

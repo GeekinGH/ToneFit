@@ -1,13 +1,13 @@
 import SwiftUI
 import UIKit
 
-/// Lists and exports the two things ToneFit keeps inside its Documents folder:
+/// Lists and exports the two things ToneZero keeps inside its Documents folder:
 /// the original-tone backup and the pairing file.
 ///
-/// Both live in the app sandbox, so deleting or reinstalling ToneFit destroys
+/// Both live in the app sandbox, so deleting or reinstalling ToneZero destroys
 /// them — the original tones can then only be recovered by changing the system
 /// language once. This screen exists so that data can be taken out first.
-struct ToneFitBackupView: View {
+struct ToneZeroBackupView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var entries: [StoredFile] = []
@@ -252,7 +252,7 @@ enum BackupArchive {
 
         let stamp = timestamp()
         let staging = fm.temporaryDirectory
-            .appending(path: "ToneFitBackup-\(stamp)", directoryHint: .isDirectory)
+            .appending(path: "ToneZeroBackup-\(stamp)", directoryHint: .isDirectory)
         try? fm.removeItem(at: staging)
         try fm.createDirectory(at: staging, withIntermediateDirectories: true)
 
@@ -267,8 +267,8 @@ enum BackupArchive {
         // only record of when silence was applied, so it is worth keeping next
         // to the files it describes.
         try? fm.copyItem(
-            at: ToneFitStatusStore.fileURL,
-            to: staging.appending(path: "ToneFitStatus.json")
+            at: ToneZeroStatusStore.fileURL,
+            to: staging.appending(path: "ToneZeroStatus.json")
         )
 
         try readmeText().write(
@@ -285,7 +285,7 @@ enum BackupArchive {
         var produced: URL?
         var copyError: Error?
         coordinator.coordinate(readingItemAt: staging, options: .forUploading, error: &coordinationError) { temporary in
-            let destination = fm.temporaryDirectory.appending(path: "ToneFit-Backup-\(stamp).zip")
+            let destination = fm.temporaryDirectory.appending(path: "ToneZero-Backup-\(stamp).zip")
             try? fm.removeItem(at: destination)
             do {
                 try fm.copyItem(at: temporary, to: destination)
@@ -318,24 +318,24 @@ enum BackupArchive {
     /// translate it.
     private static func readmeText() -> String {
         """
-        ToneFit backup
+        ToneZero backup
 
         OriginalTones/         the system disclosure tones saved before the first change
         aircard_pairing.plist  the pairing record Airlift uses to reach the system volume
-        ToneFitStatus.json     when silence was applied, and what was checked since
+        ToneZeroStatus.json     when silence was applied, and what was checked since
 
-        Keep the first two. Reinstalling ToneFit clears its Documents folder, and
+        Keep the first two. Reinstalling ToneZero clears its Documents folder, and
         without OriginalTones the only way back is changing the system language once.
 
         ---
 
-        ToneFit 备份
+        ToneZero 备份
 
         OriginalTones/         首次修改前保存的系统录音提示音原始文件
         aircard_pairing.plist  Airlift 访问系统卷所用的配对文件
-        ToneFitStatus.json     静音的应用时间与之后的检查记录
+        ToneZeroStatus.json     静音的应用时间与之后的检查记录
 
-        前两项都要保留。重装 ToneFit 会清空其 Documents 目录；若没有 OriginalTones，
+        前两项都要保留。重装 ToneZero 会清空其 Documents 目录；若没有 OriginalTones，
         只能通过更改一次系统语言让 iOS 重新生成原始提示音。
         """
     }
@@ -353,5 +353,5 @@ struct ActivitySheet: UIViewControllerRepresentable {
 }
 
 #Preview {
-    ToneFitBackupView()
+    ToneZeroBackupView()
 }

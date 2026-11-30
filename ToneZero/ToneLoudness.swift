@@ -51,7 +51,7 @@ enum ToneLoudnessMeter {
         guard data.count > 32 else { return nil }
 
         let folder = FileManager.default.temporaryDirectory
-            .appending(path: "tonefit-meter-\(UUID().uuidString)", directoryHint: .isDirectory)
+            .appending(path: "tonezero-meter-\(UUID().uuidString)", directoryHint: .isDirectory)
         guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil else {
             return nil
         }

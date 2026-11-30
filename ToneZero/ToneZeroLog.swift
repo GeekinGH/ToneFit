@@ -4,7 +4,7 @@ import Foundation
 /// Opt-in persistence for the runtime log. The in-memory buffer is always kept
 /// so a failure still has evidence to export; only the on-disk mirror is gated.
 private enum LogPersistenceCache {
-    static let key = "ToneFitDiskLoggingEnabled"
+    static let key = "ToneZeroDiskLoggingEnabled"
 
     static var enabled: Bool {
         get { UserDefaults.standard.bool(forKey: key) }
@@ -16,8 +16,8 @@ private enum LogPersistenceCache {
 ///
 /// The Rust/FFI layer calls the C log callback from arbitrary threads, so
 /// writes are guarded by a lock and the UI drains the buffer on demand.
-final class ToneFitLog {
-    static let shared = ToneFitLog()
+final class ToneZeroLog {
+    static let shared = ToneZeroLog()
 
     private let lock = NSLock()
     private var lines: [String] = []
@@ -71,7 +71,7 @@ final class ToneFitLog {
         if !fm.fileExists(atPath: base.path) {
             try? fm.createDirectory(at: base, withIntermediateDirectories: true)
         }
-        logFileURL = base.appendingPathComponent("ToneFit-log.txt")
+        logFileURL = base.appendingPathComponent("ToneZero-log.txt")
         redactHistoricalPINs()
         if diskLogging { openLogFile() }
     }
@@ -206,7 +206,7 @@ final class ToneFitLog {
         // When disk logging is off the file may be an old build's leftover,
         // or the one-off failure flush — in both cases memory is current.
         let body = diskLogging && !disk.isEmpty ? disk : memory
-        return "ToneFit log — \(stamp)\n----------------------------\n\(body)"
+        return "ToneZero log — \(stamp)\n----------------------------\n\(body)"
     }
 
     func clear() {
@@ -224,10 +224,10 @@ final class ToneFitLog {
 /// function pointer. Rust calls it with a NUL-terminated message string.
 private let alLogBridge: @convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?) -> Void = { _, msg in
     guard let msg = msg else { return }
-    ToneFitLog.shared.append(String(cString: msg))
+    ToneZeroLog.shared.append(String(cString: msg))
 }
 
-extension ToneFitLog {
+extension ToneZeroLog {
     /// The C callback to hand to `al_exploit_read_file` / `al_exploit_write_dir`.
     /// `@convention(c)` function types are Sendable, so it can be nonisolated and
     /// passed from AirliftToneTransport's nonisolated static helpers.
@@ -241,13 +241,13 @@ extension ToneFitLog {
 /// The pairing host lives in Rust: whether a connection was accepted, from which
 /// peer, and where the handshake failed are only reported there. Without this
 /// the log stops at "advertising" and cannot say whether the device ever dialled.
-enum ToneFitRustLog {
+enum ToneZeroRustLog {
     private static var installed = false
 
     static func install() {
         guard !installed else { return }
         installed = true
         let rc = al_log_init(alLogBridge, nil)
-        ToneFitLog.shared.append("rust log bridge installed rc=\(rc) (0=ok, 1=already)")
+        ToneZeroLog.shared.append("rust log bridge installed rc=\(rc) (0=ok, 1=already)")
     }
 }

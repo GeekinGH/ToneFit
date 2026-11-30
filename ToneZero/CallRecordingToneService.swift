@@ -38,7 +38,7 @@ enum CallRecordingToneError: LocalizedError {
         case .verificationFailed(let name):
             String(format: String(localized: "Could not verify %@ after writing."), name)
         case .languageRestoreRequired:
-            String(localized: "The original tones were not backed up before they were replaced. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate the original tones, then reopen ToneFit.")
+            String(localized: "The original tones were not backed up before they were replaced. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate the original tones, then reopen ToneZero.")
         case .nothingToBackup:
             String(localized: "The tones on this device are already silent, so there are no originals left to back up. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate them, then try again.")
         case .backupIncomplete:
@@ -63,7 +63,7 @@ enum CallRecordingToneError: LocalizedError {
 /// `.tunnelUnreachable` is sticky until the interface set changes or the user
 /// leaves and re-enters, so the home card keeps explaining a failed probe
 /// instead of silently clearing one second later.
-enum ToneFitNetworkReadiness: Equatable {
+enum ToneZeroNetworkReadiness: Equatable {
     case unknown
     case noWiFi
     case noTunnel
@@ -78,11 +78,11 @@ enum ToneFitNetworkReadiness: Equatable {
         case .unknown:
             return ""
         case .noWiFi:
-            return String(localized: "Wi-Fi is off. ToneFit reaches the tone files through the LocalDevVPN tunnel, which does not work over cellular. Connect to Wi-Fi and try again.")
+            return String(localized: "Wi-Fi is off. ToneZero reaches the tone files through the LocalDevVPN tunnel, which does not work over cellular. Connect to Wi-Fi and try again.")
         case .noTunnel:
             return String(localized: "The loopback tunnel is not connected. Open LocalDevVPN, tap Connect, then come back and try again.")
         case .tunnelUnreachable:
-            return String(localized: "The loopback tunnel looks connected but ToneFit cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again.")
+            return String(localized: "The loopback tunnel looks connected but ToneZero cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again.")
         }
     }
 }
@@ -104,12 +104,12 @@ private enum ToneBackupStateCache {
     }
 }
 
-/// Hashes of the silence files that ToneFit has generated on this device.
+/// Hashes of the silence files that ToneZero has generated on this device.
 /// Because silence is generated per device (format + duration vary), a fixed
 /// bundled file cannot be used for comparison. We record each generated
 /// silence hash instead and use it to recognize "already silent" state.
 private enum SilenceFingerprintCache {
-    private static let key = "ToneFitGeneratedSilenceHashes"
+    private static let key = "ToneZeroGeneratedSilenceHashes"
 
     static func load() -> Set<String> {
         Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
@@ -156,7 +156,7 @@ final class CallRecordingToneService: ObservableObject {
     /// Combined transport readiness. Replaces the old Wi-Fi-only flag: the
     /// LocalDevVPN tunnel is just as required as Wi-Fi, and a failed L2 probe
     /// is reported here rather than as a bogus pairing failure.
-    @Published private(set) var readiness: ToneFitNetworkReadiness = .unknown
+    @Published private(set) var readiness: ToneZeroNetworkReadiness = .unknown
     /// Session-only acknowledgement of the "system not verified" warning. It
     /// is deliberately not persisted: a new launch asks again, and nothing is
     /// ever permanently unlocked by a tap.
@@ -237,7 +237,7 @@ final class CallRecordingToneService: ObservableObject {
             name: "StartDisclosureWithTone.m4a",
             systemPath: "/var/mobile/Library/CallServices/Greetings/default/StartDisclosureWithTone.m4a",
             backupName: "StartDisclosureWithTone.m4a",
-            resourceName: "ToneFitStartSilence",
+            resourceName: "ToneZeroStartSilence",
             resourceExtension: "m4a",
             optional: false
         ),
@@ -245,7 +245,7 @@ final class CallRecordingToneService: ObservableObject {
             name: "StartDisclosure.caf",
             systemPath: "/var/mobile/Library/CallServices/Greetings/default/StartDisclosure.caf",
             backupName: "StartDisclosure.caf",
-            resourceName: "ToneFitStartSilence",
+            resourceName: "ToneZeroStartSilence",
             resourceExtension: "caf",
             optional: true
         ),
@@ -253,14 +253,14 @@ final class CallRecordingToneService: ObservableObject {
             name: "StopDisclosure.caf",
             systemPath: "/var/mobile/Library/CallServices/Greetings/default/StopDisclosure.caf",
             backupName: "StopDisclosure.caf",
-            resourceName: "ToneFitStopSilence",
+            resourceName: "ToneZeroStopSilence",
             resourceExtension: "caf",
             optional: false
         )
     ]
 
     /// Backup location. Old installs stored originals in `AirBeepBackups`;
-    /// the first access migrates that folder to `ToneFitBackups` and fills any
+    /// the first access migrates that folder to `ToneZeroBackups` and fills any
     /// gaps if both folders already exist.
     private static let documentsDirectory = FileManager.default.urls(
         for: .documentDirectory, in: .userDomainMask
@@ -274,20 +274,20 @@ final class CallRecordingToneService: ObservableObject {
         let fm = FileManager.default
         let legacy = legacyBackupDirectoryURL
         let current = documentsDirectory
-            .appending(path: "ToneFitBackups", directoryHint: .isDirectory)
+            .appending(path: "ToneZeroBackups", directoryHint: .isDirectory)
 
         guard fm.fileExists(atPath: legacy.path) else { return }
 
         if !fm.fileExists(atPath: current.path) {
             try? fm.moveItem(at: legacy, to: current)
             if fm.fileExists(atPath: current.path) {
-                ToneFitLog.shared.append("backup: migrated legacy backup folder to ToneFitBackups")
+                ToneZeroLog.shared.append("backup: migrated legacy backup folder to ToneZeroBackups")
             }
             return
         }
 
         // Both folders exist: fill only missing names, never overwrite a
-        // newer backup that ToneFit already wrote.
+        // newer backup that ToneZero already wrote.
         try? fm.createDirectory(at: current, withIntermediateDirectories: true)
         for name in ["StartDisclosureWithTone.m4a", "StartDisclosure.caf", "StopDisclosure.caf"] {
             let from = legacy.appending(path: name)
@@ -300,7 +300,7 @@ final class CallRecordingToneService: ObservableObject {
     static var backupDirectoryURL: URL {
         _ = backupMigration
         return documentsDirectory
-            .appending(path: "ToneFitBackups", directoryHint: .isDirectory)
+            .appending(path: "ToneZeroBackups", directoryHint: .isDirectory)
     }
 
     private var backupDirectory: URL { Self.backupDirectoryURL }
@@ -323,11 +323,11 @@ final class CallRecordingToneService: ObservableObject {
         refreshBackupState()
         // Records a restart or a system-environment change if either happened
         // since the last visit, then republishes the state line.
-        ToneFitStatusStore.shared.sync(backupReady: backupReady)
+        ToneZeroStatusStore.shared.sync(backupReady: backupReady)
         needsAirliftSetup = false
         lastError = nil
         successMessage = nil
-        ToneFitLog.shared.append("refresh: backupReady = \(backupReady)")
+        ToneZeroLog.shared.append("refresh: backupReady = \(backupReady)")
     }
 
     /// Re-reads only the transport state, for the scene becoming active again.
@@ -356,7 +356,7 @@ final class CallRecordingToneService: ObservableObject {
             if readiness == .tunnelUnreachable { readiness = .unknown }
         }
 
-        let next: ToneFitNetworkReadiness
+        let next: ToneZeroNetworkReadiness
         if !wifi {
             next = .noWiFi
         } else if !tunnel {
@@ -367,7 +367,7 @@ final class CallRecordingToneService: ObservableObject {
             next = readiness
         }
         if readiness != next { readiness = next }
-        ToneFitLog.shared.append(
+        ToneZeroLog.shared.append(
             "network: wifi=\(wifi) tunnel=\(tunnel) readiness=\(next)"
         )
     }
@@ -381,7 +381,7 @@ final class CallRecordingToneService: ObservableObject {
 
     func acknowledgeSystemWarning() {
         systemWarningAcknowledged = true
-        ToneFitLog.shared.append(
+        ToneZeroLog.shared.append(
             "system: warning acknowledged on \(SystemCompatibility.currentVersionDescription)"
         )
     }
@@ -392,12 +392,12 @@ final class CallRecordingToneService: ObservableObject {
             return ""
         case .unverified:
             return String(
-                format: String(localized: "%@ has not been verified with ToneFit. Tap \"Continue Anyway\" on the home screen to try it — whether the tone files can be read is decided by the actual operation, not by this list."),
+                format: String(localized: "%@ has not been verified with ToneZero. Tap \"Continue Anyway\" on the home screen to try it — whether the tone files can be read is decided by the actual operation, not by this list."),
                 SystemCompatibility.currentVersionDescription
             )
         case .knownUnsupported:
             return String(
-                format: String(localized: "%@ is outside ToneFit's supported range, so the tone files are unlikely to be reachable. You can still tap \"Continue Anyway\" on the home screen and try."),
+                format: String(localized: "%@ is outside ToneZero's supported range, so the tone files are unlikely to be reachable. You can still tap \"Continue Anyway\" on the home screen and try."),
                 SystemCompatibility.currentVersionDescription
             )
         }
@@ -420,8 +420,8 @@ final class CallRecordingToneService: ObservableObject {
             successMessage = nil
             verificationMessage = nil
             busyMessage = nil
-            ToneFitLog.shared.append("system: operation refused before warning acknowledgement")
-            ToneFitLog.shared.flushToDisk()
+            ToneZeroLog.shared.append("system: operation refused before warning acknowledgement")
+            ToneZeroLog.shared.flushToDisk()
             return false
         }
 
@@ -460,18 +460,18 @@ final class CallRecordingToneService: ObservableObject {
             pairingPath: PairingController.pairingFilePath()
         )
         probeCache.store(ok)
-        ToneFitLog.shared.append("network: tunnel probe ok=\(ok) (cached)")
+        ToneZeroLog.shared.append("network: tunnel probe ok=\(ok) (cached)")
         return ok
     }
 
-    private func refuseForNetwork(_ state: ToneFitNetworkReadiness) {
+    private func refuseForNetwork(_ state: ToneZeroNetworkReadiness) {
         needsAirliftSetup = false
         lastError = state.blockedMessage
         successMessage = nil
         verificationMessage = nil
         busyMessage = nil
-        ToneFitLog.shared.append("network: operation refused, readiness=\(state)")
-        ToneFitLog.shared.flushToDisk()
+        ToneZeroLog.shared.append("network: operation refused, readiness=\(state)")
+        ToneZeroLog.shared.flushToDisk()
     }
 
     /// Updates the single progress line shown on the home card. Called at each
@@ -505,7 +505,7 @@ final class CallRecordingToneService: ObservableObject {
         defer { isBusy = false }
         pendingMismatch = nil
         guard await prepareForOperation() else { return }
-        ToneFitLog.shared.append("mismatch: user chose to rebuild backup from current \(mismatch.toneName)")
+        ToneZeroLog.shared.append("mismatch: user chose to rebuild backup from current \(mismatch.toneName)")
         await withBusyScreen(String(localized: "Rebuilding backup and applying silence")) { [self] in
             do {
                 // Overwrite only the tone in question; the rest of the backup
@@ -521,7 +521,7 @@ final class CallRecordingToneService: ObservableObject {
                     to: backupDirectory.appending(path: files[index].backupName),
                     options: .atomic
                 )
-                ToneFitLog.shared.append("mismatch: backup of \(mismatch.toneName) replaced with current tone")
+                ToneZeroLog.shared.append("mismatch: backup of \(mismatch.toneName) replaced with current tone")
                 refreshBackupState()
 
                 let backend = AccessBackend.airlift(pairingPath: mismatch.pairingPath)
@@ -529,9 +529,9 @@ final class CallRecordingToneService: ObservableObject {
                 // A backup exists again after the rebuild, so this silence was
                 // not applied without one.
                 ToneBackupStateCache.save(false)
-                ToneFitStatusStore.shared.noteApplied(readBack: verified)
+                ToneZeroStatusStore.shared.noteApplied(readBack: verified)
                 finishSuccess(String(localized: "The backup was updated to the tone currently on this device, and silence was applied."))
-                ToneFitLog.shared.append("mismatch: rebuild and silence succeeded")
+                ToneZeroLog.shared.append("mismatch: rebuild and silence succeeded")
             } catch {
                 reportOperationError(error)
             }
@@ -543,7 +543,7 @@ final class CallRecordingToneService: ObservableObject {
     func resolveMismatchRestoreBackup() async {
         guard let mismatch = pendingMismatch, !isBusy else { return }
         pendingMismatch = nil
-        ToneFitLog.shared.append("mismatch: user chose to restore backup for \(mismatch.toneName)")
+        ToneZeroLog.shared.append("mismatch: user chose to restore backup for \(mismatch.toneName)")
         await restoreSystemTone()
     }
 
@@ -557,7 +557,7 @@ final class CallRecordingToneService: ObservableObject {
         isBusy = true
         defer { isBusy = false }
         guard await prepareForOperation() else { return }
-        ToneFitLog.shared.append("backupOriginalTones: start")
+        ToneZeroLog.shared.append("backupOriginalTones: start")
 
         await withBusyScreen(String(localized: "Backing up original call recording tones")) { [self] in
             do {
@@ -589,7 +589,7 @@ final class CallRecordingToneService: ObservableObject {
                 self.finishSuccess(
                     String(localized: "The original recording tones were backed up. You can silence them now.")
                 )
-                ToneFitLog.shared.append("backupOriginalTones: success")
+                ToneZeroLog.shared.append("backupOriginalTones: success")
             } catch {
                 self.reportOperationError(error)
             }
@@ -602,7 +602,7 @@ final class CallRecordingToneService: ObservableObject {
         defer { isBusy = false }
         pendingMismatch = nil
         guard await prepareForOperation() else { return }
-        ToneFitLog.shared.append("applySilentTone: start")
+        ToneZeroLog.shared.append("applySilentTone: start")
 
         await withBusyScreen(String(localized: "Applying silence to call recording tones")) { [self] in
             do {
@@ -619,18 +619,18 @@ final class CallRecordingToneService: ObservableObject {
                     // without touching ToneBackupStateCache: nothing was
                     // replaced in this run.
                     self.refreshBackupState()
-                    ToneFitStatusStore.shared.noteApplied(readBack: true)
+                    ToneZeroStatusStore.shared.noteApplied(readBack: true)
                     self.finishSuccess(
                         String(localized: "The recording tones are already silent.")
                     )
-                    ToneFitLog.shared.append("applySilentTone: already silent")
+                    ToneZeroLog.shared.append("applySilentTone: already silent")
                     return
                 }
 
                 try self.ensureBackup(current)
                 self.refreshBackupState()
                 let haveBackup = self.backupReady
-                ToneFitLog.shared.append(
+                ToneZeroLog.shared.append(
                     "applySilentTone: backup complete=\(haveBackup), writing silence"
                 )
                 guard haveBackup else {
@@ -647,7 +647,7 @@ final class CallRecordingToneService: ObservableObject {
                 guard try self.validateOriginalsMatchBackup(
                     current, silence: silent, pairingPath: pairingPath
                 ) else {
-                    ToneFitLog.shared.append("applySilentTone: paused for mismatch decision")
+                    ToneZeroLog.shared.append("applySilentTone: paused for mismatch decision")
                     return
                 }
 
@@ -657,7 +657,7 @@ final class CallRecordingToneService: ObservableObject {
                     ToneBackupStateCache.save(!haveBackup)
                     // `verified` means the write channel re-read the tones and
                     // they matched, which is a real confirmation, not a guess.
-                    ToneFitStatusStore.shared.noteApplied(readBack: verified)
+                    ToneZeroStatusStore.shared.noteApplied(readBack: verified)
                     if verified {
                         self.finishSuccess(
                             haveBackup
@@ -673,7 +673,7 @@ final class CallRecordingToneService: ObservableObject {
                             String(localized: "The silence was written, but the result could not be verified automatically. Use \"Check tone status\" to confirm.")
                         )
                     }
-                    ToneFitLog.shared.append("applySilentTone: success")
+                    ToneZeroLog.shared.append("applySilentTone: success")
                 } catch {
                     try? await self.writeTones(current, using: backend)
                     throw error
@@ -701,7 +701,7 @@ final class CallRecordingToneService: ObservableObject {
         isBusy = true
         defer { isBusy = false }
         guard await prepareForOperation() else { return }
-        ToneFitLog.shared.append("verifyToneStatus: start")
+        ToneZeroLog.shared.append("verifyToneStatus: start")
 
         await withBusyScreen(String(localized: "Checking the recording tone status")) { [self] in
             do {
@@ -725,13 +725,13 @@ final class CallRecordingToneService: ObservableObject {
                     ) else {
                         // Undecodable is not silence. Treat it as unmeasured so
                         // it can never be reported as a quiet tone.
-                        ToneFitLog.shared.append(
+                        ToneZeroLog.shared.append(
                             "verifyToneStatus: \(file.name) is not decodable audio (\(data.count) bytes)"
                         )
                         if !file.optional { missingRequired.append(file.name) }
                         continue
                     }
-                    ToneFitLog.shared.append(
+                    ToneZeroLog.shared.append(
                         "verifyToneStatus: \(file.name) peak \(loudness.peakLabel), "
                         + "\(loudness.durationLabel), \(data.count) bytes"
                     )
@@ -742,7 +742,7 @@ final class CallRecordingToneService: ObservableObject {
                     verificationMessage = String(
                         localized: "The tone status could not be checked: no tone file could be read on this iOS release. The last change may or may not have taken effect."
                     )
-                    ToneFitLog.shared.append("verifyToneStatus: unreadable")
+                    ToneZeroLog.shared.append("verifyToneStatus: unreadable")
                     return
                 }
 
@@ -750,7 +750,7 @@ final class CallRecordingToneService: ObservableObject {
                     .filter { !$0.loudness.isSilent }
                     .sorted { $0.loudness.peakDBFS > $1.loudness.peakDBFS }
                 if !audible.isEmpty {
-                    ToneFitStatusStore.shared.noteVerified(silenced: false)
+                    ToneZeroStatusStore.shared.noteVerified(silenced: false)
                     // Name every audible tone, not just the loudest one: iOS
                     // restores all three greetings together on a restart, and a
                     // single-file report reads as "only this one is a problem"
@@ -768,7 +768,7 @@ final class CallRecordingToneService: ObservableObject {
                         detail
                     )
                     for entry in audible {
-                        ToneFitLog.shared.append(
+                        ToneZeroLog.shared.append(
                             "verifyToneStatus: audible \(entry.file.name) \(entry.loudness.peakLabel)"
                         )
                     }
@@ -787,13 +787,13 @@ final class CallRecordingToneService: ObservableObject {
                         ),
                         missingRequired.joined(separator: ", ")
                     )
-                    ToneFitLog.shared.append(
+                    ToneZeroLog.shared.append(
                         "verifyToneStatus: partial, unmeasured \(missingRequired.joined(separator: ","))"
                     )
                     return
                 }
 
-                ToneFitStatusStore.shared.noteVerified(silenced: true)
+                ToneZeroStatusStore.shared.noteVerified(silenced: true)
                 verificationMessage = String(
                     format: String(
                         localized: "The recording tones are silent on this device: %1$d files checked, the loudest sample is %2$@."
@@ -801,7 +801,7 @@ final class CallRecordingToneService: ObservableObject {
                     measured.count,
                     loudestSilent?.loudness.peakLabel ?? "−∞ dB"
                 )
-                ToneFitLog.shared.append("verifyToneStatus: silenced")
+                ToneZeroLog.shared.append("verifyToneStatus: silenced")
             } catch {
                 reportOperationError(error)
             }
@@ -813,7 +813,7 @@ final class CallRecordingToneService: ObservableObject {
         isBusy = true
         defer { isBusy = false }
         guard await prepareForOperation() else { return }
-        ToneFitLog.shared.append("restoreSystemTone: start")
+        ToneZeroLog.shared.append("restoreSystemTone: start")
 
         await withBusyScreen(String(localized: "Restoring original call recording tones")) { [self] in
             do {
@@ -830,11 +830,11 @@ final class CallRecordingToneService: ObservableObject {
                     // tones were never changed and are already original.
                     guard ToneBackupStateCache.load() else {
                         self.refreshBackupState()
-                        ToneFitStatusStore.shared.noteRestored()
+                        ToneZeroStatusStore.shared.noteRestored()
                         self.finishSuccess(
                             String(localized: "The original recording tones are already in place.")
                         )
-                        ToneFitLog.shared.append("restoreSystemTone: no backup, already original")
+                        ToneZeroLog.shared.append("restoreSystemTone: no backup, already original")
                         return
                     }
                     // We silenced without a backup. Any tone that could be read
@@ -844,11 +844,11 @@ final class CallRecordingToneService: ObservableObject {
                     if anyReadable, !Self.tones(current, equal: silent, requireAll: false) {
                         ToneBackupStateCache.save(false)
                         self.refreshBackupState()
-                        ToneFitStatusStore.shared.noteRestored()
+                        ToneZeroStatusStore.shared.noteRestored()
                         self.finishSuccess(
                             String(localized: "The original recording tones were restored.")
                         )
-                        ToneFitLog.shared.append("restoreSystemTone: originals already regenerated")
+                        ToneZeroLog.shared.append("restoreSystemTone: originals already regenerated")
                         return
                     }
                     throw CallRecordingToneError.languageRestoreRequired
@@ -857,25 +857,25 @@ final class CallRecordingToneService: ObservableObject {
                 if Self.tones(current, equal: backups, requireAll: true) {
                     ToneBackupStateCache.save(false)
                     self.refreshBackupState()
-                    ToneFitStatusStore.shared.noteRestored()
+                    ToneZeroStatusStore.shared.noteRestored()
                     self.finishSuccess(
                         String(localized: "The original recording tones are already in place.")
                     )
-                    ToneFitLog.shared.append("restoreSystemTone: already original")
+                    ToneZeroLog.shared.append("restoreSystemTone: already original")
                     return
                 }
 
                 do {
-                    ToneFitLog.shared.append("restoreSystemTone: writing original from backup")
+                    ToneZeroLog.shared.append("restoreSystemTone: writing original from backup")
                     setStage(String(localized: "Writing the original tones back…"))
                     try await writeTones(backups, using: backend)
                     ToneBackupStateCache.save(false)
                     self.refreshBackupState()
-                    ToneFitStatusStore.shared.noteRestored()
+                    ToneZeroStatusStore.shared.noteRestored()
                     self.finishSuccess(
                         String(localized: "The original recording tones were restored.")
                     )
-                    ToneFitLog.shared.append("restoreSystemTone: success")
+                    ToneZeroLog.shared.append("restoreSystemTone: success")
                 } catch {
                     try? await self.writeTones(current, using: backend)
                     throw error
@@ -922,10 +922,10 @@ final class CallRecordingToneService: ObservableObject {
         lastError = message(for: error)
         successMessage = nil
         verificationMessage = nil
-        ToneFitLog.shared.append("operation error: \(error.localizedDescription)")
+        ToneZeroLog.shared.append("operation error: \(error.localizedDescription)")
         // Keep evidence from a failed run even though normal logging is
         // memory-only. Does not flip the user's persistence setting.
-        ToneFitLog.shared.flushToDisk()
+        ToneZeroLog.shared.flushToDisk()
     }
 
     /// Appends a transport explanation only to failures the tunnel could
@@ -1009,11 +1009,11 @@ final class CallRecordingToneService: ObservableObject {
                 tones.append(try await readTone(file, using: backend))
             } catch {
                 if file.optional {
-                    ToneFitLog.shared.append(
+                    ToneZeroLog.shared.append(
                         "readTones: optional tone \(file.name) unavailable (\(error.localizedDescription))"
                     )
                 } else {
-                    ToneFitLog.shared.append(
+                    ToneZeroLog.shared.append(
                         "readTones: \(file.name) could not be read (\(error.localizedDescription)); continuing"
                     )
                 }
@@ -1043,7 +1043,7 @@ final class CallRecordingToneService: ObservableObject {
                 }
             } catch {
                 lastError = error
-                ToneFitLog.shared.append(
+                ToneZeroLog.shared.append(
                     "readTones: \(file.name) not readable at \(path) (\(error.localizedDescription))"
                 )
             }
@@ -1099,12 +1099,12 @@ final class CallRecordingToneService: ObservableObject {
             }
             let hash = SilenceGenerator.sha256(data)
             if SilenceFingerprintCache.contains(hash) {
-                ToneFitLog.shared.append("silentTones: \(file.name) already matches generated silence")
+                ToneZeroLog.shared.append("silentTones: \(file.name) already matches generated silence")
                 return data
             }
             if ToneLoudnessMeter.measure(data, pathExtension: file.originalExtension)?.isSilent == true {
                 SilenceFingerprintCache.insert(hash)
-                ToneFitLog.shared.append("silentTones: \(file.name) is already silent by waveform")
+                ToneZeroLog.shared.append("silentTones: \(file.name) is already silent by waveform")
                 return data
             }
             do {
@@ -1112,12 +1112,12 @@ final class CallRecordingToneService: ObservableObject {
                     matching: data, pathExtension: file.originalExtension
                 )
                 SilenceFingerprintCache.insert(SilenceGenerator.sha256(silence))
-                ToneFitLog.shared.append(
+                ToneZeroLog.shared.append(
                     "silentTones: generated \(file.name) silence (\(silence.count) bytes)"
                 )
                 return silence
             } catch {
-                ToneFitLog.shared.append(
+                ToneZeroLog.shared.append(
                     "silentTones: generation failed for \(file.name): \(error.localizedDescription)"
                 )
                 throw CallRecordingToneError.unsupportedTone(file.name)
@@ -1150,7 +1150,7 @@ final class CallRecordingToneService: ObservableObject {
             }
 
             if data == backup {
-                ToneFitLog.shared.append("safety gate: \(file.name) byte-identical to backup")
+                ToneZeroLog.shared.append("safety gate: \(file.name) byte-identical to backup")
                 continue
             }
 
@@ -1167,7 +1167,7 @@ final class CallRecordingToneService: ObservableObject {
             // The device is already quiet (silence from another tool, or an
             // older render). There is no unrecognised audible tone to protect.
             if currentLoudness.isSilent {
-                ToneFitLog.shared.append("safety gate: \(file.name) already silent by waveform")
+                ToneZeroLog.shared.append("safety gate: \(file.name) already silent by waveform")
                 continue
             }
 
@@ -1179,7 +1179,7 @@ final class CallRecordingToneService: ObservableObject {
             }
             let differences = ToneSpec.differences(currentSpec, backupSpec)
             guard !differences.isEmpty else {
-                ToneFitLog.shared.append(
+                ToneZeroLog.shared.append(
                     "safety gate: \(file.name) bytes differ (\(SilenceGenerator.sha256(data)) vs \(SilenceGenerator.sha256(backup))) but spec and waveform match backup"
                 )
                 continue
@@ -1195,12 +1195,12 @@ final class CallRecordingToneService: ObservableObject {
                 silence: silence,
                 pairingPath: pairingPath
             )
-            ToneFitLog.shared.append(
+            ToneZeroLog.shared.append(
                 "safety gate: \(file.name) spec differs from backup (\(differences.joined(separator: ", "))); awaiting user decision"
             )
             return false
         }
-        ToneFitLog.shared.append("safety gate: all required originals are compatible with backups")
+        ToneZeroLog.shared.append("safety gate: all required originals are compatible with backups")
         return true
     }
 
@@ -1233,11 +1233,11 @@ final class CallRecordingToneService: ObservableObject {
             let url = backupURL(for: file)
             guard !FileManager.default.fileExists(atPath: url.path) else { continue }
             if let silentData = silent[index], data == silentData {
-                ToneFitLog.shared.append("ensureBackup: \(file.name) is already silence, not backed up")
+                ToneZeroLog.shared.append("ensureBackup: \(file.name) is already silence, not backed up")
                 continue
             }
             try data.write(to: url, options: .atomic)
-            ToneFitLog.shared.append("ensureBackup: saved \(file.name)")
+            ToneZeroLog.shared.append("ensureBackup: saved \(file.name)")
         }
     }
 
@@ -1304,7 +1304,7 @@ final class CallRecordingToneService: ObservableObject {
         for (index, file) in files.enumerated() {
             guard let expected = tones.indices.contains(index) ? tones[index] : nil else { continue }
             guard verified.indices.contains(index), let actual = verified[index] else {
-                ToneFitLog.shared.append(
+                ToneZeroLog.shared.append(
                     "writeTones: could not re-read \(file.name) to verify; write channel reported success"
                 )
                 allVerified = false
@@ -1328,16 +1328,16 @@ final class CallRecordingToneService: ObservableObject {
         guard let loudness = ToneLoudnessMeter.measure(
             data, pathExtension: file.originalExtension
         ) else {
-            ToneFitLog.shared.append("writeTones: \(file.name) re-read is not decodable")
+            ToneZeroLog.shared.append("writeTones: \(file.name) re-read is not decodable")
             return false
         }
         guard loudness.isSilent else {
-            ToneFitLog.shared.append(
+            ToneZeroLog.shared.append(
                 "writeTones: \(file.name) still peaks at \(loudness.peakLabel) after the write"
             )
             return false
         }
-        ToneFitLog.shared.append(
+        ToneZeroLog.shared.append(
             "writeTones: \(file.name) reads back silent (peak \(loudness.peakLabel))"
         )
         return true

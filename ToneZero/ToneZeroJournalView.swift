@@ -5,12 +5,12 @@ import SwiftUI
 /// Rows are read-only on purpose. The only action is clearing the history, which
 /// affects nothing but this list — the backup and the tones on the device stay
 /// where they are.
-struct ToneFitJournalView: View {
+struct ToneZeroJournalView: View {
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var status = ToneFitStatusStore.shared
+    @ObservedObject private var status = ToneZeroStatusStore.shared
     @State private var confirmingClear = false
 
-    private var events: [ToneFitStatusStore.Event] {
+    private var events: [ToneZeroStatusStore.Event] {
         status.record.events.reversed()
     }
 
@@ -28,7 +28,7 @@ struct ToneFitJournalView: View {
                         }
                     }
                 } footer: {
-                    Text("Only changes are recorded, so this stays short. ToneFit is not always running: a missing entry means nothing was observed, not that nothing happened.")
+                    Text("Only changes are recorded, so this stays short. ToneZero is not always running: a missing entry means nothing was observed, not that nothing happened.")
                         .font(.footnote)
                 }
 
@@ -68,7 +68,7 @@ struct ToneFitJournalView: View {
         }
     }
 
-    private func row(_ event: ToneFitStatusStore.Event) -> some View {
+    private func row(_ event: ToneZeroStatusStore.Event) -> some View {
         HStack(spacing: 12) {
             Image(systemName: symbol(for: event.kind))
                 .foregroundStyle(tint(for: event.kind))
@@ -76,7 +76,7 @@ struct ToneFitJournalView: View {
             VStack(alignment: .leading, spacing: 2) {
                 label(for: event.kind)
                     .font(.subheadline)
-                Text(verbatim: ToneFitStamp.short(event.at))
+                Text(verbatim: ToneZeroStamp.short(event.at))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
@@ -84,7 +84,7 @@ struct ToneFitJournalView: View {
         .padding(.vertical, 2)
     }
 
-    private func label(for kind: ToneFitStatusStore.Event.Kind) -> Text {
+    private func label(for kind: ToneZeroStatusStore.Event.Kind) -> Text {
         switch kind {
         case .applied:
             Text("Silence applied")
@@ -105,7 +105,7 @@ struct ToneFitJournalView: View {
         }
     }
 
-    private func symbol(for kind: ToneFitStatusStore.Event.Kind) -> String {
+    private func symbol(for kind: ToneZeroStatusStore.Event.Kind) -> String {
         switch kind {
         case .applied: "speaker.slash.fill"
         case .restored: "arrow.uturn.backward.circle.fill"
@@ -118,7 +118,7 @@ struct ToneFitJournalView: View {
         }
     }
 
-    private func tint(for kind: ToneFitStatusStore.Event.Kind) -> Color {
+    private func tint(for kind: ToneZeroStatusStore.Event.Kind) -> Color {
         switch kind {
         case .applied, .lost: .orange
         case .restored, .verifiedSilent: .green
@@ -129,5 +129,5 @@ struct ToneFitJournalView: View {
 }
 
 #Preview {
-    ToneFitJournalView()
+    ToneZeroJournalView()
 }

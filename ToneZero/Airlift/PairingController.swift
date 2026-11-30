@@ -10,7 +10,7 @@ final class PairingController: ObservableObject {
 
     static let shared = PairingController()
 
-    private let hostName = "ToneFit"
+    private let hostName = "ToneZero"
     private let hostModel = "Mac17,7"   // device sees a Mac-like pairing host
     private let bindAddress = "0.0.0.0"
 
@@ -47,7 +47,7 @@ final class PairingController: ObservableObject {
         var errorDescription: String? {
             switch self {
             case .busy: return "Pairing is already in progress."
-            case .localNetworkDenied: return "Local Network permission is off. Enable it in Settings › ToneFit › Local Network."
+            case .localNetworkDenied: return "Local Network permission is off. Enable it in Settings › ToneZero › Local Network."
             case .zeroBytes: return "Pairing produced an empty file. Approve the pairing request, then try again."
             case let .failed(msg): return msg
             }
@@ -156,12 +156,12 @@ final class PairingController: ObservableObject {
         pairingStatus = "Starting local host…"
 
         Task {
-            ToneFitLog.shared.append("pairing: start requested; probing local network")
+            ToneZeroLog.shared.append("pairing: start requested; probing local network")
             _ = await localNetwork.request()
             guard running else { return }
 
             keepAlive.startAudio()
-            ToneFitLog.shared.append("pairing: keepAlive audio started (background audio mode)")
+            ToneZeroLog.shared.append("pairing: keepAlive audio started (background audio mode)")
             pairingStatus = "Broadcasting… open Settings to pair"
             runHost()
         }
@@ -180,7 +180,7 @@ final class PairingController: ObservableObject {
         )
 
         DispatchQueue.global(qos: .userInitiated).async {
-            ToneFitLog.shared.append(
+            ToneZeroLog.shared.append(
                 "pairing: host starting bind=\(bind) name=\(name) model=\(model) identity=\(altIRK.isEmpty ? "new" : "reused")"
             )
             var result = ALPairResult()
@@ -216,11 +216,11 @@ final class PairingController: ObservableObject {
 
             switch outcome {
             case let .success(devName, path):
-                ToneFitLog.shared.append(
+                ToneZeroLog.shared.append(
                     "pairing: host returned OK device=\(devName) file=\((path as NSString).lastPathComponent)"
                 )
             case let .failure(message):
-                ToneFitLog.shared.append("pairing: host returned FAILURE rc=\(rc) msg=\(message)")
+                ToneZeroLog.shared.append("pairing: host returned FAILURE rc=\(rc) msg=\(message)")
             }
 
             DispatchQueue.main.async {
@@ -236,7 +236,7 @@ final class PairingController: ObservableObject {
     }
 
     private func finish(_ outcome: Outcome) {
-        ToneFitLog.shared.append("pairing: finished, restoring idle state")
+        ToneZeroLog.shared.append("pairing: finished, restoring idle state")
         stopAdvertising()
         // Keep background alive for 5s so iOS doesn't kill the app before user returns from Settings
         DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) { [weak self] in
@@ -277,7 +277,7 @@ final class PairingController: ObservableObject {
         service.delegate = serviceLogger
         service.publish()
         netService = service
-        ToneFitLog.shared.append(
+        ToneZeroLog.shared.append(
             "pairing: advertising requested serviceID=\(serviceID) port=\(port) txtKeys=\(txt.keys.sorted())"
         )
         pairingStatus = "Advertising — open Settings › Privacy & Security › Developer Mode"
@@ -285,8 +285,8 @@ final class PairingController: ObservableObject {
 
     fileprivate func presentPin(_ pin: String) {
         pairingPIN = pin
-        pairingStatus = "Enter PIN \(pin) in Settings › Privacy & Security › Developer Mode › Pair with ToneFit"
-        ToneFitLog.shared.append(
+        pairingStatus = "Enter PIN \(pin) in Settings › Privacy & Security › Developer Mode › Pair with ToneZero"
+        ToneZeroLog.shared.append(
             "pairing: PIN GENERATED (value withheld) — a client connected and the handshake reached the PIN stage"
         )
     }
@@ -312,7 +312,7 @@ private let pairReadyCallback: ALPairReadyCb = { ctx, serviceID, port, keys, val
         }
     }
     DispatchQueue.main.async {
-        ToneFitLog.shared.append(
+        ToneZeroLog.shared.append(
             "pairing: listener ready serviceID=\(id) port=\(port) txtKeys=\(txt.keys.sorted())"
         )
         controller.startAdvertising(serviceID: id, port: Int32(port), txt: txt)
@@ -325,7 +325,7 @@ private let pairPinCallback: ALPairPinCb = { pin, ctx in
     let pinString = String(cString: pin)
     // Log from the callback thread: the main queue may be suspended while the
     // user is in Settings, which is precisely when this fires.
-    ToneFitLog.shared.append("pairing: PIN callback fired on background thread (value withheld)")
+    ToneZeroLog.shared.append("pairing: PIN callback fired on background thread (value withheld)")
     DispatchQueue.main.async {
         controller.presentPin(pinString)
     }
@@ -341,24 +341,24 @@ private func cStr(_ ptr: UnsafeMutablePointer<CChar>?) -> String {
 /// working broadcast, which is exactly the ambiguity we need to remove.
 private final class NetServiceLogger: NSObject, NetServiceDelegate {
     func netServiceDidPublish(_ sender: NetService) {
-        ToneFitLog.shared.append(
+        ToneZeroLog.shared.append(
             "pairing: bonjour PUBLISHED name=\(sender.name) port=\(sender.port)"
         )
     }
 
     func netService(_ sender: NetService, didNotPublish errorDict: [String: NSNumber]) {
-        ToneFitLog.shared.append(
+        ToneZeroLog.shared.append(
             "pairing: bonjour PUBLISH FAILED \(errorDict)"
         )
     }
 
     func netService(_ sender: NetService, didNotResolve errorDict: [String: NSNumber]) {
-        ToneFitLog.shared.append(
+        ToneZeroLog.shared.append(
             "pairing: bonjour RESOLVE FAILED \(errorDict)"
         )
     }
 
     func netServiceDidStop(_ sender: NetService) {
-        ToneFitLog.shared.append("pairing: bonjour stopped name=\(sender.name)")
+        ToneZeroLog.shared.append("pairing: bonjour stopped name=\(sender.name)")
     }
 }

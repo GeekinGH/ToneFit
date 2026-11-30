@@ -1,13 +1,14 @@
 import SwiftUI
 import UIKit
 
-struct ToneFitRootView: View {
+struct ToneZeroRootView: View {
     @StateObject private var service = CallRecordingToneService.shared
-    @ObservedObject private var status = ToneFitStatusStore.shared
+    @ObservedObject private var status = ToneZeroStatusStore.shared
     @Environment(\.scenePhase) private var scenePhase
     @State private var showingAbout = false
     @State private var showingAirliftSetup = false
     @State private var showingJournal = false
+    @State private var showingOnboarding = false
     @State private var pendingWrite: PendingWrite?
 
     var body: some View {
@@ -64,7 +65,7 @@ struct ToneFitRootView: View {
                 Text(mismatchMessage(mismatch))
             }
             .background(Color(.systemGroupedBackground))
-            .navigationTitle("ToneFit")
+            .navigationTitle("ToneZero")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -79,6 +80,11 @@ struct ToneFitRootView: View {
         }
         .onAppear {
             service.refresh()
+            // First install opens the guided setup. It is skippable and never
+            // auto-opens again once completed or skipped.
+            if !ToneZeroOnboarding.isDone {
+                showingOnboarding = true
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             // Coming back from Settings is how Wi-Fi gets turned on, so the
@@ -89,15 +95,20 @@ struct ToneFitRootView: View {
             }
         }
         .sheet(isPresented: $showingAbout) {
-            ToneFitAboutView()
+            ToneZeroAboutView()
         }
         .sheet(isPresented: $showingAirliftSetup, onDismiss: {
             service.refresh()
         }) {
-            ToneFitAirliftSetupView()
+            ToneZeroAirliftSetupView()
         }
         .sheet(isPresented: $showingJournal) {
-            ToneFitJournalView()
+            ToneZeroJournalView()
+        }
+        .sheet(isPresented: $showingOnboarding, onDismiss: {
+            service.refresh()
+        }) {
+            ToneZeroOnboardingView()
         }
         .alert(
             "Operation Failed",
@@ -241,12 +252,12 @@ struct ToneFitRootView: View {
             return ""
         case .unverified:
             return String(
-                format: String(localized: "%@ has not been tested with ToneFit. The tone files may or may not be readable. You can still try — nothing is written unless the read succeeds."),
+                format: String(localized: "%@ has not been tested with ToneZero. The tone files may or may not be readable. You can still try — nothing is written unless the read succeeds."),
                 SystemCompatibility.currentVersionDescription
             )
         case .knownUnsupported:
             return String(
-                format: String(localized: "%@ is below the system range ToneFit was built for, so the tone files are unlikely to be reachable. You can still try at your own risk."),
+                format: String(localized: "%@ is below the system range ToneZero was built for, so the tone files are unlikely to be reachable. You can still try at your own risk."),
                 SystemCompatibility.currentVersionDescription
             )
         }
@@ -281,7 +292,7 @@ struct ToneFitRootView: View {
                 .font(.headline)
                 .foregroundStyle(.orange)
 
-            Text("ToneFit reaches the system tone files through the LocalDevVPN tunnel, and that tunnel does not work over cellular. Backing up, silencing, restoring and checking all need Wi-Fi.")
+            Text("ToneZero reaches the system tone files through the LocalDevVPN tunnel, and that tunnel does not work over cellular. Backing up, silencing, restoring and checking all need Wi-Fi.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
@@ -298,7 +309,7 @@ struct ToneFitRootView: View {
                 .font(.headline)
                 .foregroundStyle(.orange)
 
-            Text("Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneFit. Backing up, silencing, restoring and checking all need this tunnel.")
+            Text("Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneZero. Backing up, silencing, restoring and checking all need this tunnel.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
@@ -316,7 +327,7 @@ struct ToneFitRootView: View {
                 .font(.headline)
                 .foregroundStyle(.orange)
 
-            Text("The tunnel appears connected but ToneFit cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again. This is not a pairing problem.")
+            Text("The tunnel appears connected but ToneZero cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again. This is not a pairing problem.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
@@ -385,7 +396,7 @@ struct ToneFitRootView: View {
         let system = ProcessInfo.processInfo.operatingSystemVersion
         let platform = UIDevice.current.userInterfaceIdiom == .pad ? "iPadOS" : "iOS"
         let systemText = "\(platform) \(system.majorVersion).\(system.minorVersion).\(system.patchVersion)"
-        return "\(systemText)  ToneFit v\(appVersion)"
+        return "\(systemText)  ToneZero v\(appVersion)"
     }
 
     /// Marketing version plus build number, e.g. `2.5.1 (9)`.
@@ -422,7 +433,7 @@ struct ToneFitRootView: View {
     /// Two independent actions instead of one switch: silence the tones, and
     /// either back up the originals (when no backup exists yet) or restore
     /// them. The buttons no longer double as state indicators — the card above
-    /// says what ToneFit last knows, so a wrong-looking button can no longer
+    /// says what ToneZero last knows, so a wrong-looking button can no longer
     /// imply a wrong state.
     private var toneActions: some View {
         VStack(spacing: 14) {
@@ -495,7 +506,7 @@ struct ToneFitRootView: View {
         .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
     }
 
-    /// What ToneFit last knows about the device, stated in words instead of
+    /// What ToneZero last knows about the device, stated in words instead of
     /// being inferred from which button is on screen.
     ///
     /// Everything here comes from recorded events, so it describes the last
@@ -526,6 +537,7 @@ struct ToneFitRootView: View {
                         .font(.subheadline.weight(.semibold))
                 }
                 .buttonStyle(.bordered)
+                .tint(.orange)
                 .controlSize(.regular)
                 .frame(minWidth: 84, minHeight: 36)
                 .disabled(service.isBusy)
@@ -546,7 +558,7 @@ struct ToneFitRootView: View {
         .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
     }
 
-    private var displayState: ToneFitDisplayState {
+    private var displayState: ToneZeroDisplayState {
         status.displayState(backupReady: service.backupReady)
     }
 
@@ -589,13 +601,13 @@ struct ToneFitRootView: View {
         case .untouched:
             return String(localized: "Nothing has been applied on this device yet.")
         case .silencedVerified(let at):
-            return String(format: String(localized: "Confirmed %@"), ToneFitStamp.short(at))
+            return String(format: String(localized: "Confirmed %@"), ToneZeroStamp.short(at))
         case .silencedUnverified(let at):
-            return String(format: String(localized: "Applied %@ · not checked since"), ToneFitStamp.short(at))
+            return String(format: String(localized: "Applied %@ · not checked since"), ToneZeroStamp.short(at))
         case .silencedAfterRestart(let at):
             return String(
                 format: String(localized: "Applied %@ · the phone restarted afterwards, so iOS may have put the tones back"),
-                ToneFitStamp.short(at)
+                ToneZeroStamp.short(at)
             )
         case .silencedLegacy:
             return String(localized: "An original-tone backup exists, but this version has no record of the change.")
@@ -603,12 +615,12 @@ struct ToneFitRootView: View {
             guard let at else {
                 return String(localized: "The original tones are in place.")
             }
-            return String(format: String(localized: "Confirmed %@"), ToneFitStamp.short(at))
+            return String(format: String(localized: "Confirmed %@"), ToneZeroStamp.short(at))
         case let .lost(appliedAt, foundAt):
             return String(
                 format: String(localized: "Applied %@ · found original %@"),
-                ToneFitStamp.short(appliedAt),
-                ToneFitStamp.short(foundAt)
+                ToneZeroStamp.short(appliedAt),
+                ToneZeroStamp.short(foundAt)
             )
         }
     }
@@ -635,7 +647,7 @@ struct ToneFitRootView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(message)
                     .font(.headline)
-                Text("Working… keep ToneFit open.")
+                Text("Working… keep ToneZero open.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -652,7 +664,7 @@ struct ToneFitRootView: View {
             Label("Airlift Setup Required", systemImage: "link.badge.plus")
                 .font(.headline)
 
-            Text("Pair this iPhone and connect LocalDevVPN to allow ToneFit to access the recording tone files.")
+            Text("Pair this iPhone and connect LocalDevVPN to allow ToneZero to access the recording tone files.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
 
@@ -706,5 +718,5 @@ private enum PendingWrite: String, Identifiable {
 }
 
 #Preview {
-    ToneFitRootView()
+    ToneZeroRootView()
 }

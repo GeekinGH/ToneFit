@@ -2,7 +2,7 @@ import Foundation
 import UIKit
 
 /// How well this iOS release has been verified against the AirTraffic sandbox
-/// escape ToneFit relies on.
+/// escape ToneZero relies on.
 ///
 /// A verdict is advisory, never a gate. A release we have not tested may still
 /// expose the tone files; the only authoritative answer is an actual read.
@@ -32,7 +32,7 @@ enum SystemCompatibility {
     /// operation is refused on the strength of this value.
     static var isSupported: Bool { support == .supported }
 
-    /// On-device pairing (Settings › Developer Mode › Pair with ToneFit) is
+    /// On-device pairing (Settings › Developer Mode › Pair with ToneZero) is
     /// only offered on iOS 27 and later. Below that the pairing file has to be
     /// generated on a computer (iloader or idevice_pair) and imported.
     static var supportsOnDevicePairing: Bool {

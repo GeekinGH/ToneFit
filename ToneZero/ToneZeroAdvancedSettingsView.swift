@@ -6,7 +6,7 @@ import SwiftUI
 /// build-time default (see issues #5/#7/#8 — connection refused on
 /// 172.16.0.1 / 10.7.0.1). Here they can see the live interface state and set a
 /// custom device IP that is dialed before any tone operation.
-struct ToneFitAdvancedSettingsView: View {
+struct ToneZeroAdvancedSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var customHost: String = TargetHostConfig.custom ?? ""
     @State private var validationError: String?
@@ -124,7 +124,7 @@ struct ToneFitAdvancedSettingsView: View {
         guard validationError == nil else { return }
         let trimmed = customHost.trimmingCharacters(in: .whitespacesAndNewlines)
         TargetHostConfig.custom = trimmed.isEmpty ? nil : trimmed
-        ToneFitLog.shared.append("loopback: custom target host set to '\(TargetHostConfig.effective)'")
+        ToneZeroLog.shared.append("loopback: custom target host set to '\(TargetHostConfig.effective)'")
         // Apply immediately so the next tone operation uses it without a relaunch.
         NetworkStatus.syncTargetHostsToAirlift()
         interfaces = NetworkStatus.interfaces()
@@ -135,12 +135,12 @@ struct ToneFitAdvancedSettingsView: View {
         TargetHostConfig.custom = nil
         customHost = ""
         validationError = nil
-        ToneFitLog.shared.append("loopback: custom target host cleared, using '\(TargetHostConfig.buildDefault)'")
+        ToneZeroLog.shared.append("loopback: custom target host cleared, using '\(TargetHostConfig.buildDefault)'")
         NetworkStatus.syncTargetHostsToAirlift()
         savedNotice = String(localized: "Reset to default")
     }
 }
 
 #Preview {
-    ToneFitAdvancedSettingsView()
+    ToneZeroAdvancedSettingsView()
 }

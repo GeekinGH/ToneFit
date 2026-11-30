@@ -1,12 +1,16 @@
-# ToneFit
+# ToneZero (formerly ToneFit)
 
 > English | [简体中文](README_zh-CN.md)
+
+> This project was renamed from ToneFit. If you are looking for the old name
+> ToneFit or the bundle ID `com.tonefit.app`, this is the same project at
+> version 2.0.0.
 
 Silence the iPhone/iPad call-recording disclosure tones with a silent file
 generated **from the device's own originals** — same codec, sample rate,
 channels and duration.
 
-ToneFit is a rework of [AirBeep](https://github.com/LinkPass888/AirBeep). It keeps
+ToneZero is a rework of [AirBeep](https://github.com/LinkPass888/AirBeep). It keeps
 AirBeep's on-device pairing / tunnel / container-access pipeline and replaces the
 core with three ideas:
 
@@ -14,7 +18,7 @@ core with three ideas:
   detects its real format, and generates a silent tone with the same codec, sample
   rate, channels and frame count through iOS system audio APIs. A bundled fixed
   file is never written.
-- **A backup-and-spec safety gate.** Before writing, ToneFit compares each
+- **A backup-and-spec safety gate.** Before writing, ToneZero compares each
   original with its backup. Identical bytes pass immediately; if the bytes differ
   it checks the decoded waveform and the audio spec instead, so a rewritten
   container timestamp does not block the write. Only a genuine spec mismatch
@@ -22,12 +26,12 @@ core with three ideas:
   audible waveform, so a silent file is never filed as an "original".
 - **Silence judged by waveform.** Check decodes the file on the device and
   measures its peak level: at or below −60 dBFS it is silent. Nothing is compared
-  byte-for-byte with a file ToneFit wrote, so silence from another tool or an
+  byte-for-byte with a file ToneZero wrote, so silence from another tool or an
   earlier install is recognized too.
 
-> **Status: v1.5.0** — pairing, silencing and normal call recording verified
+> **Status: v2.0.0** — pairing, silencing and normal call recording verified
 > together on a real device. The unsigned IPA is published on the
-> [Releases page](https://github.com/GeekinGH/ToneFit/releases), or add the
+> [Releases page](https://github.com/GeekinGH/ToneZero/releases), or add the
 > [source](#install) in your signing tool and update from there. The legal
 > notice, attribution, repository/source addresses and log toggle are also
 > shown inside the app, so a forwarded IPA still carries them.
@@ -36,8 +40,8 @@ core with three ideas:
 
 ## Contents
 
-- [Why ToneFit exists](#why-tonefit-exists)
-- [ToneFit vs AirBeep](#tonefit-vs-airbeep)
+- [Why ToneZero exists](#why-tonezero-exists)
+- [ToneZero vs AirBeep](#tonezero-vs-airbeep)
   - [Side-by-side flow](#side-by-side-flow)
   - [Difference table](#difference-table)
   - [Why the format matters](#why-the-format-matters)
@@ -61,9 +65,9 @@ core with three ideas:
 
 ---
 
-## Why ToneFit exists
+## Why ToneZero exists
 
-ToneFit began with a recording that never arrived. AirBeep reported success; on
+ToneZero began with a recording that never arrived. AirBeep reported success; on
 a test call the tone at the start of the call really was gone, but when that
 tone finished **the recording stopped too, and no recording file was produced**.
 The silence had been written — it simply did not match the phone's original
@@ -77,7 +81,7 @@ across languages and versions. Writing a PCM file over an Opus tone, or a file
 of the wrong duration, triggers exactly that failure: *the tone is gone and the
 recording is gone with it*.
 
-ToneFit removes the mismatch by never shipping a "one size fits all" silence
+ToneZero removes the mismatch by never shipping a "one size fits all" silence
 file for the actual write. It reads the original on the device, detects its
 exact format, and generates a silent tone with the same codec, sample rate,
 channels and frame count. The format and duration always fit that device, so
@@ -88,11 +92,11 @@ file with its own bundled silence. Silence written by another tool, or written
 before the app's cache was cleared, never matched — so an already-silent device
 reported "the originals are still in place". The same comparison decided what to
 back up, so a silent file could be stored as the original, and a restore would
-put silence back. ToneFit stops asking "is this the file I wrote" and asks "does
+put silence back. ToneZero stops asking "is this the file I wrote" and asks "does
 this file have sound": decode the waveform and measure the peak. That is the
 main change in v1.1.7.
 
-## ToneFit vs AirBeep
+## ToneZero vs AirBeep
 
 ### Side-by-side flow
 
@@ -108,7 +112,7 @@ flowchart TB
         A6 --> A7
     end
 
-    subgraph T["ToneFit — generated, spec-matched silence"]
+    subgraph T["ToneZero — generated, spec-matched silence"]
         T1["Read original tone"] --> T2["Detect codec · rate<br/>channels · frames"]
         T2 --> T3["Generate matching silence<br/>same container · codec · frames"]
         T3 --> T4{"Gate: bytes equal,<br/>or spec + waveform match?"}
@@ -121,7 +125,7 @@ flowchart TB
 
 ### Difference table
 
-| | AirBeep | ToneFit |
+| | AirBeep | ToneZero |
 |---|---|---|
 | Silence source | Fixed files in app bundle (`*.caf` / `*.m4a`) | Generated on the device from the original tone |
 | Format detection | None | Detects codec, sample rate, channels, frames at runtime |
@@ -145,7 +149,7 @@ The two tones are not the same kind of audio:
 - **Stop tone** (`StopDisclosure.caf`) — an Opus-format CAF on current devices.
 
 Writing a PCM CAF over an Opus tone changes the encoding the system expects.
-That is the exact failure mode ToneFit is built to avoid: the generated silence
+That is the exact failure mode ToneZero is built to avoid: the generated silence
 is re-encoded into the same format the original used (Opus CAF or AAC M4A),
 with the same number of frames.
 
@@ -158,7 +162,7 @@ sample rate, the generated silence follows.
 ```mermaid
 flowchart TB
     A["① Pair · connect LocalDevVPN<br/>verify by reading a container"]
-    A --> B["② Read the original tones<br/>back up to ToneFitBackups"]
+    A --> B["② Read the original tones<br/>back up to ToneZeroBackups"]
     B --> C["③ Detect the format<br/>codec · rate · channels"]
     C --> D["④ Generate the silence<br/>same codec · same frames"]
     D --> E{"⑤ Gate: bytes equal,<br/>or spec + waveform match?"}
@@ -171,9 +175,9 @@ flowchart TB
     B -. restore anytime .-> L["Write the originals back"]
 ```
 
-1. Pair the device and connect LocalDevVPN. ToneFit confirms the tunnel by
+1. Pair the device and connect LocalDevVPN. ToneZero confirms the tunnel by
    actually reading a system container, not by trusting LocalDevVPN's own status.
-2. Read the start and stop tones and back them up to `Documents/ToneFitBackups`.
+2. Read the start and stop tones and back them up to `Documents/ToneZeroBackups`.
    Existing `AirBeepBackups` folders are migrated on first launch. Only files
    with an audible waveform are kept as originals, so a tone that is already
    silent is never filed as the original.
@@ -228,24 +232,40 @@ appear as updates inside the tool, with no IPA to hunt down by hand.
 Add this to the sources list in SideStore, AltStore, Feather or LiveContainer:
 
 ```
-https://raw.githubusercontent.com/GeekinGH/ToneFit/main/altstore-source.json
+https://raw.githubusercontent.com/GeekinGH/ToneZero/main/altstore-source.json
 ```
 
-ToneFit then appears in the tool, ready to install, and every release here shows
+ToneZero then appears in the tool, ready to install, and every release here shows
 up as an update. The source file is rewritten by the build after each release and
 only lists installers attached to releases in this repository.
 
 ### Option 2 — Download by hand
 
-1. Take the latest `ToneFit-v*-unsigned.ipa` from
-   [Releases](https://github.com/GeekinGH/ToneFit/releases).
+1. Take the latest `ToneZero-v*-unsigned.ipa` from
+   [Releases](https://github.com/GeekinGH/ToneZero/releases).
 2. Sideload it with your own certificate (e.g. SideStore / LiveContainer).
-3. Open ToneFit. The bundle ID is `com.tonefit.app`, so reinstalling keeps your
-   pairing file and backups.
+3. Open ToneZero. The bundle ID is `com.tonezero.app`, which makes it a different
+   app from the old ToneFit (`com.tonefit.app`): backups and state are **not**
+   inherited. Do the one-time hand-off below. First launch opens a step-by-step
+   setup wizard that walks through pairing, backup and silencing.
 
 The build is **unsigned** — not notarized, not on the App Store. A signing tool
 re-signs it with your certificate, so the download carries no signature of its
 own.
+
+### Migrating from ToneFit (one time)
+
+The new bundle ID makes ToneZero a separate app with an empty Documents
+container, so old data is not carried over automatically. Hand it off once:
+
+1. In the old ToneFit, export a ZIP under **Settings › Pairing & Files › Backup
+   Files** to keep the originals and pairing file.
+2. Install and open ToneZero; in the wizard's pairing step import that pairing
+   plist (or pair again from scratch).
+3. Switch the system language once so iOS regenerates the original tones, then
+   tap **Back Up Original Tones** in ToneZero.
+4. Silence → check → place a test call; once confirmed, uninstall the old
+   ToneFit.
 
 ## Usage — step by step
 
@@ -253,7 +273,7 @@ The home screen is a status line, two buttons and a link:
 
 | Element | What it is |
 |---|---|
-| **Status line** | What ToneFit last recorded — *Silenced · confirmed*, *Silenced · not confirmed after a restart*, *Silence is gone*, and so on — with a small **Check** button on the right |
+| **Status line** | What ToneZero last recorded — *Silenced · confirmed*, *Silenced · not confirmed after a restart*, *Silence is gone*, and so on — with a small **Check** button on the right |
 | **Primary button** | **Silence recording tone**, or **Reapply silence** once silence has been applied; becomes **Silence failed — tap to fix** when a check finds the originals back |
 | **Second button** | **Back Up Original Tones**, or **Restore original tone** once a backup exists |
 | **Change log** | Timestamped list of what happened: applied, restored, restarted, checked |
@@ -285,11 +305,11 @@ on the home screen. Tap **Open Airlift Setup** to continue with pairing.
 
 1. Tap **Start pairing**. The app broadcasts and waits — the button shows
    "Waiting for pairing…".
-2. Open **Settings › Privacy & Security › Developer Mode › Pair with ToneFit**.
+2. Open **Settings › Privacy & Security › Developer Mode › Pair with ToneZero**.
 3. **Enter the unlock passcode first.** The six-dot screen wants the device
    passcode, not a pairing code.
 4. Only then does the device connect, and a pairing code appears **inside
-   ToneFit** (not in Settings). Type it back into the Settings page.
+   ToneZero** (not in Settings). Type it back into the Settings page.
 
 > **Do not wait for a code on that page.** Those six dots are the unlock
 > passcode. An earlier version of this README wrongly concluded that on-device
@@ -307,15 +327,15 @@ Use this when on-device pairing is not available (for example below iOS 27):
 
 ### Step 2 — Connect LocalDevVPN and verify from the app
 
-LocalDevVPN showing "Connected" is **not** the same as ToneFit being able to
-use the tunnel. ToneFit verifies the connection by actually reading the
+LocalDevVPN showing "Connected" is **not** the same as ToneZero being able to
+use the tunnel. ToneZero verifies the connection by actually reading the
 PosterBoard container through the tunnel; only that check turns the app to
 "Connected" state.
 
 1. In Airlift Setup, tap **Open LocalDevVPN**, then tap **Connect** there.
-2. Return to ToneFit and tap **Check and enter**. The screen shows the Wi-Fi
+2. Return to ToneZero and tap **Check and enter**. The screen shows the Wi-Fi
    and tunnel addresses so you can confirm the tunnel is up.
-3. If ToneFit still reports it cannot connect **even though LocalDevVPN shows
+3. If ToneZero still reports it cannot connect **even though LocalDevVPN shows
    Connected**, **reboot the iPhone** and retry the check — a stale background
    tunnel state is the usual cause. This was observed and resolved on a real
    device after importing a pairing file.
@@ -324,19 +344,19 @@ PosterBoard container through the tunnel; only that check turns the app to
 ### Step 3 — Back up the originals
 
 On the home screen, tap **Back Up Original Tones**. This copies the current
-start and stop tones into the app's Documents directory (`ToneFitBackups`).
+start and stop tones into the app's Documents directory (`ToneZeroBackups`).
 Backups in the older `AirBeepBackups` folder are migrated automatically.
 
 Only files with an **audible waveform** are backed up. If the device is already
 silent — because another tool wrote it, or a restore did not finish — that file
 is not filed as an "original", so a later restore cannot write silence back.
 
-Do this **before** silencing. ToneFit also backs up automatically when you
+Do this **before** silencing. ToneZero also backs up automatically when you
 silence, but an explicit first backup is the safest path.
 
 ### Step 4 — Silence the tones
 
-Tap **Silence recording tone**. ToneFit will:
+Tap **Silence recording tone**. ToneZero will:
 
 - read the originals,
 - detect their exact format and duration,
@@ -345,16 +365,16 @@ Tap **Silence recording tone**. ToneFit will:
   and audible waveform, let the write continue, and
 - write the silence.
 
-If the byte content changed but the spec is the same, ToneFit records the
+If the byte content changed but the spec is the same, ToneZero records the
 difference and continues. If the spec really changed, it asks you to choose:
 use the tone currently on the device as the new original, or restore the older
 backup. Nothing is written until you decide. If the tone cannot be decoded or
-the backup holds silence, ToneFit refuses to write rather than risk breaking
+the backup holds silence, ToneZero refuses to write rather than risk breaking
 call recording. Keep the app open until the operation finishes.
 
 ### Step 5 — Check the result
 
-Tap **Check** in the status card. ToneFit reads the tone files back, decodes them
+Tap **Check** in the status card. ToneZero reads the tone files back, decodes them
 and measures their peak level — it no longer compares them byte-for-byte against
 silence it generated itself, so silence written by another tool, or by an earlier
 install, counts as silence too.
@@ -378,7 +398,7 @@ the silence is broken.
 
 ### What the status line means
 
-It is a record, not a live reading. ToneFit is not a background service: it only
+It is a record, not a live reading. ToneZero is not a background service: it only
 observes while it is open, so the line describes the last thing it knows, always
 with a timestamp.
 
@@ -403,7 +423,7 @@ it to write the originals back.
 
 If the backups were ever lost, changing the system language once
 (Settings › General › Language & Region) makes iOS regenerate the original
-tones; reopen ToneFit afterwards.
+tones; reopen ToneZero afterwards.
 
 ### Loopback settings
 
@@ -425,7 +445,7 @@ forwarded IPA still carries all of this.
 ## Limits and things to know
 
 - **Start/stop tones only — the periodic tone in a long recording cannot be removed.** Apple states that both parties hear the notice when recording starts and that **the notice replays periodically during the call**, with no way to silence it. In practice, one long call produced the same chime at roughly **4, 12, 19, 27, 34 and 41 minutes and 1h04m** (intervals vary and are not exact), audible to **both participants**.
-  - That sound is `recurringDisclosureTwinkle.caf`, hardcoded at `/System/Library/PrivateFrameworks/TelephonyUtilities.framework/` on the **sealed, root-owned, boot-verified system volume**. The files ToneFit can silence live in `/var/mobile/Library/CallServices/Greetings/default/` (the user domain). The two are on different volumes — **sandbox escapes such as Airlift can only write the user domain, never the system volume**. This is outside the exploit's reach, not a permission or path problem; bypassing it would mean modifying an integrity-protected file, an entirely different attack surface.
+  - That sound is `recurringDisclosureTwinkle.caf`, hardcoded at `/System/Library/PrivateFrameworks/TelephonyUtilities.framework/` on the **sealed, root-owned, boot-verified system volume**. The files ToneZero can silence live in `/var/mobile/Library/CallServices/Greetings/default/` (the user domain). The two are on different volumes — **sandbox escapes such as Airlift can only write the user domain, never the system volume**. This is outside the exploit's reach, not a permission or path problem; bypassing it would mean modifying an integrity-protected file, an entirely different attack surface.
   - **Result: the periodic reminder still sounds during long calls even after start/stop are silenced.** The only reliable workaround today is to **record in segments shorter than four minutes**.
 - **Equal-length silence.** The generated silence matches the original's
   duration, so the app never writes a shorter or longer file.
@@ -435,7 +455,7 @@ forwarded IPA still carries all of this.
   greetings are re-installed from the system asset store on boot: after one
   reboot the files came back at their original sizes and peaks, one of them
   byte-identical to the backup. The silence does not survive a restart, so
-  re-apply it (or check first) after rebooting. ToneFit now detects the restart
+  re-apply it (or check first) after rebooting. ToneZero now detects the restart
   on its own and says so on the home screen instead of reporting a silence that
   is no longer there.
 - **Do not update iOS past the supported range.** Newer versions may close the
@@ -450,17 +470,17 @@ forwarded IPA still carries all of this.
 
 | Symptom | What to do |
 |---|---|
-| Stuck on six dots, or "Waiting for pairing…" with no code | That page wants the **unlock passcode**, not the pairing code. Enter the passcode; the device then connects and the pairing code appears inside ToneFit. If it still fails, import a computer-generated pairing file. |
+| Stuck on six dots, or "Waiting for pairing…" with no code | That page wants the **unlock passcode**, not the pairing code. Enter the passcode; the device then connects and the pairing code appears inside ToneZero. If it still fails, import a computer-generated pairing file. |
 | "System version not verified" card | The app does not hard-block the system. Tap **Continue Anyway** to allow this session only (nothing is permanently unlocked), then check or silence as usual. The actual read decides whether the tone files are reachable. |
 | "Wi-Fi Required" card | Connect to Wi-Fi. The tone files are reached through the LocalDevVPN tunnel, which cannot run over cellular, so backup, silence, restore and check all stop immediately without it. The card clears itself once Wi-Fi is up (return to the app, or reopen it). |
-| "Loopback Tunnel Required" card | Wi-Fi is on but no tunnel was detected. Open LocalDevVPN, tap Connect, then return to ToneFit; the card clears itself. Wi-Fi alone is not enough to reach the tone files. |
-| "The loopback tunnel is not responding", or an operation reports the tunnel cannot be reached | The tunnel interface exists but ToneFit's real probe (a device container read, at most 3 s) failed or timed out — this is the "LocalDevVPN shows Connected but it does not work" case. Disconnect and reconnect LocalDevVPN, or **reboot the iPhone**, then retry. This is not a pairing problem. If the tunnel address is on an unexpected subnet, set the correct Device IP in **Loopback Settings**. |
+| "Loopback Tunnel Required" card | Wi-Fi is on but no tunnel was detected. Open LocalDevVPN, tap Connect, then return to ToneZero; the card clears itself. Wi-Fi alone is not enough to reach the tone files. |
+| "The loopback tunnel is not responding", or an operation reports the tunnel cannot be reached | The tunnel interface exists but ToneZero's real probe (a device container read, at most 3 s) failed or timed out — this is the "LocalDevVPN shows Connected but it does not work" case. Disconnect and reconnect LocalDevVPN, or **reboot the iPhone**, then retry. This is not a pairing problem. If the tunnel address is on an unexpected subnet, set the correct Device IP in **Loopback Settings**. |
 | Cannot find Airlift Setup in Settings | It is not in system Settings. It lives in the app: as a home-screen card after a tone operation fails for lack of pairing, or under **Settings (gear icon) › Pairing & Files › Airlift Setup**. |
-| LocalDevVPN shows Connected but ToneFit reports it cannot connect | See "The loopback tunnel is not responding" above. You can also tap **Check and enter** in Airlift Setup to verify the tunnel on its own. If it still fails, **reboot the iPhone** and retry. |
+| LocalDevVPN shows Connected but ToneZero reports it cannot connect | See "The loopback tunnel is not responding" above. You can also tap **Check and enter** in Airlift Setup to verify the tunnel on its own. If it still fails, **reboot the iPhone** and retry. |
 | "Refusing to write: … does not match its backup" | The original changed after backup. Restore the originals, then back up again. |
 | Tones are audible again after a reboot | iOS re-installs the default greetings on boot. The home screen shows "The phone restarted" once it notices; tap **Check** to confirm, then apply the silence again. Your backup is still valid, so nothing has to be re-backed up. |
 | Check says no tone file could be read | The loopback check passed, so this is not a connection problem — the read channel is unavailable on that iOS release. Retry later; if it persists, make a test call to judge by ear and confirm recording still works. |
-| Check says the result is only partial | A required file could not be read, or could not be decoded. ToneFit will not claim a verified silence on partial evidence; run the check again. |
+| Check says the result is only partial | A required file could not be read, or could not be decoded. ToneZero will not claim a verified silence on partial evidence; run the check again. |
 | Lost backups | Change the system language once to regenerate the originals, then back up again. |
 
 ## Privacy
@@ -498,7 +518,7 @@ original `LICENSE` is preserved. Credit to the AirBeep, AirCard, AirliftSilence
 and Placard contributors for the pairing, tunnel, sandbox file-access work and
 the original disclosure-tone research.
 
-ToneFit's change is dynamic, spec-matched silence generation plus a backup-and-spec
+ToneZero's change is dynamic, spec-matched silence generation plus a backup-and-spec
 safety gate. Licensed under GPL-3.0 — see [LICENSE](LICENSE).
 
 Because the IPA gets forwarded, **Settings › About & License** inside the app

@@ -6,7 +6,7 @@ import UIKit
 
 /// Completes the two prerequisites used by the AirLift backend:
 /// an on-device pairing record and the LocalDevVPN loopback connection.
-struct ToneFitAirliftSetupView: View {
+struct ToneZeroAirliftSetupView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var pairing = PairingController.shared
     @StateObject private var wifiMonitor = AirliftWiFiMonitor()
@@ -138,7 +138,7 @@ struct ToneFitAirliftSetupView: View {
             return
         }
         let adopted = PairingController.syncCanonicalPairingFile(from: url.path)
-        ToneFitLog.shared.append("imported pairing file: \(url.path)")
+        ToneZeroLog.shared.append("imported pairing file: \(url.path)")
         if FileManager.default.fileExists(atPath: adopted) {
             paired = true
             pairingError = nil
@@ -155,7 +155,7 @@ struct ToneFitAirliftSetupView: View {
                 .foregroundStyle(.green)
             Text("Airlift Ready")
                 .font(.largeTitle.bold())
-            Text("Pairing and LocalDevVPN are ready. Return to ToneFit to read or change the recording tones.")
+            Text("Pairing and LocalDevVPN are ready. Return to ToneZero to read or change the recording tones.")
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Spacer()
@@ -185,7 +185,7 @@ struct ToneFitAirliftSetupView: View {
             try? fm.createDirectory(at: safetyDirectory, withIntermediateDirectories: true)
             try? fm.removeItem(at: safety)
             try? fm.copyItem(at: target, to: safety)
-            ToneFitLog.shared.append("pairing: saved pre-pairing safety copy")
+            ToneZeroLog.shared.append("pairing: saved pre-pairing safety copy")
         }
 
         Task {
@@ -199,7 +199,7 @@ struct ToneFitAirliftSetupView: View {
                 if hadExisting, fm.fileExists(atPath: safety.path) {
                     try? fm.removeItem(at: target)
                     try? fm.copyItem(at: safety, to: target)
-                    ToneFitLog.shared.append("pairing: restored previous pairing file after failure")
+                    ToneZeroLog.shared.append("pairing: restored previous pairing file after failure")
                 }
                 pairingError = error.localizedDescription
             }
@@ -271,5 +271,5 @@ struct PairingFilePickerView: UIViewControllerRepresentable {
 }
 
 #Preview {
-    ToneFitAirliftSetupView()
+    ToneZeroAirliftSetupView()
 }

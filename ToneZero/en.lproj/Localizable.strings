@@ -2,11 +2,11 @@
 "Done" = "Done";
 "Cancel" = "Cancel";
 "Pair this iPhone" = "Pair this iPhone";
-"Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneFit." = "Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneFit.";
+"Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneZero." = "Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneZero.";
 "Waiting for pairing…" = "Waiting for pairing…";
 "Start pairing" = "Start pairing";
 "Connect LocalDevVPN" = "Connect LocalDevVPN";
-"Open LocalDevVPN, tap Connect, then return to ToneFit." = "Open LocalDevVPN, tap Connect, then return to ToneFit.";
+"Open LocalDevVPN, tap Connect, then return to ToneZero." = "Open LocalDevVPN, tap Connect, then return to ToneZero.";
 "Open LocalDevVPN" = "Open LocalDevVPN";
 "Pair again" = "Pair again";
 "Checking connection…" = "Checking connection…";
@@ -38,14 +38,14 @@
 "Could not verify %@ after writing." = "Could not verify %@ after writing.";
 "Airlift Setup" = "Airlift Setup";
 "Airlift Setup Required" = "Airlift Setup Required";
-"Pair this iPhone and connect LocalDevVPN to allow ToneFit to access the recording tone files." = "Pair this iPhone and connect LocalDevVPN to allow ToneFit to access the recording tone files.";
+"Pair this iPhone and connect LocalDevVPN to allow ToneZero to access the recording tone files." = "Pair this iPhone and connect LocalDevVPN to allow ToneZero to access the recording tone files.";
 "Open Airlift Setup" = "Open Airlift Setup";
 "Airlift Ready" = "Airlift Ready";
-"Pairing and LocalDevVPN are ready. Return to ToneFit to read or change the recording tones." = "Pairing and LocalDevVPN are ready. Return to ToneFit to read or change the recording tones.";
+"Pairing and LocalDevVPN are ready. Return to ToneZero to read or change the recording tones." = "Pairing and LocalDevVPN are ready. Return to ToneZero to read or change the recording tones.";
 "About" = "About";
 "Telegram Channel" = "Telegram Channel";
 "Follow Channel" = "Follow Channel";
-"About ToneFit" = "About ToneFit";
+"About ToneZero" = "About ToneZero";
 "Introduction" = "Introduction";
 "iOS/iPadOS 18.0–27.2 B2" = "iOS/iPadOS 18.0–27.2 B2";
 "Applying silence to call recording tones" = "Applying silence. Do not exit the app.";
@@ -55,12 +55,12 @@
 "Export Log" = "Export Log";
 "Clear Log" = "Clear Log";
 "Log cleared" = "Log cleared";
-"ToneFit backs up the call-recording disclosure tones, silences them, and restores the originals on demand. Back up before the first change so the originals are always recoverable." = "ToneFit backs up the call-recording disclosure tones, silences them, and restores the originals on demand. Back up before the first change so the originals are always recoverable.";
+"ToneZero backs up the call-recording disclosure tones, silences them, and restores the originals on demand. Back up before the first change so the originals are always recoverable." = "ToneZero backs up the call-recording disclosure tones, silences them, and restores the originals on demand. Back up before the first change so the originals are always recoverable.";
 "Version %@ (%@)" = "Version %@ (%@)";
 "Supported system: %@" = "Supported system: %@";
 
 
-"The original tones were not backed up before they were replaced. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate the original tones, then reopen ToneFit." = "The original tones were not backed up before they were replaced. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate the original tones, then reopen ToneFit.";
+"The original tones were not backed up before they were replaced. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate the original tones, then reopen ToneZero." = "The original tones were not backed up before they were replaced. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate the original tones, then reopen ToneZero.";
 "The periodic tone during a long recording lives on the read-only system volume and cannot be replaced." = "The periodic tone during a long recording lives on the read-only system volume and cannot be replaced.";
 "This system version cannot pair directly on the iPhone. Generate a pairing file on a computer with iloader or idevice_pair, then import it here." = "This system version cannot pair directly on the iPhone. Generate a pairing file on a computer with iloader or idevice_pair, then import it here.";
 "Generate the pairing file on a computer, then import it here:" = "Generate the pairing file on a computer, then import it here:";
@@ -72,7 +72,7 @@
 "Wi-Fi Required" = "Wi-Fi Required";
 "Checking Wi-Fi…" = "Checking Wi-Fi…";
 "Airlift requires an active Wi-Fi connection. LocalDevVPN does not work over cellular." = "Airlift requires an active Wi-Fi connection. LocalDevVPN does not work over cellular.";
-"Connect this iPhone to a Wi-Fi network to continue. ToneFit will continue automatically once Wi-Fi is available." = "Connect this iPhone to a Wi-Fi network to continue. ToneFit will continue automatically once Wi-Fi is available.";
+"Connect this iPhone to a Wi-Fi network to continue. ToneZero will continue automatically once Wi-Fi is available." = "Connect this iPhone to a Wi-Fi network to continue. ToneZero will continue automatically once Wi-Fi is available.";
 "Import pairing file" = "Import pairing file";
 "Set a custom device IP for the loopback connection, and inspect the live network interfaces." = "Set a custom device IP for the loopback connection, and inspect the live network interfaces.";
 "Custom Device IP" = "Custom Device IP";
@@ -164,7 +164,7 @@
 "Silence failed — tap to fix" = "Silence failed — tap to fix";
 "Change log" = "Change log";
 "Nothing recorded yet." = "Nothing recorded yet.";
-"Only changes are recorded, so this stays short. ToneFit is not always running: a missing entry means nothing was observed, not that nothing happened." = "Only changes are recorded, so this stays short. ToneFit is not always running: a missing entry means nothing was observed, not that nothing happened.";
+"Only changes are recorded, so this stays short. ToneZero is not always running: a missing entry means nothing was observed, not that nothing happened." = "Only changes are recorded, so this stays short. ToneZero is not always running: a missing entry means nothing was observed, not that nothing happened.";
 "Clear change log" = "Clear change log";
 "Clearing removes this history only. The backup and the tones on the device are untouched." = "Clearing removes this history only. The backup and the tones on the device are untouched.";
 "Clear the change log?" = "Clear the change log?";
@@ -180,8 +180,8 @@
 "Upgraded · no earlier record" = "Upgraded · no earlier record";
 
 /* Wi-Fi requirement */
-"ToneFit reaches the system tone files through the LocalDevVPN tunnel, and that tunnel does not work over cellular. Backing up, silencing, restoring and checking all need Wi-Fi." = "ToneFit reaches the system tone files through the LocalDevVPN tunnel, and that tunnel does not work over cellular. Backing up, silencing, restoring and checking all need Wi-Fi.";
-"No Wi-Fi connection was detected. ToneFit reaches the system tone files through the LocalDevVPN tunnel, which does not work over cellular — connect to Wi-Fi and try again." = "No Wi-Fi connection was detected. ToneFit reaches the system tone files through the LocalDevVPN tunnel, which does not work over cellular — connect to Wi-Fi and try again.";
+"ToneZero reaches the system tone files through the LocalDevVPN tunnel, and that tunnel does not work over cellular. Backing up, silencing, restoring and checking all need Wi-Fi." = "ToneZero reaches the system tone files through the LocalDevVPN tunnel, and that tunnel does not work over cellular. Backing up, silencing, restoring and checking all need Wi-Fi.";
+"No Wi-Fi connection was detected. ToneZero reaches the system tone files through the LocalDevVPN tunnel, which does not work over cellular — connect to Wi-Fi and try again." = "No Wi-Fi connection was detected. ToneZero reaches the system tone files through the LocalDevVPN tunnel, which does not work over cellular — connect to Wi-Fi and try again.";
 
 /* Settings sheet and write confirmation */
 "Settings" = "Settings";
@@ -191,11 +191,11 @@
 "Restore Original Tones?" = "Restore Original Tones?";
 "Restore" = "Restore";
 "This writes the backed-up originals back to the device. The silence effect will be gone until you apply it again." = "This writes the backed-up originals back to the device. The silence effect will be gone until you apply it again.";
-"ToneFit silences the two beeps played at the start and end of a call recording. It saves the original sounds first, and you can restore them whenever you want. Recording itself keeps working." = "ToneFit silences the two beeps played at the start and end of a call recording. It saves the original sounds first, and you can restore them whenever you want. Recording itself keeps working.";
+"ToneZero silences the two beeps played at the start and end of a call recording. It saves the original sounds first, and you can restore them whenever you want. Recording itself keeps working." = "ToneZero silences the two beeps played at the start and end of a call recording. It saves the original sounds first, and you can restore them whenever you want. Recording itself keeps working.";
 "Made for this device" = "Made for this device";
-"Instead of writing a fixed silence file, ToneFit reads the original beep on this iPhone and makes a matching silent one, so recording does not break." = "Instead of writing a fixed silence file, ToneFit reads the original beep on this iPhone and makes a matching silent one, so recording does not break.";
+"Instead of writing a fixed silence file, ToneZero reads the original beep on this iPhone and makes a matching silent one, so recording does not break." = "Instead of writing a fixed silence file, ToneZero reads the original beep on this iPhone and makes a matching silent one, so recording does not break.";
 "Checked before writing" = "Checked before writing";
-"Before any change, ToneFit checks that the original still matches the backup. If it does not, nothing is written. A file that is already silent is never saved as an original." = "Before any change, ToneFit checks that the original still matches the backup. If it does not, nothing is written. A file that is already silent is never saved as an original.";
+"Before any change, ToneZero checks that the original still matches the backup. If it does not, nothing is written. A file that is already silent is never saved as an original." = "Before any change, ToneZero checks that the original still matches the backup. If it does not, nothing is written. A file that is already silent is never saved as an original.";
 "Check means listen for sound" = "Check means listen for sound";
 "Check opens the file and measures its loudest point. It counts as silent only when that point is quiet enough, even if another tool wrote the silence." = "Check opens the file and measures its loudest point. It counts as silent only when that point is quiet enough, even if another tool wrote the silence.";
 "The periodic tone during a long recording lives on a read-only system volume and cannot be changed." = "The periodic tone during a long recording lives on a read-only system volume and cannot be changed.";
@@ -207,7 +207,7 @@
 "Refusing to write: %@ uses an unsupported format and cannot be matched safely." = "Refusing to write: %@ uses an unsupported format and cannot be matched safely.";
 
 /* Pairing screen: unlock passcode versus pairing code */
-"Tap Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneFit. The system asks for your unlock passcode first; the pairing code appears here afterwards." = "Tap Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneFit. The system asks for your unlock passcode first; the pairing code appears here afterwards.";
+"Tap Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneZero. The system asks for your unlock passcode first; the pairing code appears here afterwards." = "Tap Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneZero. The system asks for your unlock passcode first; the pairing code appears here afterwards.";
 "The six-dot screen in Settings wants your unlock passcode, not a pairing code. The pairing code is shown in this app once the device connects." = "The six-dot screen in Settings wants your unlock passcode, not a pairing code. The pairing code is shown in this app once the device connects.";
 /* Home title */
 "Silence Call Recording Tones" = "Silence Call Recording Tones";
@@ -231,9 +231,9 @@
 "The backup was updated to the tone currently on this device, and silence was applied." = "The backup was updated to the tone currently on this device, and silence was applied.";
 
 /* Transport preflight and progress (v1.4.0) */
-"Wi-Fi is off. ToneFit reaches the tone files through the LocalDevVPN tunnel, which does not work over cellular. Connect to Wi-Fi and try again." = "Wi-Fi is off. ToneFit reaches the tone files through the LocalDevVPN tunnel, which does not work over cellular. Connect to Wi-Fi and try again.";
+"Wi-Fi is off. ToneZero reaches the tone files through the LocalDevVPN tunnel, which does not work over cellular. Connect to Wi-Fi and try again." = "Wi-Fi is off. ToneZero reaches the tone files through the LocalDevVPN tunnel, which does not work over cellular. Connect to Wi-Fi and try again.";
 "The loopback tunnel is not connected. Open LocalDevVPN, tap Connect, then come back and try again." = "The loopback tunnel is not connected. Open LocalDevVPN, tap Connect, then come back and try again.";
-"The loopback tunnel looks connected but ToneFit cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again." = "The loopback tunnel looks connected but ToneFit cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again.";
+"The loopback tunnel looks connected but ToneZero cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again." = "The loopback tunnel looks connected but ToneZero cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again.";
 "The loopback check passed, so this is not a connection problem. On some iOS releases the tone read channel is unavailable; try again, and if it persists make a short test call to judge the result by ear." = "The loopback check passed, so this is not a connection problem. On some iOS releases the tone read channel is unavailable; try again, and if it persists make a short test call to judge the result by ear.";
 "Checking the loopback connection…" = "Checking the loopback connection…";
 "Reading the original tones…" = "Reading the original tones…";
@@ -241,22 +241,22 @@
 "Writing silence to the device…" = "Writing silence to the device…";
 "Writing the original tones back…" = "Writing the original tones back…";
 "Verifying the result…" = "Verifying the result…";
-"Working… keep ToneFit open." = "Working… keep ToneFit open.";
+"Working… keep ToneZero open." = "Working… keep ToneZero open.";
 "Loopback Tunnel Required" = "Loopback Tunnel Required";
-"Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneFit. Backing up, silencing, restoring and checking all need this tunnel." = "Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneFit. Backing up, silencing, restoring and checking all need this tunnel.";
+"Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneZero. Backing up, silencing, restoring and checking all need this tunnel." = "Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneZero. Backing up, silencing, restoring and checking all need this tunnel.";
 "The loopback tunnel is not responding" = "The loopback tunnel is not responding";
-"The tunnel appears connected but ToneFit cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again. This is not a pairing problem." = "The tunnel appears connected but ToneFit cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again. This is not a pairing problem.";
+"The tunnel appears connected but ToneZero cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again. This is not a pairing problem." = "The tunnel appears connected but ToneZero cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again. This is not a pairing problem.";
 "Loopback Settings" = "Loopback Settings";
 
 "Legal notice" = "Legal notice";
 "In some jurisdictions the law requires the other party to be notified of a call recording. Disabling the disclosure tone may break that requirement. Use only where lawful and with any required consent — you are responsible for compliance where you use this app." = "In some jurisdictions the law requires the other party to be notified of a call recording. Disabling the disclosure tone may break that requirement. Use only where lawful and with any required consent — you are responsible for compliance where you use this app.";
 "System version not verified" = "System version not verified";
 "System version outside supported range" = "System version outside supported range";
-"%@ has not been tested with ToneFit. The tone files may or may not be readable. You can still try — nothing is written unless the read succeeds." = "%@ has not been tested with ToneFit. The tone files may or may not be readable. You can still try — nothing is written unless the read succeeds.";
-"%@ is below the system range ToneFit was built for, so the tone files are unlikely to be reachable. You can still try at your own risk." = "%@ is below the system range ToneFit was built for, so the tone files are unlikely to be reachable. You can still try at your own risk.";
+"%@ has not been tested with ToneZero. The tone files may or may not be readable. You can still try — nothing is written unless the read succeeds." = "%@ has not been tested with ToneZero. The tone files may or may not be readable. You can still try — nothing is written unless the read succeeds.";
+"%@ is below the system range ToneZero was built for, so the tone files are unlikely to be reachable. You can still try at your own risk." = "%@ is below the system range ToneZero was built for, so the tone files are unlikely to be reachable. You can still try at your own risk.";
 "Continue Anyway" = "Continue Anyway";
-"%@ has not been verified with ToneFit. Tap \"Continue Anyway\" on the home screen to try it — whether the tone files can be read is decided by the actual operation, not by this list." = "%@ has not been verified with ToneFit. Tap \"Continue Anyway\" on the home screen to try it — whether the tone files can be read is decided by the actual operation, not by this list.";
-"%@ is outside ToneFit's supported range, so the tone files are unlikely to be reachable. You can still tap \"Continue Anyway\" on the home screen and try." = "%@ is outside ToneFit's supported range, so the tone files are unlikely to be reachable. You can still tap \"Continue Anyway\" on the home screen and try.";
+"%@ has not been verified with ToneZero. Tap \"Continue Anyway\" on the home screen to try it — whether the tone files can be read is decided by the actual operation, not by this list." = "%@ has not been verified with ToneZero. Tap \"Continue Anyway\" on the home screen to try it — whether the tone files can be read is decided by the actual operation, not by this list.";
+"%@ is outside ToneZero's supported range, so the tone files are unlikely to be reachable. You can still tap \"Continue Anyway\" on the home screen and try." = "%@ is outside ToneZero's supported range, so the tone files are unlikely to be reachable. You can still tap \"Continue Anyway\" on the home screen and try.";
 "Verified range — supported." = "Verified range — supported.";
 "Not yet verified — you can still try; the actual read decides." = "Not yet verified — you can still try; the actual read decides.";
 "Outside the supported range — unlikely to work, but you can still try." = "Outside the supported range — unlikely to work, but you can still try.";
@@ -266,7 +266,7 @@
 "Save log to disk" = "Save log to disk";
 "Off by default: recent events stay in memory so you can still export them, but nothing is written to disk. A failed operation automatically saves the recent events for troubleshooting." = "Off by default: recent events stay in memory so you can still export them, but nothing is written to disk. A failed operation automatically saves the recent events for troubleshooting.";
 "About & License" = "About & License";
-"ToneFit is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneFit modifications © 2026 ToneFit contributors. First ToneFit change 2026-11-28, latest changes 2026-11-30." = "ToneFit is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneFit modifications © 2026 ToneFit contributors. First ToneFit change 2026-11-28, latest changes 2026-11-30.";
+"ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change 2026-11-28, latest changes 2026-11-30." = "ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change 2026-11-28, latest changes 2026-11-30.";
 "This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence." = "This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence.";
 "Read the GPL-3.0 licence" = "Read the GPL-3.0 licence";
 "GitHub repository" = "GitHub repository";
@@ -275,3 +275,31 @@
 "Source URL copied" = "Source URL copied";
 "Copy source URL" = "Copy source URL";
 "Paste this URL into your sideloading app to add the source. If the source cannot be added in your region, download the IPA from Releases on the repository page instead." = "Paste this URL into your sideloading app to add the source. If the source cannot be added in your region, download the IPA from Releases on the repository page instead.";
+
+"Setup" = "Setup";
+"Skip" = "Skip";
+"Back" = "Back";
+"Finish" = "Finish";
+"Welcome to ToneZero" = "Welcome to ToneZero";
+"Connect the device" = "Connect the device";
+"Back up the originals" = "Back up the originals";
+"Apply the silence" = "Apply the silence";
+"Check the result" = "Check the result";
+"You're all set" = "You're all set";
+"Check again" = "Check again";
+"Loopback tunnel" = "Loopback tunnel";
+"Connect to a Wi-Fi network." = "Connect to a Wi-Fi network.";
+"Open LocalDevVPN and tap Connect." = "Open LocalDevVPN and tap Connect.";
+"Pairing file found" = "Pairing file found";
+"No pairing file yet" = "No pairing file yet";
+"Back up again" = "Back up again";
+"Backup already exists" = "Backup already exists";
+"ToneZero silences the two beeps iOS plays when a call recording starts and ends. It saves the original sounds first, so you can restore them at any time. Recording itself keeps working." = "ToneZero silences the two beeps iOS plays when a call recording starts and ends. It saves the original sounds first, so you can restore them at any time. Recording itself keeps working.";
+"Every tone operation reads or writes files on the iPhone through the LocalDevVPN loopback tunnel. That tunnel needs Wi-Fi — it does not work over cellular." = "Every tone operation reads or writes files on the iPhone through the LocalDevVPN loopback tunnel. That tunnel needs Wi-Fi — it does not work over cellular.";
+"Pairing lets ToneZero reach the system tone files. On iOS 27+ you can pair on the device itself in Settings › Developer Mode; first enter the phone's unlock passcode, then the pairing code appears in ToneZero." = "Pairing lets ToneZero reach the system tone files. On iOS 27+ you can pair on the device itself in Settings › Developer Mode; first enter the phone's unlock passcode, then the pairing code appears in ToneZero.";
+"ToneZero reads the original beeps and saves a copy before changing anything. If a copy already exists this step is already done." = "ToneZero reads the original beeps and saves a copy before changing anything. If a copy already exists this step is already done.";
+"ToneZero writes silent files matched to the originals' format and length. It refuses to write if an original no longer matches its backup." = "ToneZero writes silent files matched to the originals' format and length. It refuses to write if an original no longer matches its backup.";
+"Check opens the files and measures the loudest point. A result is silent only when that point is quiet enough — even if another tool wrote the silence." = "Check opens the files and measures the loudest point. A result is silent only when that point is quiet enough — even if another tool wrote the silence.";
+"Make a short test call to confirm by ear that the beeps are gone and that call recording still works. If the phone restarts later, iOS may restore the tones — just open ToneZero and apply the silence again." = "Make a short test call to confirm by ear that the beeps are gone and that call recording still works. If the phone restarts later, iOS may restore the tones — just open ToneZero and apply the silence again.";
+"Replay setup guide" = "Replay setup guide";
+"Walk through pairing, backup, silencing and check again, step by step." = "Walk through pairing, backup, silencing and check again, step by step.";

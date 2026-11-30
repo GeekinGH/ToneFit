@@ -20,7 +20,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: tonefit-${{ github.ref }}
+  group: tonezero-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -56,11 +56,11 @@ jobs:
       - name: Build unsigned archive
         run: |
           xcodebuild archive \
-            -project airbeep.xcodeproj \
-            -scheme airbeep \
+            -project ToneZero.xcodeproj \
+            -scheme ToneZero \
             -configuration Release \
             -destination "generic/platform=iOS" \
-            -archivePath "$RUNNER_TEMP/tonefit.xcarchive" \
+            -archivePath "$RUNNER_TEMP/tonezero.xcarchive" \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
@@ -74,10 +74,10 @@ jobs:
         run: |
           set -euo pipefail
 
-          APP="$RUNNER_TEMP/tonefit.xcarchive/Products/Applications/ToneFit.app"
+          APP="$RUNNER_TEMP/tonezero.xcarchive/Products/Applications/ToneZero.app"
           VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist")
           BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist")
-          NAME="ToneFit-v${VERSION}-unsigned"
+          NAME="ToneZero-v${VERSION}-unsigned"
 
           mkdir -p "$RUNNER_TEMP/Payload"
           cp -R "$APP" "$RUNNER_TEMP/Payload/"
@@ -94,7 +94,7 @@ jobs:
           echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
           echo "size=$SIZE" >> "$GITHUB_OUTPUT"
           echo "built=$BUILT" >> "$GITHUB_OUTPUT"
-          echo "ToneFit $VERSION ($BUILD) sha256=$SHA ($SIZE bytes)"
+          echo "ToneZero $VERSION ($BUILD) sha256=$SHA ($SIZE bytes)"
 
       - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
@@ -107,34 +107,33 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.package.outputs.version }}
-          name: ToneFit v${{ steps.package.outputs.version }} (unsigned)
+          name: ToneZero v${{ steps.package.outputs.version }} (unsigned)
           overwrite_files: true
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            v1.5.0 puts the information a forwarded IPA needs inside the app.
-            The legal notice about call-recording disclosure now sits on the home
-            screen, where a user who never saw the README still sees it. Settings
-            gains an "About & License" section with the AirBeep (GPL-3.0)
-            attribution, modification dates, no-warranty notice, licence link,
-            the GitHub repository and a copyable AltStore/SideStore source URL.
-            The runtime log is now memory-only by default: a "Save log to disk"
-            toggle opts in, and a failed operation automatically saves the recent
-            events so diagnosis still has evidence.
+            v2.0.0 is the rename to ToneZero (formerly ToneFit). Everything a
+            user sees is renamed: the app name, the IPA (ToneZero-v2.0.0), the
+            repository (GeekinGH/ToneZero), the GitHub and source URLs shown in
+            Settings, the internal type/file names, and the in-app resource,
+            backup and log filenames. The bundle ID changes from
+            com.tonefit.app to com.tonezero.app, so iOS treats this as a new
+            app: backups and state are not inherited — see the README's
+            "Migrating from ToneFit" for the one-time hand-off. The repository
+            URL redirect keeps old source links and historical downloads alive.
 
-            The system-version check is no longer a hard gate. An untested iOS
-            release shows a warning with "Continue Anyway"; one tap allows the
-            current session and the actual tone-file read decides whether it
-            works. Settings shows the device's live version and verdict instead
-            of a static range. The Check button is larger. Backup, the
-            spec/waveform gate, silence logic and all v1.4.0 transport preflight
-            work are unchanged.
+            Two UX additions ship with the rename: the home screen's Check
+            button is now orange for emphasis, and a first-run wizard walks a
+            new install through the legal notice, environment check, pairing,
+            backup, silencing and verification. It can be skipped and restarted
+            from Settings. All backup, spec/waveform gate, silence logic,
+            preflight and advisory-version behaviour from v1.5.0 are unchanged.
 
             **Build info — use this to verify you have the latest file:**
 
             - Commit: `${{ github.sha }}`
             - Built (UTC): ${{ steps.package.outputs.built }}
-            - ToneFit: ${{ steps.package.outputs.size }} bytes, SHA-256 `${{ steps.package.outputs.sha256 }}`
+            - ToneZero: ${{ steps.package.outputs.size }} bytes, SHA-256 `${{ steps.package.outputs.sha256 }}`
 
             These are unsigned builds — not notarized, not on the App Store.
           files: |
@@ -164,7 +163,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add altstore-source.json
-          git commit -m "chore(source): list ToneFit v${{ steps.package.outputs.version }} [skip ci]"
+          git commit -m "chore(source): list ToneZero v${{ steps.package.outputs.version }} [skip ci]"
           # A push-triggered checkout is a detached HEAD, so name the branch
           # explicitly instead of relying on `git push`.
           git push origin HEAD:main

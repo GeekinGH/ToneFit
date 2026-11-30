@@ -2,11 +2,11 @@
 "Done" = "完成";
 "Cancel" = "取消";
 "Pair this iPhone" = "配对这台 iPhone";
-"Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneFit." = "开始配对后，前往“设置 › 隐私与安全性 › 开发者模式 › 与 ToneFit 配对”。";
+"Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneZero." = "开始配对后，前往“设置 › 隐私与安全性 › 开发者模式 › 与 ToneZero 配对”。";
 "Waiting for pairing…" = "等待配对…";
 "Start pairing" = "开始配对";
 "Connect LocalDevVPN" = "连接 LocalDevVPN";
-"Open LocalDevVPN, tap Connect, then return to ToneFit." = "打开 LocalDevVPN，点击“连接”，连接成功后返回 ToneFit。";
+"Open LocalDevVPN, tap Connect, then return to ToneZero." = "打开 LocalDevVPN，点击“连接”，连接成功后返回 ToneZero。";
 "Open LocalDevVPN" = "打开 LocalDevVPN";
 "Pair again" = "重新配对";
 "Checking connection…" = "检查连接…";
@@ -38,14 +38,14 @@
 "Could not verify %@ after writing." = "写入后无法校验 %@。";
 "Airlift Setup" = "Airlift 设置";
 "Airlift Setup Required" = "需要完成 Airlift 设置";
-"Pair this iPhone and connect LocalDevVPN to allow ToneFit to access the recording tone files." = "请配对这台 iPhone 并连接 LocalDevVPN，以允许 ToneFit 访问录音提示音文件。";
+"Pair this iPhone and connect LocalDevVPN to allow ToneZero to access the recording tone files." = "请配对这台 iPhone 并连接 LocalDevVPN，以允许 ToneZero 访问录音提示音文件。";
 "Open Airlift Setup" = "打开 Airlift 设置";
 "Airlift Ready" = "Airlift 已就绪";
-"Pairing and LocalDevVPN are ready. Return to ToneFit to read or change the recording tones." = "配对和 LocalDevVPN 已就绪，请返回 ToneFit 读取或修改录音提示音。";
+"Pairing and LocalDevVPN are ready. Return to ToneZero to read or change the recording tones." = "配对和 LocalDevVPN 已就绪，请返回 ToneZero 读取或修改录音提示音。";
 "About" = "关于";
 "Telegram Channel" = "Telegram 频道";
 "Follow Channel" = "关注频道";
-"About ToneFit" = "软件介绍";
+"About ToneZero" = "软件介绍";
 "Introduction" = "软件介绍";
 "iOS/iPadOS 18.0–27.2 B2" = "iOS/iPadOS 18.0–27.2 B2";
 "Applying silence to call recording tones" = "正在执行静音操作，请不要退出软件";
@@ -55,12 +55,12 @@
 "Export Log" = "导出日志";
 "Clear Log" = "清除日志";
 "Log cleared" = "日志已清除";
-"ToneFit backs up the call-recording disclosure tones, silences them, and restores the originals on demand. Back up before the first change so the originals are always recoverable." = "ToneFit 可备份通话录音提示音、将其静音，并按需恢复原音。请在首次修改前先备份，原始提示音便始终可以找回。";
+"ToneZero backs up the call-recording disclosure tones, silences them, and restores the originals on demand. Back up before the first change so the originals are always recoverable." = "ToneZero 可备份通话录音提示音、将其静音，并按需恢复原音。请在首次修改前先备份，原始提示音便始终可以找回。";
 "Version %@ (%@)" = "版本 %@ (%@)";
 "Supported system: %@" = "支持的系统：%@";
 
 
-"The original tones were not backed up before they were replaced. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate the original tones, then reopen ToneFit." = "替换前未能备份原始提示音。请前往“设置 › 通用 › 语言与地区”更改一次系统语言，强制 iOS 重新生成原始提示音，然后重新打开 ToneFit。";
+"The original tones were not backed up before they were replaced. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate the original tones, then reopen ToneZero." = "替换前未能备份原始提示音。请前往“设置 › 通用 › 语言与地区”更改一次系统语言，强制 iOS 重新生成原始提示音，然后重新打开 ToneZero。";
 "The periodic tone during a long recording lives on the read-only system volume and cannot be replaced." = "长时间录音时周期性响起的提示音位于只读系统分区，无法被替换。";
 "This system version cannot pair directly on the iPhone. Generate a pairing file on a computer with iloader or idevice_pair, then import it here." = "此系统版本无法在 iPhone 上直接配对。请在电脑上使用 iloader 或 idevice_pair 生成配对文件，然后在此导入。";
 "Generate the pairing file on a computer, then import it here:" = "请在电脑上生成配对文件，然后在此导入：";
@@ -72,7 +72,7 @@
 "Wi-Fi Required" = "需要连接 Wi-Fi";
 "Checking Wi-Fi…" = "正在检查 Wi-Fi…";
 "Airlift requires an active Wi-Fi connection. LocalDevVPN does not work over cellular." = "Airlift 需要已连接的 Wi-Fi。LocalDevVPN 无法在蜂窝网络下工作。";
-"Connect this iPhone to a Wi-Fi network to continue. ToneFit will continue automatically once Wi-Fi is available." = "请将这台 iPhone 连接到 Wi-Fi 后继续。Wi-Fi 可用时 ToneFit 会自动继续。";
+"Connect this iPhone to a Wi-Fi network to continue. ToneZero will continue automatically once Wi-Fi is available." = "请将这台 iPhone 连接到 Wi-Fi 后继续。Wi-Fi 可用时 ToneZero 会自动继续。";
 "Import pairing file" = "导入配对文件";
 "Set a custom device IP for the loopback connection, and inspect the live network interfaces." = "为回环连接设置自定义设备 IP，并查看实时网络接口。";
 "Custom Device IP" = "自定义设备 IP";
@@ -164,7 +164,7 @@
 "Silence failed — tap to fix" = "静音已失效，点击修复";
 "Change log" = "变更记录";
 "Nothing recorded yet." = "暂无记录。";
-"Only changes are recorded, so this stays short. ToneFit is not always running: a missing entry means nothing was observed, not that nothing happened." = "只记录状态变化，所以这份记录始终很短。ToneFit 不常驻：没有记录只代表当时没被观察到，不代表没有发生。";
+"Only changes are recorded, so this stays short. ToneZero is not always running: a missing entry means nothing was observed, not that nothing happened." = "只记录状态变化，所以这份记录始终很短。ToneZero 不常驻：没有记录只代表当时没被观察到，不代表没有发生。";
 "Clear change log" = "清空变更记录";
 "Clearing removes this history only. The backup and the tones on the device are untouched." = "只清除这份历史，不影响备份文件和设备上的提示音。";
 "Clear the change log?" = "要清空变更记录吗？";
@@ -180,8 +180,8 @@
 "Upgraded · no earlier record" = "升级 · 此前无记录";
 
 /* Wi-Fi 要求 */
-"ToneFit reaches the system tone files through the LocalDevVPN tunnel, and that tunnel does not work over cellular. Backing up, silencing, restoring and checking all need Wi-Fi." = "ToneFit 通过 LocalDevVPN 隧道访问系统提示音文件，而该隧道无法在蜂窝网络下工作。备份、静音、恢复和检查都需要 Wi-Fi。";
-"No Wi-Fi connection was detected. ToneFit reaches the system tone files through the LocalDevVPN tunnel, which does not work over cellular — connect to Wi-Fi and try again." = "未检测到 Wi-Fi。ToneFit 通过 LocalDevVPN 隧道访问系统提示音文件，该隧道无法在蜂窝网络下工作，请连接 Wi-Fi 后重试。";
+"ToneZero reaches the system tone files through the LocalDevVPN tunnel, and that tunnel does not work over cellular. Backing up, silencing, restoring and checking all need Wi-Fi." = "ToneZero 通过 LocalDevVPN 隧道访问系统提示音文件，而该隧道无法在蜂窝网络下工作。备份、静音、恢复和检查都需要 Wi-Fi。";
+"No Wi-Fi connection was detected. ToneZero reaches the system tone files through the LocalDevVPN tunnel, which does not work over cellular — connect to Wi-Fi and try again." = "未检测到 Wi-Fi。ToneZero 通过 LocalDevVPN 隧道访问系统提示音文件，该隧道无法在蜂窝网络下工作，请连接 Wi-Fi 后重试。";
 
 /* 设置页与写入确认 */
 "Settings" = "设置";
@@ -191,11 +191,11 @@
 "Restore Original Tones?" = "要恢复原始提示音吗？";
 "Restore" = "恢复";
 "This writes the backed-up originals back to the device. The silence effect will be gone until you apply it again." = "这会把备份的原件写回设备，静音效果将消失，直到你再次应用。";
-"ToneFit silences the two beeps played at the start and end of a call recording. It saves the original sounds first, and you can restore them whenever you want. Recording itself keeps working." = "ToneFit 用来关掉通话录音开始和结束时那两声提示音。它会先保存原来的声音，随时可以恢复；通话录音本身照常工作。";
+"ToneZero silences the two beeps played at the start and end of a call recording. It saves the original sounds first, and you can restore them whenever you want. Recording itself keeps working." = "ToneZero 用来关掉通话录音开始和结束时那两声提示音。它会先保存原来的声音，随时可以恢复；通话录音本身照常工作。";
 "Made for this device" = "按你这台手机来做";
-"Instead of writing a fixed silence file, ToneFit reads the original beep on this iPhone and makes a matching silent one, so recording does not break." = "ToneFit 不塞固定静音文件，而是先读这台手机上原来的提示音，再做一段配套的静音，录音不会因此中断。";
+"Instead of writing a fixed silence file, ToneZero reads the original beep on this iPhone and makes a matching silent one, so recording does not break." = "ToneZero 不塞固定静音文件，而是先读这台手机上原来的提示音，再做一段配套的静音，录音不会因此中断。";
 "Checked before writing" = "改之前先核对";
-"Before any change, ToneFit checks that the original still matches the backup. If it does not, nothing is written. A file that is already silent is never saved as an original." = "每次改动前都会确认原件和备份一样；对不上就不改。已经没声音的文件不会被当成原件存起来。";
+"Before any change, ToneZero checks that the original still matches the backup. If it does not, nothing is written. A file that is already silent is never saved as an original." = "每次改动前都会确认原件和备份一样；对不上就不改。已经没声音的文件不会被当成原件存起来。";
 "Check means listen for sound" = "检查就是看有没有声音";
 "Check opens the file and measures its loudest point. It counts as silent only when that point is quiet enough, even if another tool wrote the silence." = "点检查会把提示音打开，量一下最响的地方；够安静才算静音，别的工具做的静音也认得出来。";
 "The periodic tone during a long recording lives on a read-only system volume and cannot be changed." = "长时间录音中每隔一阵响的那声在系统只读区，改不了。";
@@ -207,7 +207,7 @@
 "Refusing to write: %@ uses an unsupported format and cannot be matched safely." = "已拒绝写入：%@ 的格式不受支持，无法安全匹配。";
 
 /* 配对页：解锁密码与配对码的区别 */
-"Tap Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneFit. The system asks for your unlock passcode first; the pairing code appears here afterwards." = "点「开始配对」，然后打开“设置 › 隐私与安全性 › 开发者模式 › 与 ToneFit 配对”。系统会先要求输入手机解锁密码，之后配对码才会显示在本 App 内。";
+"Tap Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneZero. The system asks for your unlock passcode first; the pairing code appears here afterwards." = "点「开始配对」，然后打开“设置 › 隐私与安全性 › 开发者模式 › 与 ToneZero 配对”。系统会先要求输入手机解锁密码，之后配对码才会显示在本 App 内。";
 "The six-dot screen in Settings wants your unlock passcode, not a pairing code. The pairing code is shown in this app once the device connects." = "设置里那个六个圆圈的页面要的是手机解锁密码，不是配对码。配对码会在设备连上后显示在本 App 内。";
 /* 首页标题 */
 "Silence Call Recording Tones" = "静音通话录音提示音";
@@ -231,9 +231,9 @@
 "The backup was updated to the tone currently on this device, and silence was applied." = "备份已更新为这台设备当前的提示音，静音已写入。";
 
 /* 传输前置检查与进度（v1.4.0） */
-"Wi-Fi is off. ToneFit reaches the tone files through the LocalDevVPN tunnel, which does not work over cellular. Connect to Wi-Fi and try again." = "Wi-Fi 未连接。ToneFit 通过 LocalDevVPN 隧道访问提示音文件，该隧道无法在蜂窝网络下工作。请连接 Wi-Fi 后重试。";
+"Wi-Fi is off. ToneZero reaches the tone files through the LocalDevVPN tunnel, which does not work over cellular. Connect to Wi-Fi and try again." = "Wi-Fi 未连接。ToneZero 通过 LocalDevVPN 隧道访问提示音文件，该隧道无法在蜂窝网络下工作。请连接 Wi-Fi 后重试。";
 "The loopback tunnel is not connected. Open LocalDevVPN, tap Connect, then come back and try again." = "回环隧道尚未连接。请打开 LocalDevVPN，点「连接」，然后返回本软件重试。";
-"The loopback tunnel looks connected but ToneFit cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again." = "回环隧道看起来已连接，但 ToneFit 无法通过它访问设备。请断开并重新连接 LocalDevVPN，或重启手机后重试。";
+"The loopback tunnel looks connected but ToneZero cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again." = "回环隧道看起来已连接，但 ToneZero 无法通过它访问设备。请断开并重新连接 LocalDevVPN，或重启手机后重试。";
 "The loopback check passed, so this is not a connection problem. On some iOS releases the tone read channel is unavailable; try again, and if it persists make a short test call to judge the result by ear." = "回环连接检查已通过，所以这不是连接问题。某些 iOS 版本上提示音读取通道不可用；请重试，若持续失败可打一通短电话用耳朵确认效果。";
 "Checking the loopback connection…" = "正在检查回环连接…";
 "Reading the original tones…" = "正在读取原始提示音…";
@@ -241,22 +241,22 @@
 "Writing silence to the device…" = "正在向设备写入静音…";
 "Writing the original tones back…" = "正在写回原始提示音…";
 "Verifying the result…" = "正在校验结果…";
-"Working… keep ToneFit open." = "正在处理中…请保持本软件在前台。";
+"Working… keep ToneZero open." = "正在处理中…请保持本软件在前台。";
 "Loopback Tunnel Required" = "需要连接回环隧道";
-"Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneFit. Backing up, silencing, restoring and checking all need this tunnel." = "Wi-Fi 已连接，但回环隧道未连接。请打开 LocalDevVPN，点「连接」，然后返回本软件。备份、静音、恢复和检查都需要这条隧道。";
+"Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneZero. Backing up, silencing, restoring and checking all need this tunnel." = "Wi-Fi 已连接，但回环隧道未连接。请打开 LocalDevVPN，点「连接」，然后返回本软件。备份、静音、恢复和检查都需要这条隧道。";
 "The loopback tunnel is not responding" = "回环隧道没有响应";
-"The tunnel appears connected but ToneFit cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again. This is not a pairing problem." = "隧道看起来已连接，但 ToneFit 无法通过它访问设备。请断开并重新连接 LocalDevVPN，或重启手机后重试。这不是配对问题。";
+"The tunnel appears connected but ToneZero cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again. This is not a pairing problem." = "隧道看起来已连接，但 ToneZero 无法通过它访问设备。请断开并重新连接 LocalDevVPN，或重启手机后重试。这不是配对问题。";
 "Loopback Settings" = "回环设置";
 
 "Legal notice" = "法律提示";
 "In some jurisdictions the law requires the other party to be notified of a call recording. Disabling the disclosure tone may break that requirement. Use only where lawful and with any required consent — you are responsible for compliance where you use this app." = "部分地区法律规定，通话录音必须告知对方。关掉提示音可能违反当地法律。请在确认合法、并已取得对方同意的前提下使用；由此产生的责任由使用者自行承担。";
 "System version not verified" = "本机系统版本尚未验证";
 "System version outside supported range" = "本机系统版本超出支持范围";
-"%@ has not been tested with ToneFit. The tone files may or may not be readable. You can still try — nothing is written unless the read succeeds." = "%@ 尚未经过 ToneFit 验证，提示音文件可能读得到也可能读不到。你仍然可以尝试——只有读取成功时才会写入。";
-"%@ is below the system range ToneFit was built for, so the tone files are unlikely to be reachable. You can still try at your own risk." = "%@ 低于 ToneFit 所适配的系统范围，提示音文件很可能无法访问。你仍可自行尝试。";
+"%@ has not been tested with ToneZero. The tone files may or may not be readable. You can still try — nothing is written unless the read succeeds." = "%@ 尚未经过 ToneZero 验证，提示音文件可能读得到也可能读不到。你仍然可以尝试——只有读取成功时才会写入。";
+"%@ is below the system range ToneZero was built for, so the tone files are unlikely to be reachable. You can still try at your own risk." = "%@ 低于 ToneZero 所适配的系统范围，提示音文件很可能无法访问。你仍可自行尝试。";
 "Continue Anyway" = "仍然尝试";
-"%@ has not been verified with ToneFit. Tap \"Continue Anyway\" on the home screen to try it — whether the tone files can be read is decided by the actual operation, not by this list." = "%@ 尚未经过 ToneFit 验证。请先回到首页点「仍然尝试」——能否读到提示音由实际读取决定，而不是由这份支持列表决定。";
-"%@ is outside ToneFit's supported range, so the tone files are unlikely to be reachable. You can still tap \"Continue Anyway\" on the home screen and try." = "%@ 超出 ToneFit 的支持范围，提示音文件很可能无法访问。你仍可回到首页点「仍然尝试」。";
+"%@ has not been verified with ToneZero. Tap \"Continue Anyway\" on the home screen to try it — whether the tone files can be read is decided by the actual operation, not by this list." = "%@ 尚未经过 ToneZero 验证。请先回到首页点「仍然尝试」——能否读到提示音由实际读取决定，而不是由这份支持列表决定。";
+"%@ is outside ToneZero's supported range, so the tone files are unlikely to be reachable. You can still tap \"Continue Anyway\" on the home screen and try." = "%@ 超出 ToneZero 的支持范围，提示音文件很可能无法访问。你仍可回到首页点「仍然尝试」。";
 "Verified range — supported." = "在已验证范围内——支持。";
 "Not yet verified — you can still try; the actual read decides." = "尚未验证——仍可尝试，以实际读取结果为准。";
 "Outside the supported range — unlikely to work, but you can still try." = "超出支持范围——可能无法使用，但仍可尝试。";
@@ -266,7 +266,7 @@
 "Save log to disk" = "保存日志到磁盘";
 "Off by default: recent events stay in memory so you can still export them, but nothing is written to disk. A failed operation automatically saves the recent events for troubleshooting." = "默认关闭：最近事件保留在内存中，仍可导出，但不会写入磁盘。操作失败时会自动保存最近事件，便于排查。";
 "About & License" = "关于与许可";
-"ToneFit is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneFit modifications © 2026 ToneFit contributors. First ToneFit change 2026-11-28, latest changes 2026-11-30." = "ToneFit 是基于 AirBeep（GPL-3.0）二次开发的版本。原作版权归 AirBeep 作者所有；ToneFit 修改部分版权归 2026 ToneFit 贡献者所有。首次修改日期 2026-11-28，最近修改 2026-11-30。";
+"ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change 2026-11-28, latest changes 2026-11-30." = "ToneZero 是基于 AirBeep（GPL-3.0）二次开发的版本。原作版权归 AirBeep 作者所有；ToneZero 修改部分版权归 2026 ToneZero 贡献者所有。首次修改日期 2026-11-28，最近修改 2026-11-30。";
 "This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence." = "本程序不提供任何担保。它是依据 GNU 通用公共许可证第 3 版（GPLv3）发布的自由软件，你可以按同一许可证再分发。";
 "Read the GPL-3.0 licence" = "查看 GPL-3.0 许可证";
 "GitHub repository" = "GitHub 仓库";
@@ -275,3 +275,31 @@
 "Source URL copied" = "源地址已复制";
 "Copy source URL" = "复制源地址";
 "Paste this URL into your sideloading app to add the source. If the source cannot be added in your region, download the IPA from Releases on the repository page instead." = "把此地址粘贴到侧载工具即可添加源。如果你所在地区无法添加该源，请到仓库的 Releases 页面手动下载 IPA。";
+
+"Setup" = "设置向导";
+"Skip" = "跳过";
+"Back" = "上一步";
+"Finish" = "完成";
+"Welcome to ToneZero" = "欢迎使用 ToneZero";
+"Connect the device" = "连接设备";
+"Back up the originals" = "备份原始提示音";
+"Apply the silence" = "写入静音";
+"Check the result" = "检查结果";
+"You're all set" = "一切就绪";
+"Check again" = "重新检查";
+"Loopback tunnel" = "回环隧道";
+"Connect to a Wi-Fi network." = "请连接 Wi-Fi 网络。";
+"Open LocalDevVPN and tap Connect." = "打开 LocalDevVPN 并点击连接。";
+"Pairing file found" = "已找到配对文件";
+"No pairing file yet" = "尚无配对文件";
+"Back up again" = "再次备份";
+"Backup already exists" = "备份已存在";
+"ToneZero silences the two beeps iOS plays when a call recording starts and ends. It saves the original sounds first, so you can restore them at any time. Recording itself keeps working." = "ToneZero 会把 iOS 在通话录音开始和结束时播放的两声提示音静音。它会先保存原始声音，你可以随时恢复。录音功能本身不受影响。";
+"Every tone operation reads or writes files on the iPhone through the LocalDevVPN loopback tunnel. That tunnel needs Wi-Fi — it does not work over cellular." = "所有提示音操作都要通过 LocalDevVPN 回环隧道读写 iPhone 上的文件。该隧道需要 Wi-Fi，无法在蜂窝网络下工作。";
+"Pairing lets ToneZero reach the system tone files. On iOS 27+ you can pair on the device itself in Settings › Developer Mode; first enter the phone's unlock passcode, then the pairing code appears in ToneZero." = "配对后 ToneZero 才能访问系统提示音文件。iOS 27+ 可直接在设备上的「设置 › 开发者模式」中配对：先输入手机解锁密码，配对码随后会出现在 ToneZero 里。";
+"ToneZero reads the original beeps and saves a copy before changing anything. If a copy already exists this step is already done." = "ToneZero 会先读取原始提示音并保存副本，再做任何修改。如果已有副本，此步骤即已完成。";
+"ToneZero writes silent files matched to the originals' format and length. It refuses to write if an original no longer matches its backup." = "ToneZero 会写入与原音格式和时长一致的静音文件。如果原音与备份不符，它会拒绝写入。";
+"Check opens the files and measures the loudest point. A result is silent only when that point is quiet enough — even if another tool wrote the silence." = "检查会打开文件并测量最大音量。只有峰值足够低才算静音——即使静音是别的工具写入的也一样。";
+"Make a short test call to confirm by ear that the beeps are gone and that call recording still works. If the phone restarts later, iOS may restore the tones — just open ToneZero and apply the silence again." = "打一通简短的测试电话，用耳朵确认提示音消失且通话录音正常。若之后手机重启，iOS 可能会恢复提示音——只需打开 ToneZero 再写一次静音即可。";
+"Replay setup guide" = "重新查看设置向导";
+"Walk through pairing, backup, silencing and check again, step by step." = "一步一步重新走一遍配对、备份、静音和检查。";

@@ -22,7 +22,7 @@ final class AirliftWiFiMonitor: ObservableObject {
 
     @Published private(set) var status: Status = .checking
 
-    private let queue = DispatchQueue(label: "com.tonefit.airlift.wifi-monitor")
+    private let queue = DispatchQueue(label: "com.tonezero.airlift.wifi-monitor")
     private let monitor = NWPathMonitor()
 
     init() {
@@ -75,7 +75,7 @@ struct AirliftWiFiRequiredView: View {
                 .font(.largeTitle.bold())
             Text("Airlift requires an active Wi-Fi connection. LocalDevVPN does not work over cellular.")
                 .foregroundStyle(.secondary)
-            Text("Connect this iPhone to a Wi-Fi network to continue. ToneFit will continue automatically once Wi-Fi is available.")
+            Text("Connect this iPhone to a Wi-Fi network to continue. ToneZero will continue automatically once Wi-Fi is available.")
                 .foregroundStyle(.secondary)
             Spacer()
         }
@@ -134,7 +134,7 @@ struct AirliftPairingView: View {
     @ViewBuilder
     private var instructions: some View {
         if onDevicePairingSupported {
-            Text("Tap Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneFit. The system asks for your unlock passcode first; the pairing code appears here afterwards.")
+            Text("Tap Start pairing, then open Settings › Privacy & Security › Developer Mode › Pair with ToneZero. The system asks for your unlock passcode first; the pairing code appears here afterwards.")
                 .foregroundStyle(.secondary)
         } else {
             VStack(alignment: .leading, spacing: 12) {
@@ -243,7 +243,7 @@ struct AirliftVPNView: View {
                 .foregroundStyle(.tint)
             Text("Connect LocalDevVPN")
                 .font(.largeTitle.bold())
-            Text("Open LocalDevVPN, tap Connect, then return to ToneFit.")
+            Text("Open LocalDevVPN, tap Connect, then return to ToneZero.")
                 .foregroundStyle(.secondary)
             Button("Open LocalDevVPN", action: openLocalDevVPN)
                 .buttonStyle(.bordered)

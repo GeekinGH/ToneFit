@@ -2,12 +2,12 @@ import Combine
 import Darwin
 import Foundation
 
-/// What ToneFit last *knows* about the device's tone state.
+/// What ToneZero last *knows* about the device's tone state.
 ///
 /// The app is not always running, so it can only observe when it is open. This
 /// type therefore describes the last recorded conclusion, never a live reading —
 /// which is why every case carries the moment it was recorded.
-enum ToneFitDisplayState: Equatable {
+enum ToneZeroDisplayState: Equatable {
     /// Nothing was ever applied and there is no backup to reason from.
     case untouched
     /// Silence was written and read back successfully.
@@ -67,8 +67,8 @@ enum ToneFitDisplayState: Equatable {
 /// With those rules the file stays at a few hundred bytes in normal use. The
 /// cap is a backstop, not the mechanism.
 @MainActor
-final class ToneFitStatusStore: ObservableObject {
-    static let shared = ToneFitStatusStore()
+final class ToneZeroStatusStore: ObservableObject {
+    static let shared = ToneZeroStatusStore()
 
     /// A line is roughly 90 bytes, so 50 entries stay under 5 KB forever.
     static let maxEvents = 50
@@ -116,7 +116,7 @@ final class ToneFitStatusStore: ObservableObject {
     /// Kept in Documents so it travels with the tone backup and can be exported.
     nonisolated static var fileURL: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appending(path: "ToneFitStatus.json")
+            .appending(path: "ToneZeroStatus.json")
     }
 
     private init() {
@@ -128,7 +128,7 @@ final class ToneFitStatusStore: ObservableObject {
     /// The state to show right now. `backupReady` is passed in because the
     /// "upgraded from a version without a journal" case is inferred from the
     /// backup folder rather than from a recorded event.
-    func displayState(backupReady: Bool) -> ToneFitDisplayState {
+    func displayState(backupReady: Bool) -> ToneZeroDisplayState {
         let boot = Self.bootTime()
 
         if let verdict = record.lastVerdict {
@@ -332,7 +332,7 @@ final class ToneFitStatusStore: ObservableObject {
 }
 
 /// Compact timestamp used by the status line and the journal rows.
-enum ToneFitStamp {
+enum ToneZeroStamp {
     private static let timeOnly: DateFormatter = {
         let f = DateFormatter()
         f.locale = .current

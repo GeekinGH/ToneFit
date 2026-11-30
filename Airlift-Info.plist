@@ -20,7 +20,7 @@
 		</dict>
 	</array>
 	<key>CFBundleName</key>
-	<string>ToneFit</string>
+	<string>ToneZero</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>localdevvpn</string>
@@ -33,7 +33,7 @@
 		<string>_aircardprobe._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>ToneFit pairs with this device over the local network so the Developer Mode pairing screen can reach it. Nothing leaves the phone.</string>
+	<string>ToneZero pairs with this device over the local network so the Developer Mode pairing screen can reach it. Nothing leaves the phone.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

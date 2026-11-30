@@ -1,38 +1,39 @@
 import SwiftUI
 import UIKit
 
-struct ToneFitAboutView: View {
+struct ToneZeroAboutView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showingAdvanced = false
     @State private var showingAirliftSetup = false
     @State private var showingBackupFiles = false
+    @State private var showingOnboarding = false
     /// ShareLink takes its item when the view is built, so the text has to be
     /// state that is refreshed after a clear — not a direct call to exportText().
-    @State private var exportedLog = ToneFitLog.shared.exportText()
+    @State private var exportedLog = ToneZeroLog.shared.exportText()
     @State private var logCleared = false
-    @State private var diskLogging = ToneFitLog.shared.diskLoggingEnabled
+    @State private var diskLogging = ToneZeroLog.shared.diskLoggingEnabled
     @State private var sourceCopied = false
 
-    private let repositoryURL = "https://github.com/GeekinGH/ToneFit"
-    private let sourceURL = "https://raw.githubusercontent.com/GeekinGH/ToneFit/main/altstore-source.json"
-    private let licenseURL = "https://github.com/GeekinGH/ToneFit/blob/main/LICENSE"
+    private let repositoryURL = "https://github.com/GeekinGH/ToneZero"
+    private let sourceURL = "https://raw.githubusercontent.com/GeekinGH/ToneZero/main/altstore-source.json"
+    private let licenseURL = "https://github.com/GeekinGH/ToneZero/blob/main/LICENSE"
 
     var body: some View {
         NavigationStack {
             List {
                 Section("Introduction") {
                     VStack(alignment: .leading, spacing: 14) {
-                        Text("ToneFit silences the two beeps played at the start and end of a call recording. It saves the original sounds first, and you can restore them whenever you want. Recording itself keeps working.")
+                        Text("ToneZero silences the two beeps played at the start and end of a call recording. It saves the original sounds first, and you can restore them whenever you want. Recording itself keeps working.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
 
                         introPoint(
                             "Made for this device",
-                            "Instead of writing a fixed silence file, ToneFit reads the original beep on this iPhone and makes a matching silent one, so recording does not break."
+                            "Instead of writing a fixed silence file, ToneZero reads the original beep on this iPhone and makes a matching silent one, so recording does not break."
                         )
                         introPoint(
                             "Checked before writing",
-                            "Before any change, ToneFit checks that the original still matches the backup. If it does not, nothing is written. A file that is already silent is never saved as an original."
+                            "Before any change, ToneZero checks that the original still matches the backup. If it does not, nothing is written. A file that is already silent is never saved as an original."
                         )
                         introPoint(
                             "Check means listen for sound",
@@ -76,6 +77,17 @@ struct ToneFitAboutView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                Section("Setup") {
+                    Button {
+                        showingOnboarding = true
+                    } label: {
+                        Label("Replay setup guide", systemImage: "list.number")
+                    }
+                    Text("Walk through pairing, backup, silencing and check again, step by step.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+
                 Section("Loopback Settings") {
                     Button {
                         showingAdvanced = true
@@ -90,8 +102,8 @@ struct ToneFitAboutView: View {
                 Section("Runtime Log") {
                     Toggle("Save log to disk", isOn: $diskLogging)
                         .onChange(of: diskLogging) { _, value in
-                            ToneFitLog.shared.diskLoggingEnabled = value
-                            exportedLog = ToneFitLog.shared.exportText()
+                            ToneZeroLog.shared.diskLoggingEnabled = value
+                            exportedLog = ToneZeroLog.shared.exportText()
                         }
                     Text("Off by default: recent events stay in memory so you can still export them, but nothing is written to disk. A failed operation automatically saves the recent events for troubleshooting.")
                         .font(.footnote)
@@ -100,8 +112,8 @@ struct ToneFitAboutView: View {
                         Label("Export Log", systemImage: "square.and.arrow.up")
                     }
                     Button("Clear Log", role: .destructive) {
-                        ToneFitLog.shared.clear()
-                        exportedLog = ToneFitLog.shared.exportText()
+                        ToneZeroLog.shared.clear()
+                        exportedLog = ToneZeroLog.shared.exportText()
                         logCleared = true
                     }
                     .font(.footnote)
@@ -116,7 +128,7 @@ struct ToneFitAboutView: View {
                 // two addresses have to live inside the app itself.
                 Section("About & License") {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("ToneFit is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneFit modifications © 2026 ToneFit contributors. First ToneFit change 2026-11-28, latest changes 2026-11-30.")
+                        Text("ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change 2026-11-28, latest changes 2026-11-30.")
                         Text("This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence.")
                         if let url = URL(string: licenseURL) {
                             Link("Read the GPL-3.0 licence", destination: url)
@@ -155,7 +167,7 @@ struct ToneFitAboutView: View {
                     }
                 }
             }
-            .onAppear { exportedLog = ToneFitLog.shared.exportText() }
+            .onAppear { exportedLog = ToneZeroLog.shared.exportText() }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -166,13 +178,16 @@ struct ToneFitAboutView: View {
                 }
             }
             .sheet(isPresented: $showingAdvanced) {
-                ToneFitAdvancedSettingsView()
+                ToneZeroAdvancedSettingsView()
             }
             .sheet(isPresented: $showingAirliftSetup) {
-                ToneFitAirliftSetupView()
+                ToneZeroAirliftSetupView()
             }
             .sheet(isPresented: $showingBackupFiles) {
-                ToneFitBackupView()
+                ToneZeroBackupView()
+            }
+            .sheet(isPresented: $showingOnboarding) {
+                ToneZeroOnboardingView()
             }
         }
     }
@@ -191,5 +206,5 @@ struct ToneFitAboutView: View {
 }
 
 #Preview {
-    ToneFitAboutView()
+    ToneZeroAboutView()
 }

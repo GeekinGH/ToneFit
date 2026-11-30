@@ -164,7 +164,7 @@ enum SilenceGenerator {
     static func probe(_ data: Data, pathExtension: String) -> Result<ToneSpec, SilenceGenerationError> {
         guard data.count > 32 else { return .failure(.probeFailed("tone too short")) }
         let folder = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tonefit-probe-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("tonezero-probe-\(UUID().uuidString)", isDirectory: true)
         guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil else {
             return .failure(.probeFailed("cannot create temp folder"))
         }
@@ -254,7 +254,7 @@ enum SilenceGenerator {
     ///   - pathExtension: original file extension ("m4a" or "caf"), used as a file-type hint
     static func generateSilence(matching original: Data, pathExtension: String) throws -> Data {
         let tmp = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tonefit-gen-\(UUID().uuidString)")
+            .appendingPathComponent("tonezero-gen-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tmp) }
 

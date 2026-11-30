@@ -77,7 +77,7 @@ actor AirliftToneTransport {
                 readFile(
                     pairingCString,
                     pathCString,
-                    ToneFitLog.ffiCallback,
+                    ToneZeroLog.ffiCallback,
                     nil,
                     &output,
                     &outputLength,
@@ -103,7 +103,7 @@ actor AirliftToneTransport {
 
     private static func writeSync(files: [AirliftToneFile], pairingPath: String) throws {
         let stagingDirectory = FileManager.default.temporaryDirectory
-            .appending(path: "ToneFit-Airlift-\(UUID().uuidString)", directoryHint: .isDirectory)
+            .appending(path: "ToneZero-Airlift-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: stagingDirectory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: stagingDirectory) }
 
@@ -122,7 +122,7 @@ actor AirliftToneTransport {
                         pairingCString,
                         sourceCString,
                         targetCString,
-                        ToneFitLog.ffiCallback,
+                        ToneZeroLog.ffiCallback,
                         nil,
                         &outputError
                     )

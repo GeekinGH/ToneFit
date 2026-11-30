@@ -265,4 +265,4 @@ Derived from [AirBeep](https://github.com/LinkPass888/AirBeep) (GPL-3.0). The or
 
 ToneZero's change is dynamic, spec-matched silence generation plus a backup-and-spec safety gate. Licensed under GPL-3.0 — see [LICENSE](LICENSE).
 
-Because the IPA gets forwarded, **Settings › About & License** inside the app also carries the attribution above, the modification dates (first 2026-11-28, latest 2026-11-30), the no-warranty notice, the licence link, and the GitHub repository / AltStore-SideStore source URLs.
+Because the IPA gets forwarded, **Settings › About & License** inside the app also carries the AirBeep GPL attribution, the modification dates (first 2026-11-28, latest 2026-11-30), the no-warranty notice, the licence link, and the GitHub repository / AltStore-SideStore source URLs; the added ios-calltone-silence reference and the full credit list are documented here.

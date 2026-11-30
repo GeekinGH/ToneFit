@@ -265,4 +265,4 @@ bundle id 为 `com.tonezero.app`，与旧的 `com.tonefit.app` 不同。构建�
 
 ToneZero 的改动是动态的同规格静音生成，以及基于备份与规格的安全闸门。项目采用 GPL-3.0 许可，见 [LICENSE](LICENSE)。
 
-由于 IPA 会被转发，App 内 **设置 › 关于与许可** 也写明了上述署名、修改日期（首次 2026-11-28，最近 2026-11-30）、无担保声明、许可证链接，以及 GitHub 仓库与 AltStore/SideStore 源地址。
+由于 IPA 会被转发，App 内 **设置 › 关于与许可** 也写明了基于 AirBeep 的 GPL 署名、修改日期（首次 2026-11-28，最近 2026-11-30）、无担保声明、许可证链接，以及 GitHub 仓库与 AltStore/SideStore 源地址；新增的 ios-calltone-silence 参考与完整致谢以本页为准。

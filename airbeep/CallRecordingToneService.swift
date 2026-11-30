@@ -3,7 +3,6 @@ import Foundation
 import UIKit
 
 enum CallRecordingToneError: LocalizedError {
-    case unsupported
     case pairingRequired
     case airliftUnavailable
     case airliftFailed(String)
@@ -22,8 +21,6 @@ enum CallRecordingToneError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unsupported:
-            String(localized: "This device or system version is not supported.")
         case .pairingRequired:
             String(localized: "Pair this iPhone and connect LocalDevVPN before changing recording tones.")
         case .airliftUnavailable:
@@ -160,6 +157,10 @@ final class CallRecordingToneService: ObservableObject {
     /// LocalDevVPN tunnel is just as required as Wi-Fi, and a failed L2 probe
     /// is reported here rather than as a bogus pairing failure.
     @Published private(set) var readiness: ToneFitNetworkReadiness = .unknown
+    /// Session-only acknowledgement of the "system not verified" warning. It
+    /// is deliberately not persisted: a new launch asks again, and nothing is
+    /// ever permanently unlocked by a tap.
+    @Published private(set) var systemWarningAcknowledged = false
     /// Set when a required original's spec differs from its backup. The user
     /// decides whether to adopt the current tone as the new original or to
     /// restore the old backup; nothing is written until they choose.
@@ -371,6 +372,37 @@ final class CallRecordingToneService: ObservableObject {
         )
     }
 
+    /// Whether the home screen should show the system-version warning. A
+    /// supported release, or one the user has already acknowledged this
+    /// session, shows nothing.
+    var showsSystemWarning: Bool {
+        SystemCompatibility.support != .supported && !systemWarningAcknowledged
+    }
+
+    func acknowledgeSystemWarning() {
+        systemWarningAcknowledged = true
+        ToneFitLog.shared.append(
+            "system: warning acknowledged on \(SystemCompatibility.currentVersionDescription)"
+        )
+    }
+
+    private var systemWarningMessage: String {
+        switch SystemCompatibility.support {
+        case .supported:
+            return ""
+        case .unverified:
+            return String(
+                format: String(localized: "%@ has not been verified with ToneFit. Tap \"Continue Anyway\" on the home screen to try it — whether the tone files can be read is decided by the actual operation, not by this list."),
+                SystemCompatibility.currentVersionDescription
+            )
+        case .knownUnsupported:
+            return String(
+                format: String(localized: "%@ is outside ToneFit's supported range, so the tone files are unlikely to be reachable. You can still tap \"Continue Anyway\" on the home screen and try."),
+                SystemCompatibility.currentVersionDescription
+            )
+        }
+    }
+
     // MARK: - Operation preflight
 
     /// Runs before any device operation. L1 (`readiness`) fails instantly;
@@ -379,6 +411,20 @@ final class CallRecordingToneService: ObservableObject {
     /// never enters the Rust retry chain that made failures take tens of
     /// seconds and look like a broken pairing.
     private func prepareForOperation() async -> Bool {
+        // Advisory version gate: one tap on the home card is enough for this
+        // session. Never persisted, never a permanent lockout — an untested
+        // release may still have the tone files and must be allowed to try.
+        if showsSystemWarning {
+            needsAirliftSetup = false
+            lastError = systemWarningMessage
+            successMessage = nil
+            verificationMessage = nil
+            busyMessage = nil
+            ToneFitLog.shared.append("system: operation refused before warning acknowledgement")
+            ToneFitLog.shared.flushToDisk()
+            return false
+        }
+
         updateNetworkState()
         guard !readiness.blocksOperations else {
             refuseForNetwork(readiness)
@@ -425,6 +471,7 @@ final class CallRecordingToneService: ObservableObject {
         verificationMessage = nil
         busyMessage = nil
         ToneFitLog.shared.append("network: operation refused, readiness=\(state)")
+        ToneFitLog.shared.flushToDisk()
     }
 
     /// Updates the single progress line shown on the home card. Called at each
@@ -876,6 +923,9 @@ final class CallRecordingToneService: ObservableObject {
         successMessage = nil
         verificationMessage = nil
         ToneFitLog.shared.append("operation error: \(error.localizedDescription)")
+        // Keep evidence from a failed run even though normal logging is
+        // memory-only. Does not flip the user's persistence setting.
+        ToneFitLog.shared.flushToDisk()
     }
 
     /// Appends a transport explanation only to failures the tunnel could
@@ -914,10 +964,10 @@ final class CallRecordingToneService: ObservableObject {
     }
 
     private func accessBackend() throws -> AccessBackend {
-        guard SystemCompatibility.isSupported else {
-            throw CallRecordingToneError.unsupported
-        }
-
+        // System compatibility is advisory only. An untested release may still
+        // expose the tone files; refusing up front would lock those users out
+        // with no evidence. The warning card asks for a one-time acknowledgement
+        // and the actual read is what decides.
         let pairingPath = PairingController.pairingFilePath()
         let attributes = try? FileManager.default.attributesOfItem(atPath: pairingPath)
         let size = attributes?[.size] as? Int ?? 0
@@ -935,7 +985,7 @@ final class CallRecordingToneService: ObservableObject {
         // A failed tone read is deliberately NOT a pairing hint. It is either
         // a transport drop (surfaced via `readiness`) or the known iOS read
         // channel limitation — re-pairing fixes neither.
-        case .toneReadFailed, .unsupported, .missingTone, .missingBackup,
+        case .toneReadFailed, .missingTone, .missingBackup,
              .invalidToneBundle, .verificationFailed, .languageRestoreRequired,
              .nothingToBackup, .backupIncomplete, .originalMismatch,
              .invalidBackup, .undecodableOriginal, .unsupportedTone:

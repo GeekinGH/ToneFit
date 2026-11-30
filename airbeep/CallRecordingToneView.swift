@@ -169,6 +169,9 @@ struct ToneFitRootView: View {
 
     @ViewBuilder
     private var banners: some View {
+        if service.showsSystemWarning {
+            systemWarningCard
+        }
         if let busyMessage = service.busyMessage {
             progressCard(message: busyMessage)
         } else {
@@ -190,6 +193,62 @@ struct ToneFitRootView: View {
         }
         if case .silencedAfterRestart = displayState {
             restartRestoreCard
+        }
+    }
+
+    /// Version verdicts are advisory. This card asks for a one-tap,
+    /// session-scoped acknowledgement rather than disabling the app: a release
+    /// we have not tested may still expose the tone files, and only an actual
+    /// read can settle it.
+    private var systemWarningCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(systemWarningTitle, systemImage: "info.circle.fill")
+                .font(.headline)
+                .foregroundStyle(.orange)
+
+            Text(systemWarningDetail)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+            Button {
+                service.acknowledgeSystemWarning()
+            } label: {
+                Text("Continue Anyway")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.regular)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Color.orange.opacity(0.12), in: .rect(cornerRadius: 16))
+    }
+
+    private var systemWarningTitle: LocalizedStringKey {
+        switch SystemCompatibility.support {
+        case .supported:
+            return "System version not verified"
+        case .unverified:
+            return "System version not verified"
+        case .knownUnsupported:
+            return "System version outside supported range"
+        }
+    }
+
+    private var systemWarningDetail: String {
+        switch SystemCompatibility.support {
+        case .supported:
+            return ""
+        case .unverified:
+            return String(
+                format: String(localized: "%@ has not been tested with ToneFit. The tone files may or may not be readable. You can still try — nothing is written unless the read succeeds."),
+                SystemCompatibility.currentVersionDescription
+            )
+        case .knownUnsupported:
+            return String(
+                format: String(localized: "%@ is below the system range ToneFit was built for, so the tone files are unlikely to be reachable. You can still try at your own risk."),
+                SystemCompatibility.currentVersionDescription
+            )
         }
     }
 
@@ -464,10 +523,11 @@ struct ToneFitRootView: View {
                     Task { await service.verifyToneStatus() }
                 } label: {
                     Label("Check", systemImage: "checkmark.seal")
-                        .font(.footnote.weight(.semibold))
+                        .font(.subheadline.weight(.semibold))
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.small)
+                .controlSize(.regular)
+                .frame(minWidth: 84, minHeight: 36)
                 .disabled(service.isBusy)
                 .accessibilityLabel("Check tone status")
             }
@@ -611,6 +671,19 @@ struct ToneFitRootView: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 12) {
+            // Keep the legal notice on the first screen: an IPA can be shared
+            // without the README, and the notice has to travel with the app.
+            VStack(alignment: .leading, spacing: 5) {
+                Label("Legal notice", systemImage: "exclamationmark.shield.fill")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.orange)
+                Text("In some jurisdictions the law requires the other party to be notified of a call recording. Disabling the disclosure tone may break that requirement. Use only where lawful and with any required consent — you are responsible for compliance where you use this app.")
+                    .font(.footnote)
+                    .foregroundStyle(.primary)
+            }
+
+            Divider()
+
             Label("Start and stop sounds are replaced with equal-length silence.", systemImage: "waveform.slash")
             Label("Changing the system language will force the original tones back.", systemImage: "globe")
             Label(

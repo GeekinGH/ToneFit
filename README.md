@@ -25,10 +25,12 @@ core with three ideas:
   byte-for-byte with a file ToneFit wrote, so silence from another tool or an
   earlier install is recognized too.
 
-> **Status: v1.3.1** — pairing, silencing and normal call recording verified
+> **Status: v1.5.0** — pairing, silencing and normal call recording verified
 > together on a real device. The unsigned IPA is published on the
 > [Releases page](https://github.com/GeekinGH/ToneFit/releases), or add the
-> [source](#install) in your signing tool and update from there.
+> [source](#install) in your signing tool and update from there. The legal
+> notice, attribution, repository/source addresses and log toggle are also
+> shown inside the app, so a forwarded IPA still carries them.
 
 ---
 
@@ -190,8 +192,13 @@ flowchart TB
 
 ## Requirements
 
-- **iPhone or iPad** on **iOS/iPadOS 18.0 – 27.2 B2**. Newer versions may close
-  the underlying file-access path; do not update past the supported range.
+- **iPhone or iPad**; the verified range is **iOS/iPadOS 18.0 – 27.2 B2**.
+  Newer versions may close the underlying file-access path, but the app does
+  **not** hard-block them: the home screen shows a "System version not
+  verified" card with **Continue Anyway**. One tap allows the current session
+  only; whether the tone files can actually be read is decided by the real
+  operation, not by this list. Settings shows the device's version and verdict
+  dynamically.
 - **Wi-Fi** and a connected **loopback tunnel (LocalDevVPN)** are both required
   for every device operation, not just for setup. LocalDevVPN does not work
   over cellular, and backing up, silencing, restoring and checking the tone
@@ -406,6 +413,15 @@ loopback connection (default `10.7.0.1`) and inspect live network interfaces
 device IP. **Settings (gear icon) › Runtime Log › Export Log** shares the
 pairing / tunnel / file-operation log for troubleshooting.
 
+**Settings (gear icon) › Runtime Log** has a **Save log to disk** toggle: it is
+off by default, so recent events stay in memory only (still exportable), and a
+failed operation automatically saves the recent events for diagnosis.
+
+**Settings (gear icon) › About & License** carries the AirBeep (GPL-3.0)
+attribution, modification dates, no-warranty notice and licence link, plus the
+GitHub repository and AltStore/SideStore source URLs with a copy button. A
+forwarded IPA still carries all of this.
+
 ## Limits and things to know
 
 - **Start/stop tones only — the periodic tone in a long recording cannot be removed.** Apple states that both parties hear the notice when recording starts and that **the notice replays periodically during the call**, with no way to silence it. In practice, one long call produced the same chime at roughly **4, 12, 19, 27, 34 and 41 minutes and 1h04m** (intervals vary and are not exact), audible to **both participants**.
@@ -427,13 +443,15 @@ pairing / tunnel / file-operation log for troubleshooting.
 - **Legal notice.** Removing the disclosure tone means the other party is no
   longer notified that the call is being recorded. Many jurisdictions require
   all parties to be informed. Use only where permitted by law and with the
-  required consent.
+  required consent. **The same notice is fixed on the app's home screen**, so
+  it survives an IPA being shared without this README.
 
 ## Troubleshooting
 
 | Symptom | What to do |
 |---|---|
 | Stuck on six dots, or "Waiting for pairing…" with no code | That page wants the **unlock passcode**, not the pairing code. Enter the passcode; the device then connects and the pairing code appears inside ToneFit. If it still fails, import a computer-generated pairing file. |
+| "System version not verified" card | The app does not hard-block the system. Tap **Continue Anyway** to allow this session only (nothing is permanently unlocked), then check or silence as usual. The actual read decides whether the tone files are reachable. |
 | "Wi-Fi Required" card | Connect to Wi-Fi. The tone files are reached through the LocalDevVPN tunnel, which cannot run over cellular, so backup, silence, restore and check all stop immediately without it. The card clears itself once Wi-Fi is up (return to the app, or reopen it). |
 | "Loopback Tunnel Required" card | Wi-Fi is on but no tunnel was detected. Open LocalDevVPN, tap Connect, then return to ToneFit; the card clears itself. Wi-Fi alone is not enough to reach the tone files. |
 | "The loopback tunnel is not responding", or an operation reports the tunnel cannot be reached | The tunnel interface exists but ToneFit's real probe (a device container read, at most 3 s) failed or timed out — this is the "LocalDevVPN shows Connected but it does not work" case. Disconnect and reconnect LocalDevVPN, or **reboot the iPhone**, then retry. This is not a pairing problem. If the tunnel address is on an unexpected subnet, set the correct Device IP in **Loopback Settings**. |
@@ -452,6 +470,10 @@ real names or local file paths. Diagnostic output is device-agnostic. The
 Airlift static library is built from upstream source in CI and is not committed.
 The bundled legacy silence files are retained only as a fallback when an
 original tone cannot be read; they are not used for the normal write path.
+
+The app's runtime log is **memory-only by default**; enable **Save log to disk**
+under Settings › Runtime Log if you want persistence. A failed operation writes
+the recent events to disk automatically. Exported logs redact pairing PINs.
 
 ## Build from source
 
@@ -478,3 +500,8 @@ the original disclosure-tone research.
 
 ToneFit's change is dynamic, spec-matched silence generation plus a backup-and-spec
 safety gate. Licensed under GPL-3.0 — see [LICENSE](LICENSE).
+
+Because the IPA gets forwarded, **Settings › About & License** inside the app
+also carries the attribution above, the modification dates (first 2026-11-28,
+latest 2026-11-30), the no-warranty notice, the licence link, and the GitHub
+repository / AltStore-SideStore source URLs.

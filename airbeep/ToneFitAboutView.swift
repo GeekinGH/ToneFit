@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct ToneFitAboutView: View {
     @Environment(\.dismiss) private var dismiss
@@ -9,6 +10,12 @@ struct ToneFitAboutView: View {
     /// state that is refreshed after a clear — not a direct call to exportText().
     @State private var exportedLog = ToneFitLog.shared.exportText()
     @State private var logCleared = false
+    @State private var diskLogging = ToneFitLog.shared.diskLoggingEnabled
+    @State private var sourceCopied = false
+
+    private let repositoryURL = "https://github.com/GeekinGH/ToneFit"
+    private let sourceURL = "https://raw.githubusercontent.com/GeekinGH/ToneFit/main/altstore-source.json"
+    private let licenseURL = "https://github.com/GeekinGH/ToneFit/blob/main/LICENSE"
 
     var body: some View {
         NavigationStack {
@@ -36,8 +43,13 @@ struct ToneFitAboutView: View {
                             .foregroundStyle(.tertiary)
 
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Supported system: \(SystemCompatibility.supportedRangeDescription)")
-                            Text("Later system versions cannot be supported.")
+                            Text("This device: \(SystemCompatibility.currentVersionDescription)")
+                            Text(SystemCompatibility.supportDescription)
+                                .foregroundStyle(
+                                    SystemCompatibility.support == .supported ? Color.green : Color.orange
+                                )
+                            Text("Verified range: \(SystemCompatibility.supportedRangeDescription)")
+                            Text("An unverified version can still be tried from the home screen — the actual file read is the final test.")
                         }
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -76,7 +88,12 @@ struct ToneFitAboutView: View {
                 }
 
                 Section("Runtime Log") {
-                    Label("Logs include pairing, tunnel and AirLift file operations.", systemImage: "list.bullet.rectangle")
+                    Toggle("Save log to disk", isOn: $diskLogging)
+                        .onChange(of: diskLogging) { _, value in
+                            ToneFitLog.shared.diskLoggingEnabled = value
+                            exportedLog = ToneFitLog.shared.exportText()
+                        }
+                    Text("Off by default: recent events stay in memory so you can still export them, but nothing is written to disk. A failed operation automatically saves the recent events for troubleshooting.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     ShareLink(item: exportedLog) {
@@ -95,6 +112,48 @@ struct ToneFitAboutView: View {
                     }
                 }
 
+                // A shared IPA carries no README, so the attribution and the
+                // two addresses have to live inside the app itself.
+                Section("About & License") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("ToneFit is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneFit modifications © 2026 ToneFit contributors. First ToneFit change 2026-11-28, latest changes 2026-11-30.")
+                        Text("This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence.")
+                        if let url = URL(string: licenseURL) {
+                            Link("Read the GPL-3.0 licence", destination: url)
+                        }
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+
+                    if let url = URL(string: repositoryURL) {
+                        Link(destination: url) {
+                            Label("GitHub repository", systemImage: "chevron.left.forwardslash.chevron.right")
+                        }
+                        Text("Source code and releases. If you received this IPA from someone else, this is where updates come from.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("AltStore / SideStore source")
+                        Text(sourceURL)
+                            .font(.caption.monospaced())
+                            .textSelection(.enabled)
+                            .foregroundStyle(.secondary)
+                        Button {
+                            UIPasteboard.general.string = sourceURL
+                            sourceCopied = true
+                        } label: {
+                            Label(sourceCopied ? "Source URL copied" : "Copy source URL",
+                                  systemImage: sourceCopied ? "checkmark.circle.fill" : "doc.on.doc")
+                        }
+                        .buttonStyle(.bordered)
+                        .font(.footnote)
+                        Text("Paste this URL into your sideloading app to add the source. If the source cannot be added in your region, download the IPA from Releases on the repository page instead.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
             .onAppear { exportedLog = ToneFitLog.shared.exportText() }
             .navigationTitle("Settings")

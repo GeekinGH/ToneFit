@@ -1,6 +1,17 @@
 import AirliftFFI
 import Foundation
 
+/// Opt-in persistence for the runtime log. The in-memory buffer is always kept
+/// so a failure still has evidence to export; only the on-disk mirror is gated.
+private enum LogPersistenceCache {
+    static let key = "ToneFitDiskLoggingEnabled"
+
+    static var enabled: Bool {
+        get { UserDefaults.standard.bool(forKey: key) }
+        set { UserDefaults.standard.set(newValue, forKey: key) }
+    }
+}
+
 /// Thread-safe runtime log collector.
 ///
 /// The Rust/FFI layer calls the C log callback from arbitrary threads, so
@@ -12,13 +23,44 @@ final class ToneFitLog {
     private var lines: [String] = []
     private let capacity = 1000
 
-    /// Pairing failures happen while the app is backgrounded or killed, so the
-    /// buffer is mirrored to disk. Without this the evidence disappears at the
-    /// exact moment we need it.
+    /// Off by default: normal use leaves no trace on disk. The setting is
+    /// persisted so a user who turns it on keeps that behaviour across launches.
+    private var diskLogging = LogPersistenceCache.enabled
+
+    var diskLoggingEnabled: Bool {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return diskLogging
+        }
+        set {
+            lock.lock()
+            let changed = diskLogging != newValue
+            diskLogging = newValue
+            LogPersistenceCache.enabled = newValue
+            let buffer = lines
+            lock.unlock()
+
+            if changed {
+                if newValue {
+                    writeToDisk(buffer)
+                } else {
+                    lock.lock()
+                    try? fileHandle?.close()
+                    fileHandle = nil
+                    try? FileManager.default.removeItem(at: logFileURL)
+                    lock.unlock()
+                }
+            }
+            append("log: disk persistence \(newValue ? "enabled" : "disabled")")
+        }
+    }
+
+    /// The Rust/FFI log callback also lives here.
     private let logFileURL: URL
     private var fileHandle: FileHandle?
     private let maxFileBytes = 512 * 1024
-    /// Writing a log line is cheap, but stating the file isn't; checking the
+    /// Writing a log line is cheap, but stat-ing the file is not; checking the
     /// size every 200 lines is enough to keep a long session bounded.
     private var writesSinceSizeCheck = 0
     private let sizeCheckInterval = 200
@@ -31,7 +73,7 @@ final class ToneFitLog {
         }
         logFileURL = base.appendingPathComponent("ToneFit-log.txt")
         redactHistoricalPINs()
-        openLogFile()
+        if diskLogging { openLogFile() }
     }
 
     /// Old builds wrote the pairing PIN into the on-disk log. Scrub those
@@ -54,7 +96,7 @@ final class ToneFitLog {
         try? text.write(to: logFileURL, atomically: true, encoding: .utf8)
     }
 
-    /// Append a line from any thread.
+    /// Append a line from any thread. Memory is unconditional; disk is opt-in.
     func append(_ line: String) {
         lock.lock()
         defer { lock.unlock() }
@@ -80,6 +122,7 @@ final class ToneFitLog {
     }
 
     private func persistLocked(_ line: String) {
+        guard diskLogging else { return }
         if fileHandle == nil { openLogFile() }
         guard let data = (line + "\n").data(using: .utf8) else { return }
         try? fileHandle?.write(contentsOf: data)
@@ -104,6 +147,37 @@ final class ToneFitLog {
         openLogFile()
     }
 
+    /// Called after a failed operation: the in-memory buffer is written to disk
+    /// even when routine disk logging is off, so the evidence survives a kill
+    /// or an export. Does NOT change the user's setting.
+    func flushToDisk() {
+        lock.lock()
+        let buffer = lines
+        lock.unlock()
+        guard !buffer.isEmpty else { return }
+        writeToDisk(buffer)
+        append("log: memory buffer flushed to disk after a failure")
+    }
+
+    /// Replaces the on-disk mirror with the given lines. Taking the lock avoids
+    /// interleaving with concurrent FFI callbacks; swapping the whole file
+    /// avoids duplicates when this runs more than once in a session.
+    private func writeToDisk(_ buffer: [String]) {
+        guard !buffer.isEmpty else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        try? fileHandle?.close()
+        fileHandle = nil
+        let fm = FileManager.default
+        try? fm.removeItem(at: logFileURL)
+        fm.createFile(atPath: logFileURL.path, contents: nil)
+        fileHandle = try? FileHandle(forWritingTo: logFileURL)
+        fileHandle?.seekToEndOfFile()
+        guard let data = (buffer.joined(separator: "\n") + "\n").data(using: .utf8) else { return }
+        try? fileHandle?.write(contentsOf: data)
+        writesSinceSizeCheck = 0
+    }
+
     /// Return all collected lines so far and clear the buffer.
     func drain() -> [String] {
         lock.lock()
@@ -121,14 +195,17 @@ final class ToneFitLog {
     }
 
     /// Timestamped log text for exporting / sharing. Prefers the on-disk
-    /// mirror so a run cut short by the system is still readable.
+    /// mirror so a run cut short by the system is still readable; when disk
+    /// logging is off (or a flush has not happened) it falls back to memory.
     func exportText() -> String {
         let stamp = ISO8601DateFormatter().string(from: Date())
         lock.lock()
         let disk = (try? String(contentsOf: logFileURL, encoding: .utf8)) ?? ""
         let memory = lines.joined(separator: "\n")
         lock.unlock()
-        let body = disk.isEmpty ? memory : disk
+        // When disk logging is off the file may be an old build's leftover,
+        // or the one-off failure flush — in both cases memory is current.
+        let body = diskLogging && !disk.isEmpty ? disk : memory
         return "ToneFit log — \(stamp)\n----------------------------\n\(body)"
     }
 
@@ -139,7 +216,7 @@ final class ToneFitLog {
         try? fileHandle?.close()
         fileHandle = nil
         try? FileManager.default.removeItem(at: logFileURL)
-        openLogFile()
+        if diskLogging { openLogFile() }
     }
 }
 
@@ -159,7 +236,7 @@ extension ToneFitLog {
     }
 }
 
-/// Bridges the Rust `tracing` output into the on-disk log.
+/// Bridges the Rust `tracing` output into the log.
 ///
 /// The pairing host lives in Rust: whether a connection was accepted, from which
 /// peer, and where the handshake failed are only reported there. Without this

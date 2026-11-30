@@ -112,21 +112,23 @@ jobs:
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            v1.4.0 is about knowing whether the device is reachable before an
-            operation starts. Previously ToneFit only checked Wi-Fi, so with the
-            loopback VPN off — or on but stale after a reboot — an operation ran
-            the Rust read retries for tens of seconds and then reported "no tone
-            file could be read", which looked like a pairing failure. Now the
-            home screen checks Wi-Fi AND the tunnel up front (two distinct cards),
-            and every operation runs a real tunnel probe capped at 3 seconds
-            before it starts, so an unusable connection fails immediately with
-            a specific instruction: connect the VPN, reconnect it, or reboot.
-            Read failures no longer suggest re-pairing, since re-pairing fixes
-            neither a dead tunnel nor the iOS read-channel limitation. Operations
-            also show a live progress line (checking connection, reading, writing,
-            verifying) so the app no longer looks frozen. The "Advanced" screen is
-            renamed "Loopback Settings". Backup, the spec/waveform gate and the
-            silence logic are unchanged.
+            v1.5.0 puts the information a forwarded IPA needs inside the app.
+            The legal notice about call-recording disclosure now sits on the home
+            screen, where a user who never saw the README still sees it. Settings
+            gains an "About & License" section with the AirBeep (GPL-3.0)
+            attribution, modification dates, no-warranty notice, licence link,
+            the GitHub repository and a copyable AltStore/SideStore source URL.
+            The runtime log is now memory-only by default: a "Save log to disk"
+            toggle opts in, and a failed operation automatically saves the recent
+            events so diagnosis still has evidence.
+
+            The system-version check is no longer a hard gate. An untested iOS
+            release shows a warning with "Continue Anyway"; one tap allows the
+            current session and the actual tone-file read decides whether it
+            works. Settings shows the device's live version and verdict instead
+            of a static range. The Check button is larger. Backup, the
+            spec/waveform gate, silence logic and all v1.4.0 transport preflight
+            work are unchanged.
 
             **Build info — use this to verify you have the latest file:**
 

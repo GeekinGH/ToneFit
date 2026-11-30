@@ -1208,6 +1208,12 @@ final class CallRecordingToneService: ObservableObject {
              .nothingToBackup, .backupIncomplete, .originalMismatch,
              .invalidBackup, .undecodableOriginal, .unsupportedTone:
             return false
+        // Neither repair state is a pairing hint either. A tone left outside
+        // its folder means the tunnel dropped mid-read, which `readiness`
+        // already reports, and a refused read asks for a backup — re-pairing
+        // fixes neither, and the repair card is the place that says what to do.
+        case .toneLeftInMedia, .readRefusedWithoutBackup:
+            return false
         }
     }
 

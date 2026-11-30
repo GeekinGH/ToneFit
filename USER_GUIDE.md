@@ -1,0 +1,163 @@
+# ToneZero User Guide
+
+> [README](README.md) | [简体中文](USER_GUIDE_zh-CN.md) | [Technical Design](TECHNICAL_DESIGN.md)
+
+This guide is for everyday use: pairing, backup, silencing, checking, restoring and fixing problems. For the short pitch, start with the [README](README.md). For why things work this way, see the [Technical Design](TECHNICAL_DESIGN.md).
+
+## Before you start
+
+- [ ] The iPhone is on **Wi-Fi** (LocalDevVPN does not work over cellular).
+- [ ] **LocalDevVPN** is installed and ready to connect.
+- [ ] You can pair on the device (iOS 27+) or have a pairing file generated on a computer.
+- [ ] You understand that the originals should be backed up **before** silencing.
+
+## The home screen
+
+| Element | What it does |
+|---|---|
+| **Status line** | The last state ToneZero recorded — *Silenced · confirmed*, *Silenced · not confirmed after a restart*, *Silence is gone*, and so on. A small **Check** button sits on the right. |
+| **Primary button** | **Silence recording tone**. After silence is applied it becomes **Reapply silence**. If a check finds the originals back, it becomes **Silence failed — tap to fix**. |
+| **Second button** | **Back Up Original Tones**. Once a backup exists it becomes **Restore original tone**. |
+| **Change log** | A timestamped list of what happened: applied, restored, restarted, checked. |
+
+> **There is no Airlift entry in iOS Settings.** Airlift Setup appears as a card on ToneZero's home screen **after an operation fails because pairing is missing**. Connecting to Wi-Fi alone does not show it. The normal way in is to tap **Back Up Original Tones**; if the app has no pairing record, an **Airlift Setup Required** card appears. You can also open it deliberately from **Settings (gear icon) › Pairing & Files › Airlift Setup**.
+
+## First-run wizard
+
+On first launch ToneZero walks through seven short steps:
+
+1. **Welcome** — what the app does and the legal notice.
+2. **Environment** — Wi-Fi and loopback tunnel check.
+3. **Pairing** — pair on the device or import a pairing file.
+4. **Backup** — copy the current originals into the app.
+5. **Silence** — generate and write matching silence.
+6. **Check** — confirm the result by reading the files back.
+7. **Finish** — ready for daily use.
+
+You can replay it later from **Settings › About & License › Replay setup guide**.
+
+## 1. Pair the app
+
+### 1.1 Connect Wi-Fi
+
+Connect the iPhone to a Wi-Fi network. Airlift Setup itself refuses to continue without Wi-Fi. Wi-Fi alone does **not** trigger the Airlift card; you still need to start a tone operation first.
+
+### 1.2 Open Airlift Setup
+
+On the home screen, tap **Back Up Original Tones**. If the iPhone is not paired, an **Airlift Setup Required** card appears. Tap **Open Airlift Setup**.
+
+### 1.3 Pair on the device (iOS 27+)
+
+1. Tap **Start pairing**. The app broadcasts and waits; the button shows “Waiting for pairing…”.
+2. Open **Settings › Privacy & Security › Developer Mode › Pair with ToneZero**.
+3. **Enter the unlock passcode first.** The six-dot screen wants the device passcode, not a pairing code.
+4. After the passcode, the device connects and the pairing code appears **inside ToneZero**, not in Settings. Type it back into the Settings page.
+
+> Do not wait for a pairing code on the six-dot page. Those dots are the unlock passcode. Earlier versions mistakenly concluded that on-device pairing was broken because of this.
+
+### 1.4 Import a pairing file
+
+Use this when on-device pairing is unavailable (for example below iOS 27):
+
+1. On a computer, generate a **pure pairing file** with [iloader](https://github.com/nab138/iloader) or `idevice_pair` (1.2.0 works).
+2. In Airlift Setup, tap **Import pairing file** and pick the file.
+3. ToneZero adopts the file into its sandbox and continues.
+
+### 1.5 Connect LocalDevVPN and verify
+
+LocalDevVPN showing “Connected” is **not** the same as ToneZero being able to use the tunnel. ToneZero verifies it by actually reading a system container through the tunnel.
+
+1. In Airlift Setup, tap **Open LocalDevVPN**, then tap **Connect** there.
+2. Return to ToneZero and tap **Check and enter**. The screen shows the Wi-Fi and tunnel addresses.
+3. If LocalDevVPN says Connected but ToneZero still cannot connect, **reboot the iPhone** and retry. A stale background tunnel state is the usual cause.
+4. When it reads “Airlift Ready”, tap **Done**.
+
+## 2. Back up the originals
+
+On the home screen, tap **Back Up Original Tones**. This copies the current start and stop tones into the app's Documents directory (`ToneZeroBackups`). Older `AirBeepBackups` folders are migrated automatically.
+
+Only files with an **audible waveform** are backed up. If the device is already silent, that file is not stored as an “original”, so a later restore cannot write silence back.
+
+Do this **before** silencing. ToneZero also backs up automatically when you silence, but an explicit first backup is the safest path.
+
+## 3. Silence the tones
+
+Tap **Silence recording tone**. ToneZero will read the originals, detect their exact format and duration, generate matching silence, check each original against its backup, and then write the silence.
+
+- If only the byte content changed (for example a container timestamp) but the format still fits, ToneZero records the difference and continues.
+- If the format really changed, ToneZero asks you to choose: use the tone currently on the device as the new original, or restore the older backup. Nothing is written until you decide.
+- If a tone cannot be decoded, or the backup holds silence, ToneZero refuses to write rather than risk breaking call recording.
+
+Keep the app open until the operation finishes.
+
+## 4. Check the result
+
+Tap **Check** in the status card. ToneZero reads the tone files back and measures how loud they are. It does not compare them byte-for-byte against silence it wrote itself, so silence from another tool or an earlier install counts too.
+
+There are four outcomes:
+
+- **Silenced** — every readable file is effectively silent; the loudest one is reported.
+- **Still audible** — every file that still has sound is listed with its own level, e.g. “2 of 3 files are audible — StopDisclosure.caf −4.8 dB, StartDisclosureWithTone.m4a −5.5 dB”.
+- **Partly confirmed** — everything readable is silent, but a required file could not be read or decoded. The last recorded state is left alone.
+- **Could not check** — no file could be read at all, usually because the read channel is unavailable on that iOS release.
+
+Checking stays manual on purpose. A missing change-log entry means nothing was observed, not that nothing happened. The exact threshold and why an automatic check is unsafe are in [Technical Design](TECHNICAL_DESIGN.md#verification-and-state).
+
+### What the status line means
+
+It is a record, not a live reading. ToneZero is not a background service; it only observes while it is open.
+
+| Line | Meaning |
+|---|---|
+| *Silenced · confirmed* | Silence was written and a later check confirmed it |
+| *Silenced · not confirmed* | Silence was written, but nothing has confirmed it since |
+| *Silenced · not confirmed after a restart* | Same, and the device restarted afterwards — the most common way silence disappears |
+| *Silence is gone* | A check found the original tones back |
+| *Original tones* | Nothing is applied, or the originals were restored on purpose |
+
+## 5. Restore the originals
+
+Once a backup exists, the second button becomes **Restore original tone**. Tap it to write the originals back.
+
+If backups were lost, change the system language once (**Settings › General › Language & Region**) so iOS regenerates the original tones, then reopen ToneZero and back up again.
+
+## 6. Reboots and language changes
+
+- **Reboot:** iOS re-installs the default greetings on boot. ToneZero detects the restart and says so on the home screen. Tap **Check**, then **Reapply silence** if needed. The backup is still valid; you do not need to back up again.
+- **Language change:** iOS regenerates the tones. Check and reapply as above.
+- **Long calls:** the periodic reminder during a call cannot be silenced. The practical workaround is to record in segments shorter than four minutes. [Why](TECHNICAL_DESIGN.md#system-volume-vs-user-domain).
+
+## 7. Settings you may need
+
+- **Settings › Loopback Settings** — set a custom **Device IP** (default `10.7.0.1`) and inspect live network interfaces. Only change it if your LocalDevVPN uses a different address.
+- **Settings › Runtime Log** — export or clear the log. **Save log to disk** is off by default; recent events stay in memory and are still exportable. A failed operation saves recent events automatically. Exported logs redact pairing PINs.
+- **Settings › About & License** — GPLv3 attribution, modification dates, no-warranty notice, licence link, repository and source URLs with a copy button, and **Replay setup guide**.
+
+<a id="migrating-from-tonefit"></a>
+
+## 8. Migrating from ToneFit
+
+ToneZero uses a new bundle ID (`com.tonezero.app`), so iOS treats it as a new app and does not carry over old backups or state. Hand it off once:
+
+1. In the old ToneFit, export a ZIP from **Settings › Pairing & Files › Backup Files** to keep the originals and pairing file.
+2. Install and open ToneZero. In the wizard's pairing step, import that pairing plist (or pair again from scratch).
+3. Switch the system language once so iOS regenerates the original tones, then tap **Back Up Original Tones** in ToneZero.
+4. Silence → check → place a test call. Once confirmed, uninstall the old ToneFit.
+
+## 9. Troubleshooting
+
+| Symptom | What to do |
+|---|---|
+| Stuck on six dots, or “Waiting for pairing…” with no code | That page wants the **unlock passcode**, not the pairing code. Enter the passcode, then the pairing code appears inside ToneZero. If it still fails, import a computer-generated pairing file. |
+| “System version not verified” card | Tap **Continue Anyway** to allow this session only. Real operations decide whether the tones are reachable. |
+| “Wi-Fi Required” card | Connect to Wi-Fi. Backup, silence, restore and check all stop without it. The card clears once Wi-Fi is up. |
+| “Loopback Tunnel Required” card | Open LocalDevVPN, tap Connect, then return to ToneZero. Wi-Fi alone is not enough. |
+| “The loopback tunnel is not responding” | The tunnel exists but ToneZero cannot reach the device through it. Reconnect LocalDevVPN, or **reboot the iPhone**, then retry. If the tunnel address is on an unexpected subnet, set the correct Device IP in **Loopback Settings**. |
+| Cannot find Airlift Setup | It is not in iOS Settings. Use the home-screen card after a failed operation, or **Settings › Pairing & Files › Airlift Setup**. |
+| LocalDevVPN says Connected but ToneZero cannot connect | See the previous row. You can also tap **Check and enter** in Airlift Setup to verify the tunnel on its own. Reboot and retry if it persists. |
+| “Refusing to write: … does not match its backup” | The original changed after backup. Restore the originals, then back up again. |
+| Tones are audible again after a reboot | iOS re-installed the defaults. Tap **Check**, then reapply silence. The backup is still valid. |
+| Check says no tone file could be read | The tunnel was fine, but this iOS release did not expose the read channel. Retry later; if it persists, judge by a test call and confirm recording still works. |
+| Check says the result is only partial | A required file could not be read or decoded. ToneZero will not claim a verified silence on partial evidence; run the check again. |
+| Lost backups | Change the system language once to regenerate the originals, then back up again. |
+| The periodic chime still sounds in a long call | That is expected. See [Technical Design](TECHNICAL_DESIGN.md#system-volume-vs-user-domain); record in segments under four minutes. |

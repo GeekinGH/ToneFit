@@ -155,6 +155,7 @@ ToneZero uses a new bundle ID (`com.tonezero.app`), so iOS treats it as a new ap
 | “Wi-Fi Required” card | Connect to Wi-Fi. Backup, silence, restore and check all stop without it. The card clears once Wi-Fi is up. |
 | “Loopback Tunnel Required” card | Open LocalDevVPN, tap Connect, then return to ToneZero. Wi-Fi alone is not enough. |
 | “The loopback tunnel is not responding” | The tunnel exists but ToneZero cannot reach the device through it. Reconnect LocalDevVPN, or **reboot the iPhone**, then retry. If the tunnel address is on an unexpected subnet, set the correct Device IP in **Loopback Settings**. |
+| Tapping “Check again” in setup step 2 changes nothing | This build refreshes the Wi-Fi and tunnel rows together and shows the check time and result underneath. If a row still says not connected, confirm LocalDevVPN is connected and tap again. Older builds could get stuck in a failed state and would not recover even after Wi-Fi came back. |
 | Cannot find Airlift Setup | It is not in iOS Settings. Use the home-screen card after a failed operation, or **Settings › Pairing & Files › Airlift Setup**. |
 | LocalDevVPN says Connected but ToneZero cannot connect | See the previous row. You can also tap **Check and enter** in Airlift Setup to verify the tunnel on its own. Reboot and retry if it persists. |
 | “Refusing to write: … does not match its backup” | The original changed after backup. Restore the originals, then back up again. |

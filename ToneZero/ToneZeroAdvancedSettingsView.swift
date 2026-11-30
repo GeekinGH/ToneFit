@@ -92,7 +92,9 @@ struct ToneZeroAdvancedSettingsView: View {
                                     }
                                 }
                                 Spacer(minLength: 8)
-                                Text(verbatim: iface.ipv4)
+                                // Wi-Fi on an IPv6-only network has no IPv4
+                                // address, so show whichever family exists.
+                                Text(verbatim: iface.ipv4 ?? iface.ipv6 ?? "—")
                                     .font(.footnote.monospaced())
                                     .foregroundStyle(iface.isUp && iface.isRunning ? .primary : .secondary)
                             }

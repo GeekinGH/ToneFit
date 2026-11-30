@@ -9,14 +9,23 @@ import Foundation
 enum NetworkStatus {
     struct Interface {
         let name: String
-        let ipv4: String
+        /// Present only when the interface has an IPv4 address. Wi-Fi on an
+        /// IPv6-only network has none, which is why presence must not be
+        /// inferred from this alone.
+        let ipv4: String?
+        let ipv6: String?
         let isUp: Bool
         let isRunning: Bool
     }
 
-    /// All IPv4 interfaces, in system order.
+    /// All IPv4 and IPv6 interfaces, in system order, merged by name.
+    ///
+    /// IPv6 is collected for presence checks only: an IPv6-only Wi-Fi network
+    /// still has `en0` up, but it carries no IPv4 address, so a table that
+    /// only enumerated `AF_INET` reported "no Wi-Fi" on those networks.
     static func interfaces() -> [Interface] {
-        var result: [Interface] = []
+        var byName: [String: (ipv4: String?, ipv6: String?, up: Bool, running: Bool)] = [:]
+        var order: [String] = []
         var ifaddr: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&ifaddr) == 0, let first = ifaddr else { return [] }
         defer { freeifaddrs(ifaddr) }
@@ -25,28 +34,51 @@ enum NetworkStatus {
         while let current = cursor {
             defer { cursor = current.pointee.ifa_next }
             guard let addr = current.pointee.ifa_addr else { continue }
-            guard addr.pointee.sa_family == sa_family_t(AF_INET) else { continue }
-            guard let ipv4 = numericHost(addr) else { continue }
+            let family = addr.pointee.sa_family
+            guard family == sa_family_t(AF_INET) || family == sa_family_t(AF_INET6) else { continue }
+            guard let host = numericHost(addr) else { continue }
+
             let flags = current.pointee.ifa_flags
-            result.append(
-                Interface(
-                    name: String(cString: current.pointee.ifa_name),
-                    ipv4: ipv4,
-                    isUp: flags & UInt32(IFF_UP) != 0,
-                    isRunning: flags & UInt32(IFF_RUNNING) != 0
-                )
+            let name = String(cString: current.pointee.ifa_name)
+            var entry = byName[name]
+                ?? (ipv4: String?.none, ipv6: String?.none, up: false, running: false)
+            if family == sa_family_t(AF_INET) {
+                entry.ipv4 = host
+            } else {
+                entry.ipv6 = host
+            }
+            entry.up = flags & UInt32(IFF_UP) != 0
+            entry.running = flags & UInt32(IFF_RUNNING) != 0
+            if byName[name] == nil { order.append(name) }
+            byName[name] = entry
+        }
+
+        return order.compactMap { name in
+            guard let entry = byName[name] else { return nil }
+            return Interface(
+                name: name,
+                ipv4: entry.ipv4,
+                ipv6: entry.ipv6,
+                isUp: entry.up,
+                isRunning: entry.running
             )
         }
-        return result
     }
 
     private static func numericHost(_ addr: UnsafeMutablePointer<sockaddr>) -> String? {
         var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
-        let length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let length = socklen_t(addr.pointee.sa_len)
         guard getnameinfo(addr, length, &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 else {
             return nil
         }
         return String(cString: host)
+    }
+
+    /// A link-local IPv6 address (`fe80::/10`) exists even on an interface that
+    /// has not associated with a network, so it proves nothing on its own.
+    private static func isUsableIPv6(_ host: String?) -> Bool {
+        guard let host else { return false }
+        return !host.lowercased().hasPrefix("fe80")
     }
 
     static func isTunnelInterface(_ name: String) -> Bool {
@@ -55,15 +87,28 @@ enum NetworkStatus {
     }
 
     /// Wi-Fi is carrying traffic. `en0` is Wi-Fi on both iPhone and iPad
-    /// (cellular shows up as `pdp_ip*`). The interface flags matter more than
-    /// mere presence, since a stale `en0` entry can linger after Wi-Fi drops.
+    /// (cellular shows up as `pdp_ip*`).
+    ///
+    /// `IFF_RUNNING` is deliberately not required: it is not set for a short
+    /// window right after association, and requiring it made a just-connected
+    /// network look absent. An assigned address is the stronger signal, and it
+    /// may be IPv6-only.
     static var wifiActive: Bool {
-        interfaces().contains { $0.name == "en0" && $0.isUp && $0.isRunning }
+        interfaces().contains { iface in
+            iface.name == "en0" && iface.isUp
+                && (iface.ipv4 != nil || isUsableIPv6(iface.ipv6))
+        }
     }
 
     /// A loopback VPN tunnel is up (LocalDevVPN, SideStore WireGuard, …).
+    ///
+    /// An IPv4 address is required on purpose: the system's own `utun*` helpers
+    /// usually carry only link-local IPv6, so this keeps them from being
+    /// mistaken for the tunnel without relying on interface numbering.
     static var loopbackTunnelActive: Bool {
-        interfaces().contains { isTunnelInterface($0.name) && $0.isUp && $0.isRunning }
+        interfaces().contains { iface in
+            isTunnelInterface(iface.name) && iface.isUp && iface.ipv4 != nil
+        }
     }
 
     /// The tunnel's own address, for the runtime log and setup screen. This
@@ -71,7 +116,7 @@ enum NetworkStatus {
     /// the peer address, typically the tunnel address with the last octet
     /// decremented.
     static var tunnelInterfaceAddress: String? {
-        interfaces().first { isTunnelInterface($0.name) && $0.isUp && $0.isRunning }?.ipv4
+        interfaces().first { isTunnelInterface($0.name) && $0.isUp && $0.ipv4 != nil }?.ipv4
     }
 
     /// Extra candidate hosts for the Rust core. Tunnel interfaces are excluded
@@ -80,14 +125,16 @@ enum NetworkStatus {
     /// listener yields a port but no host. Wi-Fi first.
     static func tunnelHostCandidates() -> [String] {
         let usable = interfaces().filter {
-            !isTunnelInterface($0.name) && !$0.ipv4.hasPrefix("127.") && $0.isUp && $0.isRunning
+            guard let ipv4 = $0.ipv4 else { return false }
+            return !isTunnelInterface($0.name) && !ipv4.hasPrefix("127.")
+                && $0.isUp && $0.isRunning
         }
         var result: [String] = []
         for iface in usable where iface.name == "en0" {
-            if !result.contains(iface.ipv4) { result.append(iface.ipv4) }
+            if let ip = iface.ipv4, !result.contains(ip) { result.append(ip) }
         }
         for iface in usable where iface.name != "en0" {
-            if !result.contains(iface.ipv4) { result.append(iface.ipv4) }
+            if let ip = iface.ipv4, !result.contains(ip) { result.append(ip) }
         }
         return result
     }

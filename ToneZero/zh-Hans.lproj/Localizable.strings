@@ -296,6 +296,13 @@
 "Pairing file found" = "已找到配对文件";
 "No pairing file yet" = "尚无配对文件";
 "Back up again" = "再次备份";
+"Checking…" = "正在检查…";
+"Wi-Fi is not connected." = "Wi-Fi 未连接。";
+"The loopback tunnel is not connected." = "回环隧道未连接。";
+"Not paired yet, so the tunnel cannot be verified." = "尚未配对，暂时无法验证隧道。";
+"The loopback tunnel is reachable." = "回环隧道可达。";
+"The tunnel is connected but ToneZero cannot reach the device through it." = "隧道已连接，但 ToneZero 无法通过它访问设备。";
+"Turning Wi-Fi or the VPN on or off while this screen is open updates the two rows automatically. Running the check also reads the device through the tunnel, which takes a moment." = "在这个页面开关 Wi-Fi 或 VPN，两行状态会自动更新。点检查还会通过隧道真实读取一次设备，需要稍等片刻。";
 "Backup already exists" = "备份已存在";
 "Retry backup" = "重试备份";
 "Retry silence" = "重试静音";

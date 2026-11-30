@@ -1,4 +1,5 @@
 import SwiftUI
+import Network
 
 /// First-run setup wizard. It walks a new install through the same operations
 /// the home screen offers, in the order that makes them work: understand the
@@ -24,6 +25,11 @@ struct ToneZeroOnboardingView: View {
     @State private var silenceError: String?
     @State private var checkMessage: String?
     @State private var checkError: String?
+    /// Triggers a re-read when Wi-Fi or the VPN changes while the wizard is
+    /// open. It is only a trigger: the decision still comes from the interface
+    /// table, because `NWPath` reports the Wi-Fi path as unsatisfied once the
+    /// loopback VPN owns the default route.
+    @State private var pathMonitor: NWPathMonitor?
 
     private enum Step: Int, CaseIterable {
         case welcome, environment, pairing, backup, silence, check, done
@@ -56,8 +62,11 @@ struct ToneZeroOnboardingView: View {
             .onAppear {
                 service.setAlertsSuppressed(true)
                 refreshPairing()
+                service.refreshNetworkState()
+                startPathMonitor()
             }
             .onDisappear {
+                stopPathMonitor()
                 service.setAlertsSuppressed(false)
             }
         }
@@ -131,29 +140,57 @@ struct ToneZeroOnboardingView: View {
             VStack(alignment: .leading, spacing: 10) {
                 requirementRow(
                     title: "Wi-Fi",
-                    ok: service.readiness != .noWiFi,
+                    ok: service.wifiUp,
                     detail: "Connect to a Wi-Fi network."
                 )
                 requirementRow(
                     title: "Loopback tunnel",
-                    ok: service.readiness == .unknown,
+                    ok: service.tunnelUp,
                     detail: "Open LocalDevVPN and tap Connect."
                 )
+                if let check = service.environmentCheck {
+                    Divider()
+                    checkResultRow(check)
+                }
             }
             .padding(14)
             .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 14))
 
-            if service.readiness != .unknown {
-                Text(service.readiness.blockedMessage)
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
-            }
             Button {
-                service.refreshNetworkState()
+                Task { await service.checkEnvironment() }
             } label: {
-                Label("Check again", systemImage: "arrow.clockwise")
+                Label {
+                    Text(service.isCheckingEnvironment ? "Checking…" : "Check again")
+                } icon: {
+                    if service.isCheckingEnvironment {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                }
             }
             .buttonStyle(.bordered)
+            .disabled(service.isCheckingEnvironment)
+
+            Text("Turning Wi-Fi or the VPN on or off while this screen is open updates the two rows automatically. Running the check also reads the device through the tunnel, which takes a moment.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func checkResultRow(_ check: ToneZeroEnvironmentCheck) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: check.reachability == .reachable
+                  ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                .foregroundStyle(check.reachability == .reachable ? .green : .orange)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(check.detail)
+                    .font(.footnote)
+                    .foregroundStyle(.primary)
+                Text(check.at, style: .time)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -404,6 +441,26 @@ struct ToneZeroOnboardingView: View {
         let path = PairingController.pairingFilePath()
         let size = (try? FileManager.default.attributesOfItem(atPath: path)[.size] as? Int) ?? 0
         pairingReady = size > 0
+    }
+
+    /// Starts a generic path monitor purely as a change trigger, so the two
+    /// rows update when the user flips Wi-Fi or the VPN and comes back. The
+    /// verdict itself is read from the interface table inside the service.
+    private func startPathMonitor() {
+        guard pathMonitor == nil else { return }
+        let monitor = NWPathMonitor()
+        monitor.pathUpdateHandler = { _ in
+            Task { @MainActor in
+                CallRecordingToneService.shared.refreshNetworkState()
+            }
+        }
+        monitor.start(queue: DispatchQueue(label: "com.tonezero.onboarding.path"))
+        pathMonitor = monitor
+    }
+
+    private func stopPathMonitor() {
+        pathMonitor?.cancel()
+        pathMonitor = nil
     }
 
     private func finish() {

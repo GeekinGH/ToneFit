@@ -296,6 +296,13 @@
 "Pairing file found" = "Pairing file found";
 "No pairing file yet" = "No pairing file yet";
 "Back up again" = "Back up again";
+"Checking…" = "Checking…";
+"Wi-Fi is not connected." = "Wi-Fi is not connected.";
+"The loopback tunnel is not connected." = "The loopback tunnel is not connected.";
+"Not paired yet, so the tunnel cannot be verified." = "Not paired yet, so the tunnel cannot be verified.";
+"The loopback tunnel is reachable." = "The loopback tunnel is reachable.";
+"The tunnel is connected but ToneZero cannot reach the device through it." = "The tunnel is connected but ToneZero cannot reach the device through it.";
+"Turning Wi-Fi or the VPN on or off while this screen is open updates the two rows automatically. Running the check also reads the device through the tunnel, which takes a moment." = "Turning Wi-Fi or the VPN on or off while this screen is open updates the two rows automatically. Running the check also reads the device through the tunnel, which takes a moment.";
 "Backup already exists" = "Backup already exists";
 "Retry backup" = "Retry backup";
 "Retry silence" = "Retry silence";

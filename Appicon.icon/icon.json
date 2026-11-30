@@ -6,8 +6,8 @@
       "layers": [
         {
           "hidden": false,
-          "image-name": "tonezero-wave.png",
-          "name": "tonezero-wave"
+          "image-name": "tonezero-zero.png",
+          "name": "tonezero-zero"
         }
       ],
       "refractivity": {

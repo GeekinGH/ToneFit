@@ -151,13 +151,15 @@ These are different volumes. Sandbox escapes such as Airlift can only write the 
 
 Every device operation — backup, silence, restore and check — reads or writes through the LocalDevVPN tunnel. LocalDevVPN does not work over cellular.
 
-Readiness is determined by:
+Readiness is determined by three things:
 
-- `NWPath` and the interface table to decide whether Wi-Fi is active,
-- the presence of a `utun`-style tunnel interface,
-- a real probe that reads a PosterBoard container through the tunnel, with a 3-second timeout and a short cache.
+- **Wi-Fi**: `en0` is up in the interface table and carries either an IPv4 address or a non-link-local IPv6 address. An IPv6-only network therefore still counts as online. `NWPath` is used only as a "something changed" trigger, never as the verdict — once the loopback VPN takes over the default route it reports Wi-Fi as unavailable.
+- **Tunnel interface**: a `utun` / `ipsec` / `tap` / `ppp` interface that is up and carries an IPv4 address. The system's own `utun` helpers usually hold only link-local IPv6, so they are not mistaken for the loopback tunnel.
+- **Real probe**: reading a PosterBoard container through the tunnel, with a 3-second timeout and a short cache.
 
-The home screen shows **Wi-Fi Required** when Wi-Fi is down and **Loopback Tunnel Required** when Wi-Fi is up but no tunnel is detected. Before each operation the app runs the probe again and shows **The loopback tunnel is not responding** when the VPN looks connected but cannot reach the device. Failed conditions stop the operation immediately instead of waiting tens of seconds to error out.
+The state machine has three blocking states: `.noWiFi`, `.noTunnel` and `.tunnelUnreachable`. When L1 is satisfied again the state must return to `.unknown`. Older builds kept the previous value here, which left the app showing "not connected" and refusing operations even after Wi-Fi or the VPN came back. Only a failed probe may set `.tunnelUnreachable`, and it is cleared when the interface set changes or the user re-runs the check.
+
+The setup wizard's environment step reads those two interface signals directly instead of inferring them from the state enum. "Check again" also runs a real probe and reports the result with a timestamp; `NWPathMonitor` triggers an automatic refresh when Wi-Fi or the VPN is toggled.
 
 ### 5.4 Custom target
 

@@ -112,24 +112,26 @@ jobs:
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            v2.0.1 fixes the backup failure on English voice packs and makes
-            silence generation format-agnostic.
+            v2.0.2 fixes network detection in setup step 2 and gives the app a
+            new icon.
 
-            - Silence generation now tries the original's own format first, then
-              falls back to a different codec in the same container with the
-              same sample rate, channels and duration. Only when neither works
-              does it stop and report the format, without writing anything.
-              This follows the approach validated by ios-calltone-silence.
-            - LPCM CAF is supported directly, so the LPCM start tone in some
-              English voice packs can be rebuilt instead of rejected.
-            - Backup, restore and the "already silent" check now judge by the
-              decoded waveform, so they no longer depend on being able to
-              generate silence. A future unknown codec cannot block backup.
-            - The first-run wizard no longer closes when a step fails. It keeps
-              the error in place, offers Retry, and only enables Continue after
-              the step actually succeeded.
-            - Settings › About & License now names ios-calltone-silence next to
-              AirBeep, with a tappable link.
+            - Wi-Fi detection no longer requires an IPv4 address: `en0` being up
+              with a non-link-local IPv6 address counts as online, and
+              `IFF_RUNNING` is no longer required, so a just-joined network is
+              not reported as missing.
+            - The tunnel must carry an IPv4 address to count, which keeps the
+              system's own `utun` helpers from being mistaken for LocalDevVPN.
+            - The readiness state now returns to neutral once Wi-Fi and the
+              tunnel are both back. Older builds kept the failed state, so the
+              app still claimed "not connected" and refused operations after a
+              reconnect.
+            - The two requirement rows in setup step 2 are read independently,
+              so an up tunnel is no longer shown as failed just because Wi-Fi
+              was off. Toggling Wi-Fi or the VPN refreshes them automatically.
+            - "Check again" now runs a real probe through the tunnel and shows
+              the result with a timestamp, instead of silently re-reading state
+              and appearing to do nothing.
+            - New app icon: a single-layer zero glyph replacing the waveform.
 
             Upgrading from v2.0.0 keeps your backup and settings — the bundle ID
             is unchanged. Migrating from ToneFit still needs the one-time

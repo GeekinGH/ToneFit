@@ -87,6 +87,25 @@ enum ToneZeroNetworkReadiness: Equatable {
     }
 }
 
+/// Outcome of one manual environment check in the setup wizard.
+///
+/// The wizard used to reuse `readiness` for both rows and for "did the check
+/// work", which could not express "tunnel is up but the probe failed" and left
+/// the button with no visible result when nothing changed.
+struct ToneZeroEnvironmentCheck: Equatable {
+    enum Reachability: Equatable {
+        case reachable
+        case unreachable
+        case notProbed
+    }
+
+    let wifi: Bool
+    let tunnel: Bool
+    let reachability: Reachability
+    let detail: String
+    let at: Date
+}
+
 /// Records whether the current silent tones were applied without a complete
 /// original backup. The system regenerates the original disclosure tones when
 /// the system language changes, so that remains the documented recovery path;
@@ -160,6 +179,15 @@ final class CallRecordingToneService: ObservableObject {
     /// LocalDevVPN tunnel is just as required as Wi-Fi, and a failed L2 probe
     /// is reported here rather than as a bogus pairing failure.
     @Published private(set) var readiness: ToneZeroNetworkReadiness = .unknown
+    /// Independent L1 signals, published so the setup step can show each row
+    /// truthfully. Deriving both rows from `readiness` made the tunnel row go
+    /// red whenever Wi-Fi was off, even though the tunnel was up.
+    @Published private(set) var wifiUp = false
+    @Published private(set) var tunnelUp = false
+    /// Result of the last manual environment check. `nil` means no check has
+    /// run in the current L1 state, so a stale verdict is never shown.
+    @Published private(set) var environmentCheck: ToneZeroEnvironmentCheck?
+    @Published private(set) var isCheckingEnvironment = false
     /// Session-only acknowledgement of the "system not verified" warning. It
     /// is deliberately not persisted: a new launch asks again, and nothing is
     /// ever permanently unlocked by a tap.
@@ -351,6 +379,8 @@ final class CallRecordingToneService: ObservableObject {
     private func updateNetworkState() {
         let wifi = NetworkStatus.wifiActive
         let tunnel = NetworkStatus.loopbackTunnelActive
+        wifiUp = wifi
+        tunnelUp = tunnel
         let changed = lastWiFi != wifi || lastTunnel != tunnel
         lastWiFi = wifi
         lastTunnel = tunnel
@@ -364,14 +394,84 @@ final class CallRecordingToneService: ObservableObject {
             next = .noWiFi
         } else if !tunnel {
             next = .noTunnel
+        } else if readiness == .tunnelUnreachable {
+            // Only a failed L2 probe keeps L1-passing state blocked. It is
+            // cleared above when the interface set changes and by every
+            // manual re-check.
+            next = .tunnelUnreachable
         } else {
-            // L1 passed. Keep the L2 verdict if one was recorded; otherwise
-            // `.unknown` lets the pre-operation probe decide.
-            next = readiness
+            // L1 is satisfied and no probe has failed — back to the neutral
+            // state. Keeping the previous value here used to strand the app in
+            // `.noWiFi` / `.noTunnel` forever, so turning Wi-Fi or the VPN back
+            // on was never reflected and operations stayed refused.
+            next = .unknown
         }
-        if readiness != next { readiness = next }
+        if readiness != next {
+            readiness = next
+            // A conclusion drawn under different L1 conditions is stale.
+            environmentCheck = nil
+        }
         ToneZeroLog.shared.append(
             "network: wifi=\(wifi) tunnel=\(tunnel) readiness=\(next)"
+        )
+    }
+
+    /// Runs a real check for the setup wizard: L1 first, then an actual
+    /// container read through the tunnel (capped at 3 s by the engine).
+    ///
+    /// The button previously only re-read L1 and republished `readiness`, so
+    /// when nothing changed it produced no spinner, no text and no timestamp —
+    /// it looked broken even when it did run.
+    func checkEnvironment() async {
+        guard !isCheckingEnvironment else { return }
+        isCheckingEnvironment = true
+        defer { isCheckingEnvironment = false }
+
+        // Forgetting the cached verdict is what makes a tap meaningful right
+        // after the user reconnects the VPN.
+        probeCache.invalidate()
+        if readiness == .tunnelUnreachable { readiness = .unknown }
+        updateNetworkState()
+
+        let wifi = wifiUp
+        let tunnel = tunnelUp
+        var reachability: ToneZeroEnvironmentCheck.Reachability = .notProbed
+        var detail: String
+
+        if !wifi {
+            detail = String(localized: "Wi-Fi is not connected.")
+        } else if !tunnel {
+            detail = String(localized: "The loopback tunnel is not connected.")
+        } else {
+            let pairingPath = PairingController.pairingFilePath()
+            let size = (try? FileManager.default.attributesOfItem(atPath: pairingPath))?[.size] as? Int ?? 0
+            if size <= 0 {
+                // Nothing to dial with yet; the pairing step explains this.
+                detail = String(localized: "Not paired yet, so the tunnel cannot be verified.")
+            } else {
+                let ok = await TendiesEngine.shared.probeReachable(pairingPath: pairingPath)
+                probeCache.store(ok)
+                reachability = ok ? .reachable : .unreachable
+                if ok {
+                    if readiness == .tunnelUnreachable { readiness = .unknown }
+                    detail = String(localized: "The loopback tunnel is reachable.")
+                } else {
+                    readiness = .tunnelUnreachable
+                    detail = String(localized: "The tunnel is connected but ToneZero cannot reach the device through it.")
+                }
+            }
+        }
+
+        environmentCheck = ToneZeroEnvironmentCheck(
+            wifi: wifi,
+            tunnel: tunnel,
+            reachability: reachability,
+            detail: detail,
+            at: Date()
+        )
+        ToneZeroLog.shared.append(
+            "network: manual check wifi=\(wifi) tunnel=\(tunnel) "
+                + "reachability=\(reachability) readiness=\(readiness)"
         )
     }
 

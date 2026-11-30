@@ -112,17 +112,21 @@ jobs:
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            v1.3.1 is about what happens after a restart. iOS re-installs the
-            default disclosure tones when the phone boots: one reboot was logged
-            putting all three files back at their original sizes and peaks, one
-            of them byte-identical to the backup. The app used to keep showing
-            "silenced" in that state, because a verified verdict was trusted
-            ahead of the restart check; it now detects the restart, warns on the
-            home screen and offers to re-apply. The check also lists every tone
-            that is still audible with its own peak, instead of naming only the
-            loudest one — the previous wording made a full revert look like a
-            single-file problem. Backup, the spec/waveform gate and pairing are
-            unchanged.
+            v1.4.0 is about knowing whether the device is reachable before an
+            operation starts. Previously ToneFit only checked Wi-Fi, so with the
+            loopback VPN off — or on but stale after a reboot — an operation ran
+            the Rust read retries for tens of seconds and then reported "no tone
+            file could be read", which looked like a pairing failure. Now the
+            home screen checks Wi-Fi AND the tunnel up front (two distinct cards),
+            and every operation runs a real tunnel probe capped at 3 seconds
+            before it starts, so an unusable connection fails immediately with
+            a specific instruction: connect the VPN, reconnect it, or reboot.
+            Read failures no longer suggest re-pairing, since re-pairing fixes
+            neither a dead tunnel nor the iOS read-channel limitation. Operations
+            also show a live progress line (checking connection, reading, writing,
+            verifying) so the app no longer looks frozen. The "Advanced" screen is
+            renamed "Loopback Settings". Backup, the spec/waveform gate and the
+            silence logic are unchanged.
 
             **Build info — use this to verify you have the latest file:**
 

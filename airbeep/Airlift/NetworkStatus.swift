@@ -97,7 +97,7 @@ enum NetworkStatus {
     /// The configured host stays primary; the Rust side appends its own
     /// built-in LocalDevVPN fallbacks after our candidates.
     static func syncTargetHostsToAirlift() {
-        // The user's Advanced-settings override wins over the build-time value.
+        // The user's Loopback Settings override wins over the build-time value.
         let configured = TargetHostConfig.effective
         let isCustom = TargetHostConfig.isCustomized
         if !configured.isEmpty {

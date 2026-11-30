@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Advanced settings for the loopback connection.
+/// Loopback connection settings.
 ///
 /// The main audience is users whose LocalDevVPN device IP differs from the
 /// build-time default (see issues #5/#7/#8 — connection refused on
@@ -100,7 +100,7 @@ struct ToneFitAdvancedSettingsView: View {
                     }
                 }
             }
-            .navigationTitle("Advanced")
+            .navigationTitle("Loopback Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -124,7 +124,7 @@ struct ToneFitAdvancedSettingsView: View {
         guard validationError == nil else { return }
         let trimmed = customHost.trimmingCharacters(in: .whitespacesAndNewlines)
         TargetHostConfig.custom = trimmed.isEmpty ? nil : trimmed
-        ToneFitLog.shared.append("advanced: custom target host set to '\(TargetHostConfig.effective)'")
+        ToneFitLog.shared.append("loopback: custom target host set to '\(TargetHostConfig.effective)'")
         // Apply immediately so the next tone operation uses it without a relaunch.
         NetworkStatus.syncTargetHostsToAirlift()
         interfaces = NetworkStatus.interfaces()
@@ -135,7 +135,7 @@ struct ToneFitAdvancedSettingsView: View {
         TargetHostConfig.custom = nil
         customHost = ""
         validationError = nil
-        ToneFitLog.shared.append("advanced: custom target host cleared, using '\(TargetHostConfig.buildDefault)'")
+        ToneFitLog.shared.append("loopback: custom target host cleared, using '\(TargetHostConfig.buildDefault)'")
         NetworkStatus.syncTargetHostsToAirlift()
         savedNotice = String(localized: "Reset to default")
     }

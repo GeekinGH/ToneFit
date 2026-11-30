@@ -170,10 +170,20 @@ struct ToneFitRootView: View {
     @ViewBuilder
     private var banners: some View {
         if let busyMessage = service.busyMessage {
-            busyWarning(message: busyMessage)
-        }
-        if service.wifiUnavailable {
-            wifiRequiredCard
+            progressCard(message: busyMessage)
+        } else {
+            // Transport cards are hidden while an operation runs so progress
+            // and failure states never stack on top of each other.
+            switch service.readiness {
+            case .noWiFi:
+                wifiRequiredCard
+            case .noTunnel:
+                tunnelRequiredCard
+            case .tunnelUnreachable:
+                tunnelUnreachableCard
+            case .unknown:
+                EmptyView()
+            }
         }
         if service.needsAirliftSetup {
             airliftSetupCard
@@ -213,6 +223,41 @@ struct ToneFitRootView: View {
                 .foregroundStyle(.orange)
 
             Text("ToneFit reaches the system tone files through the LocalDevVPN tunnel, and that tunnel does not work over cellular. Backing up, silencing, restoring and checking all need Wi-Fi.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Color.orange.opacity(0.12), in: .rect(cornerRadius: 16))
+    }
+
+    /// Shown when Wi-Fi is up but no tunnel interface exists. Opening
+    /// LocalDevVPN is the only fix — the file channel cannot run without it.
+    private var tunnelRequiredCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Loopback Tunnel Required", systemImage: "network.slash")
+                .font(.headline)
+                .foregroundStyle(.orange)
+
+            Text("Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneFit. Backing up, silencing, restoring and checking all need this tunnel.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Color.orange.opacity(0.12), in: .rect(cornerRadius: 16))
+    }
+
+    /// L1 saw a tunnel but the L2 container probe failed or timed out. This is
+    /// the "VPN shows Connected but nothing works" case: a stale tunnel that
+    /// needs reconnecting or a reboot, not re-pairing.
+    private var tunnelUnreachableCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("The loopback tunnel is not responding", systemImage: "exclamationmark.triangle.fill")
+                .font(.headline)
+                .foregroundStyle(.orange)
+
+            Text("The tunnel appears connected but ToneFit cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again. This is not a pairing problem.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
@@ -369,10 +414,6 @@ struct ToneFitRootView: View {
                     .multilineTextAlignment(.center)
             }
 
-            if service.isBusy {
-                ProgressView()
-            }
-
             Divider()
 
             Button {
@@ -523,18 +564,27 @@ struct ToneFitRootView: View {
         return Text("Silence recording tone")
     }
 
-    private func busyWarning(message: String) -> some View {
-        Label {
-            Text(message)
-                .font(.headline)
-        } icon: {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.red)
+    /// A real progress card, not the old red "warning" banner: an operation in
+    /// flight is normal, not an error. The rotating stage message tells the
+    /// user exactly what is happening so the app never looks frozen.
+    private func progressCard(message: String) -> some View {
+        HStack(spacing: 12) {
+            ProgressView()
+                .progressViewStyle(.circular)
+                .tint(.orange)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(message)
+                    .font(.headline)
+                Text("Working… keep ToneFit open.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
         }
-        .foregroundStyle(.primary)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Color.red.opacity(0.12), in: .rect(cornerRadius: 16))
+        .background(Color.orange.opacity(0.12), in: .rect(cornerRadius: 16))
+        .accessibilityElement(children: .combine)
     }
 
     private var airliftSetupCard: some View {

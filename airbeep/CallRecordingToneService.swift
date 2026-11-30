@@ -58,6 +58,38 @@ enum CallRecordingToneError: LocalizedError {
     }
 }
 
+/// Preconditions for every operation that reaches the device. L1 reads the
+/// interface table (offline, instant); L2 does a real tunnel round trip and is
+/// only run just before an operation, never on launch.
+///
+/// `.unknown` means L1 passed and L2 has not failed — operations are allowed.
+/// `.tunnelUnreachable` is sticky until the interface set changes or the user
+/// leaves and re-enters, so the home card keeps explaining a failed probe
+/// instead of silently clearing one second later.
+enum ToneFitNetworkReadiness: Equatable {
+    case unknown
+    case noWiFi
+    case noTunnel
+    case tunnelUnreachable
+
+    var blocksOperations: Bool { self != .unknown }
+
+    /// Shown immediately when an operation is refused, so the user knows why
+    /// nothing ran instead of waiting through the read retries.
+    var blockedMessage: String {
+        switch self {
+        case .unknown:
+            return ""
+        case .noWiFi:
+            return String(localized: "Wi-Fi is off. ToneFit reaches the tone files through the LocalDevVPN tunnel, which does not work over cellular. Connect to Wi-Fi and try again.")
+        case .noTunnel:
+            return String(localized: "The loopback tunnel is not connected. Open LocalDevVPN, tap Connect, then come back and try again.")
+        case .tunnelUnreachable:
+            return String(localized: "The loopback tunnel looks connected but ToneFit cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again.")
+        }
+    }
+}
+
 /// Records whether the current silent tones were applied without a complete
 /// original backup. The system regenerates the original disclosure tones when
 /// the system language changes, so that remains the documented recovery path;
@@ -121,16 +153,42 @@ final class CallRecordingToneService: ObservableObject {
     /// read channel is unreliable on some iOS releases.
     @Published private(set) var verificationMessage: String?
     @Published private(set) var needsAirliftSetup = false
+    /// Progress line shown while an operation runs. Updated as it moves
+    /// through stages so the app visibly works instead of looking frozen.
     @Published private(set) var busyMessage: String?
+    /// Combined transport readiness. Replaces the old Wi-Fi-only flag: the
+    /// LocalDevVPN tunnel is just as required as Wi-Fi, and a failed L2 probe
+    /// is reported here rather than as a bogus pairing failure.
+    @Published private(set) var readiness: ToneFitNetworkReadiness = .unknown
     /// Set when a required original's spec differs from its backup. The user
     /// decides whether to adopt the current tone as the new original or to
     /// restore the old backup; nothing is written until they choose.
     @Published private(set) var pendingMismatch: ToneMismatch?
-    /// True while no Wi-Fi interface is up. Every device operation is a file
-    /// read or write over the LocalDevVPN tunnel, and that tunnel cannot run
-    /// over cellular, so the home screen says this up front instead of letting
-    /// the user discover it through a failure that looks like a broken pairing.
-    @Published private(set) var wifiUnavailable = false
+    /// L2 probe result cache. A successful probe is trusted for 5 s, a failed
+    /// one for 2 s (so a just-connected VPN can be retried promptly). Any L1
+    /// change invalidates it immediately.
+    private struct ProbeCache {
+        private(set) var ok: Bool = false
+        private(set) var at: Date = .distantPast
+
+        var isValid: Bool {
+            let ttl: TimeInterval = ok ? 5 : 2
+            return Date().timeIntervalSince(at) < ttl
+        }
+
+        mutating func store(_ value: Bool) {
+            ok = value
+            at = Date()
+        }
+
+        mutating func invalidate() {
+            at = .distantPast
+        }
+    }
+
+    private var probeCache = ProbeCache()
+    private var lastWiFi: Bool?
+    private var lastTunnel: Bool?
 
     private enum AccessBackend {
         case airlift(pairingPath: String)
@@ -256,6 +314,10 @@ final class CallRecordingToneService: ObservableObject {
     /// which is a plain Documents folder check.
     func refresh() {
         guard !isBusy else { return }
+        // Entering the app (or dismissing Setup after toggling the VPN) is the
+        // moment to forget an old L2 verdict: re-probe on the next operation.
+        probeCache.invalidate()
+        if readiness == .tunnelUnreachable { readiness = .unknown }
         updateNetworkState()
         refreshBackupState()
         // Records a restart or a system-environment change if either happened
@@ -267,21 +329,108 @@ final class CallRecordingToneService: ObservableObject {
         ToneFitLog.shared.append("refresh: backupReady = \(backupReady)")
     }
 
-    /// Re-reads only the Wi-Fi state, for the scene becoming active again.
+    /// Re-reads only the transport state, for the scene becoming active again.
     /// Deliberately narrower than `refresh()`: that one clears the alert
     /// messages, and returning from the background must not eat a result the
-    /// user has not read yet.
+    /// user has not read yet. Returning is also how the VPN gets toggled, so a
+    /// stale "tunnel unreachable" is cleared to allow a fresh probe.
     func refreshNetworkState() {
+        probeCache.invalidate()
+        if readiness == .tunnelUnreachable { readiness = .unknown }
         updateNetworkState()
     }
 
-    /// Wi-Fi is not a preference here — it is the transport. Surfaced instead of
-    /// guessed at: `NetworkStatus` reads the interface table, no probes.
+    /// L1 only: both Wi-Fi and a tunnel interface are needed for any device
+    /// operation. Reads the interface table — no probe, no delay. An L1 change
+    /// invalidates the cached L2 result and clears a sticky failure, because
+    /// the user may just have connected or disconnected the VPN.
     private func updateNetworkState() {
-        let unavailable = !NetworkStatus.wifiActive
-        guard wifiUnavailable != unavailable else { return }
-        wifiUnavailable = unavailable
-        ToneFitLog.shared.append("network: wifi=\(!unavailable)")
+        let wifi = NetworkStatus.wifiActive
+        let tunnel = NetworkStatus.loopbackTunnelActive
+        let changed = lastWiFi != wifi || lastTunnel != tunnel
+        lastWiFi = wifi
+        lastTunnel = tunnel
+        if changed {
+            probeCache.invalidate()
+            if readiness == .tunnelUnreachable { readiness = .unknown }
+        }
+
+        let next: ToneFitNetworkReadiness
+        if !wifi {
+            next = .noWiFi
+        } else if !tunnel {
+            next = .noTunnel
+        } else {
+            // L1 passed. Keep the L2 verdict if one was recorded; otherwise
+            // `.unknown` lets the pre-operation probe decide.
+            next = readiness
+        }
+        if readiness != next { readiness = next }
+        ToneFitLog.shared.append(
+            "network: wifi=\(wifi) tunnel=\(tunnel) readiness=\(next)"
+        )
+    }
+
+    // MARK: - Operation preflight
+
+    /// Runs before any device operation. L1 (`readiness`) fails instantly;
+    /// only when it passes do we spend a bounded L2 probe. Returns false and
+    /// sets a user-facing error when the transport is not usable, so the caller
+    /// never enters the Rust retry chain that made failures take tens of
+    /// seconds and look like a broken pairing.
+    private func prepareForOperation() async -> Bool {
+        updateNetworkState()
+        guard !readiness.blocksOperations else {
+            refuseForNetwork(readiness)
+            return false
+        }
+
+        // With no pairing file the probe cannot run, and failing it here would
+        // mislabel a missing pairing as a dead tunnel. Let accessBackend()
+        // report `.pairingRequired` so the correct setup card is shown.
+        let pairingPath = PairingController.pairingFilePath()
+        let attributes = try? FileManager.default.attributesOfItem(atPath: pairingPath)
+        let size = attributes?[.size] as? Int ?? 0
+        guard size > 0 else { return true }
+
+        // L1 passed — tell the user we are checking the tunnel before the
+        // probe, so the app looks alive during the (cached or up-to-3s) check.
+        setStage(String(localized: "Checking the loopback connection…"))
+        let reachable = await probeTunnelIfNeeded()
+        guard reachable else {
+            readiness = .tunnelUnreachable
+            refuseForNetwork(.tunnelUnreachable)
+            return false
+        }
+        return true
+    }
+
+    /// L2: a real container read through the tunnel, capped at 3 s by the
+    /// engine. Results are cached briefly so consecutive operations do not
+    /// each pay the round trip.
+    private func probeTunnelIfNeeded() async -> Bool {
+        if probeCache.isValid { return probeCache.ok }
+        let ok = await TendiesEngine.shared.probeReachable(
+            pairingPath: PairingController.pairingFilePath()
+        )
+        probeCache.store(ok)
+        ToneFitLog.shared.append("network: tunnel probe ok=\(ok) (cached)")
+        return ok
+    }
+
+    private func refuseForNetwork(_ state: ToneFitNetworkReadiness) {
+        needsAirliftSetup = false
+        lastError = state.blockedMessage
+        successMessage = nil
+        verificationMessage = nil
+        busyMessage = nil
+        ToneFitLog.shared.append("network: operation refused, readiness=\(state)")
+    }
+
+    /// Updates the single progress line shown on the home card. Called at each
+    /// stage so a long operation visibly advances instead of looking frozen.
+    private func setStage(_ message: String) {
+        busyMessage = message
     }
 
     func clearError() {
@@ -308,6 +457,7 @@ final class CallRecordingToneService: ObservableObject {
         isBusy = true
         defer { isBusy = false }
         pendingMismatch = nil
+        guard await prepareForOperation() else { return }
         ToneFitLog.shared.append("mismatch: user chose to rebuild backup from current \(mismatch.toneName)")
         await withBusyScreen(String(localized: "Rebuilding backup and applying silence")) { [self] in
             do {
@@ -359,7 +509,7 @@ final class CallRecordingToneService: ObservableObject {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
-        updateNetworkState()
+        guard await prepareForOperation() else { return }
         ToneFitLog.shared.append("backupOriginalTones: start")
 
         await withBusyScreen(String(localized: "Backing up original call recording tones")) { [self] in
@@ -367,6 +517,7 @@ final class CallRecordingToneService: ObservableObject {
                 NetworkStatus.syncTargetHostsToAirlift()
 
                 let backend = try accessBackend()
+                setStage(String(localized: "Reading the original tones…"))
                 let current = await readTonesTolerant(using: backend)
                 let silent = try silentTones(for: current)
                 // Only conclude "already silent" when at least one tone was
@@ -403,7 +554,7 @@ final class CallRecordingToneService: ObservableObject {
         isBusy = true
         defer { isBusy = false }
         pendingMismatch = nil
-        updateNetworkState()
+        guard await prepareForOperation() else { return }
         ToneFitLog.shared.append("applySilentTone: start")
 
         await withBusyScreen(String(localized: "Applying silence to call recording tones")) { [self] in
@@ -413,6 +564,7 @@ final class CallRecordingToneService: ObservableObject {
                 NetworkStatus.syncTargetHostsToAirlift()
 
                 let backend = try accessBackend()
+                setStage(String(localized: "Reading the original tones…"))
                 let current = await readTonesTolerant(using: backend)
                 let silent = try silentTones(for: current)
                 if Self.tones(current, equal: silent, requireAll: true) {
@@ -453,6 +605,7 @@ final class CallRecordingToneService: ObservableObject {
                 }
 
                 do {
+                    setStage(String(localized: "Writing silence to the device…"))
                     let verified = try await self.writeTones(silent, using: backend)
                     ToneBackupStateCache.save(!haveBackup)
                     // `verified` means the write channel re-read the tones and
@@ -500,7 +653,7 @@ final class CallRecordingToneService: ObservableObject {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
-        updateNetworkState()
+        guard await prepareForOperation() else { return }
         ToneFitLog.shared.append("verifyToneStatus: start")
 
         await withBusyScreen(String(localized: "Checking the recording tone status")) { [self] in
@@ -508,6 +661,7 @@ final class CallRecordingToneService: ObservableObject {
                 NetworkStatus.syncTargetHostsToAirlift()
 
                 let backend = try accessBackend()
+                setStage(String(localized: "Reading the tone files…"))
                 let current = await readTonesTolerant(using: backend)
 
                 var measured: [(file: ToneFile, loudness: ToneLoudness)] = []
@@ -611,7 +765,7 @@ final class CallRecordingToneService: ObservableObject {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
-        updateNetworkState()
+        guard await prepareForOperation() else { return }
         ToneFitLog.shared.append("restoreSystemTone: start")
 
         await withBusyScreen(String(localized: "Restoring original call recording tones")) { [self] in
@@ -619,6 +773,7 @@ final class CallRecordingToneService: ObservableObject {
                 NetworkStatus.syncTargetHostsToAirlift()
 
                 let backend = try accessBackend()
+                setStage(String(localized: "Reading the tone files…"))
                 let current = await readTonesTolerant(using: backend)
                 let silent = try silentTones(for: current)
                 let backups = try? self.readBackupsTolerant()
@@ -665,6 +820,7 @@ final class CallRecordingToneService: ObservableObject {
 
                 do {
                     ToneFitLog.shared.append("restoreSystemTone: writing original from backup")
+                    setStage(String(localized: "Writing the original tones back…"))
                     try await writeTones(backups, using: backend)
                     ToneBackupStateCache.save(false)
                     self.refreshBackupState()
@@ -711,23 +867,34 @@ final class CallRecordingToneService: ObservableObject {
         // An incomplete backup is a partial success: what could be read is
         // saved. Keep backupReady as-is so the button state stays accurate.
         //
-        // The Airlift Setup card is not offered while Wi-Fi is down: every
-        // tunnel failure looks identical from here, and sending the user to
-        // re-pair when the real cause is cellular-only is the wrong guess.
-        needsAirliftSetup = shouldOfferAirliftSetup(for: error) && !wifiUnavailable
+        // A read failure used to open the "re-pair" card. It almost never means
+        // bad pairing: the preflight has already confirmed pairing and the
+        // tunnel, so an unreadable tone here points at the iOS read channel or
+        // a tunnel that dropped mid-operation. Point at the transport instead.
+        needsAirliftSetup = shouldOfferAirliftSetup(for: error) && !readiness.blocksOperations
         lastError = message(for: error)
         successMessage = nil
+        verificationMessage = nil
         ToneFitLog.shared.append("operation error: \(error.localizedDescription)")
     }
 
-    /// Appends the Wi-Fi explanation only to failures the tunnel could produce.
-    /// A format error or a full backup disk must not be blamed on the network.
+    /// Appends a transport explanation only to failures the tunnel could
+    /// produce. A format error or a full backup disk must not be blamed on the
+    /// network.
     private func message(for error: Error) -> String {
         let base = error.localizedDescription
-        guard wifiUnavailable, tunnelFailureOnly(error) else { return base }
-        return base + "\n\n" + String(
-            localized: "No Wi-Fi connection was detected. ToneFit reaches the system tone files through the LocalDevVPN tunnel, which does not work over cellular — connect to Wi-Fi and try again."
-        )
+        guard tunnelFailureOnly(error) else { return base }
+        switch readiness {
+        case .noWiFi, .noTunnel, .tunnelUnreachable:
+            return base + "\n\n" + readiness.blockedMessage
+        case .unknown:
+            // Preflight passed but the read channel still failed — this is the
+            // known iOS read-channel problem, not a pairing issue.
+            guard isReadFailure(error) else { return base }
+            return base + "\n\n" + String(
+                localized: "The loopback check passed, so this is not a connection problem. On some iOS releases the tone read channel is unavailable; try again, and if it persists make a short test call to judge the result by ear."
+            )
+        }
     }
 
     private func tunnelFailureOnly(_ error: Error) -> Bool {
@@ -738,6 +905,12 @@ final class CallRecordingToneService: ObservableObject {
         default:
             return false
         }
+    }
+
+    private func isReadFailure(_ error: Error) -> Bool {
+        guard let toneError = error as? CallRecordingToneError else { return false }
+        if case .toneReadFailed = toneError { return true }
+        return false
     }
 
     private func accessBackend() throws -> AccessBackend {
@@ -759,13 +932,13 @@ final class CallRecordingToneService: ObservableObject {
         switch error {
         case .pairingRequired, .airliftUnavailable, .airliftFailed:
             return true
-        case .toneReadFailed:
-            return true
-        case .unsupported, .missingTone, .missingBackup, .invalidToneBundle,
-             .verificationFailed, .languageRestoreRequired,
-             .nothingToBackup, .backupIncomplete,
-             .originalMismatch, .invalidBackup, .undecodableOriginal,
-             .unsupportedTone:
+        // A failed tone read is deliberately NOT a pairing hint. It is either
+        // a transport drop (surfaced via `readiness`) or the known iOS read
+        // channel limitation — re-pairing fixes neither.
+        case .toneReadFailed, .unsupported, .missingTone, .missingBackup,
+             .invalidToneBundle, .verificationFailed, .languageRestoreRequired,
+             .nothingToBackup, .backupIncomplete, .originalMismatch,
+             .invalidBackup, .undecodableOriginal, .unsupportedTone:
             return false
         }
     }
@@ -1075,6 +1248,7 @@ final class CallRecordingToneService: ObservableObject {
             try await AirliftToneTransport.shared.write(files: payload, pairingPath: pairingPath)
         }
 
+        setStage(String(localized: "Verifying the result…"))
         let verified = await readTonesTolerant(using: backend)
         var allVerified = true
         for (index, file) in files.enumerated() {

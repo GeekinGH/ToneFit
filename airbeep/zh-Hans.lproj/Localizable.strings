@@ -74,8 +74,6 @@
 "Airlift requires an active Wi-Fi connection. LocalDevVPN does not work over cellular." = "Airlift 需要已连接的 Wi-Fi。LocalDevVPN 无法在蜂窝网络下工作。";
 "Connect this iPhone to a Wi-Fi network to continue. ToneFit will continue automatically once Wi-Fi is available." = "请将这台 iPhone 连接到 Wi-Fi 后继续。Wi-Fi 可用时 ToneFit 会自动继续。";
 "Import pairing file" = "导入配对文件";
-"Advanced" = "高级";
-"Advanced Settings" = "高级设置";
 "Set a custom device IP for the loopback connection, and inspect the live network interfaces." = "为回环连接设置自定义设备 IP，并查看实时网络接口。";
 "Custom Device IP" = "自定义设备 IP";
 "The loopback connection dials this address. Leave it blank to use the built-in default (%@). Set it only if your LocalDevVPN uses a different device IP." = "回环连接会拨向此地址。留空则使用内置默认值（%@）。仅当你的 LocalDevVPN 使用不同的设备 IP 时才需设置。";
@@ -231,3 +229,21 @@
 "Restore old backup" = "恢复旧备份";
 "Rebuilding backup and applying silence" = "正在更新备份并写入静音";
 "The backup was updated to the tone currently on this device, and silence was applied." = "备份已更新为这台设备当前的提示音，静音已写入。";
+
+/* 传输前置检查与进度（v1.4.0） */
+"Wi-Fi is off. ToneFit reaches the tone files through the LocalDevVPN tunnel, which does not work over cellular. Connect to Wi-Fi and try again." = "Wi-Fi 未连接。ToneFit 通过 LocalDevVPN 隧道访问提示音文件，该隧道无法在蜂窝网络下工作。请连接 Wi-Fi 后重试。";
+"The loopback tunnel is not connected. Open LocalDevVPN, tap Connect, then come back and try again." = "回环隧道尚未连接。请打开 LocalDevVPN，点「连接」，然后返回本软件重试。";
+"The loopback tunnel looks connected but ToneFit cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again." = "回环隧道看起来已连接，但 ToneFit 无法通过它访问设备。请断开并重新连接 LocalDevVPN，或重启手机后重试。";
+"The loopback check passed, so this is not a connection problem. On some iOS releases the tone read channel is unavailable; try again, and if it persists make a short test call to judge the result by ear." = "回环连接检查已通过，所以这不是连接问题。某些 iOS 版本上提示音读取通道不可用；请重试，若持续失败可打一通短电话用耳朵确认效果。";
+"Checking the loopback connection…" = "正在检查回环连接…";
+"Reading the original tones…" = "正在读取原始提示音…";
+"Reading the tone files…" = "正在读取提示音文件…";
+"Writing silence to the device…" = "正在向设备写入静音…";
+"Writing the original tones back…" = "正在写回原始提示音…";
+"Verifying the result…" = "正在校验结果…";
+"Working… keep ToneFit open." = "正在处理中…请保持本软件在前台。";
+"Loopback Tunnel Required" = "需要连接回环隧道";
+"Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneFit. Backing up, silencing, restoring and checking all need this tunnel." = "Wi-Fi 已连接，但回环隧道未连接。请打开 LocalDevVPN，点「连接」，然后返回本软件。备份、静音、恢复和检查都需要这条隧道。";
+"The loopback tunnel is not responding" = "回环隧道没有响应";
+"The tunnel appears connected but ToneFit cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again. This is not a pairing problem." = "隧道看起来已连接，但 ToneFit 无法通过它访问设备。请断开并重新连接 LocalDevVPN，或重启手机后重试。这不是配对问题。";
+"Loopback Settings" = "回环设置";

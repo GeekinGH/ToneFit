@@ -2,7 +2,7 @@ import Foundation
 
 /// The device IP the Airlift tunnel dials for the loopback connection.
 ///
-/// Priority: a user override from Advanced settings, else the build-time
+/// Priority: a user override from Loopback Settings, else the build-time
 /// `AirliftTargetHost` Info.plist value (from `AIRLIFT_TARGET_HOST`), else the
 /// LocalDevVPN default `10.7.0.1`. The override is persisted in UserDefaults so
 /// it survives relaunch and is applied before every tone operation.

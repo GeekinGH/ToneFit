@@ -50,7 +50,7 @@ core with three ideas:
   - [Step 4 — Silence the tones](#step-4--silence-the-tones)
   - [Step 5 — Check the result](#step-5--check-the-result)
   - [Step 6 — Restore at any time](#step-6--restore-at-any-time)
-  - [Advanced settings](#advanced-settings)
+  - [Loopback settings](#loopback-settings)
 - [Limits and things to know](#limits-and-things-to-know)
 - [Troubleshooting](#troubleshooting)
 - [Privacy](#privacy)
@@ -192,11 +192,16 @@ flowchart TB
 
 - **iPhone or iPad** on **iOS/iPadOS 18.0 – 27.2 B2**. Newer versions may close
   the underlying file-access path; do not update past the supported range.
-- **Wi-Fi** must be on for every device operation, not just for setup.
-  LocalDevVPN does not work over cellular, and backing up, silencing,
-  restoring and checking the tone status all read or write the tone files
-  through that tunnel. The home screen shows a **Wi-Fi Required** banner when
-  no Wi-Fi interface is up, before anything is attempted.
+- **Wi-Fi** and a connected **loopback tunnel (LocalDevVPN)** are both required
+  for every device operation, not just for setup. LocalDevVPN does not work
+  over cellular, and backing up, silencing, restoring and checking the tone
+  status all read or write the tone files through that tunnel. The home screen
+  checks both up front — a **Wi-Fi Required** card when Wi-Fi is down, a
+  **Loopback Tunnel Required** card when Wi-Fi is up but the VPN is not — and
+  runs a real tunnel probe (at most 3 s) before each operation, showing **The
+  loopback tunnel is not responding** when the VPN looks connected but cannot
+  reach the device. When a condition fails the operation stops immediately
+  with an explanation instead of waiting tens of seconds to error out.
 - **Pairing** with the app: on **iOS 27+** pair on the device (Settings ›
   Developer Mode) — the system asks for the **unlock passcode** first, and only
   then does the pairing code appear. Alternatively generate a pairing file on a
@@ -393,13 +398,13 @@ If the backups were ever lost, changing the system language once
 (Settings › General › Language & Region) makes iOS regenerate the original
 tones; reopen ToneFit afterwards.
 
-### Advanced settings
+### Loopback settings
 
-**Settings (gear icon) › Advanced Settings** lets you set a custom **Device IP** for the
-loopback connection (default `10.7.0.1`) and inspect live network interfaces.
-Use it only if your LocalDevVPN uses a different device IP. **Settings (gear icon) › Runtime
-Log › Export Log** shares the pairing / tunnel / file-operation log for
-troubleshooting.
+**Settings (gear icon) › Loopback Settings** lets you set a custom **Device IP** for the
+loopback connection (default `10.7.0.1`) and inspect live network interfaces
+(Wi-Fi and tunnel addresses). Use it only if your LocalDevVPN uses a different
+device IP. **Settings (gear icon) › Runtime Log › Export Log** shares the
+pairing / tunnel / file-operation log for troubleshooting.
 
 ## Limits and things to know
 
@@ -429,12 +434,14 @@ troubleshooting.
 | Symptom | What to do |
 |---|---|
 | Stuck on six dots, or "Waiting for pairing…" with no code | That page wants the **unlock passcode**, not the pairing code. Enter the passcode; the device then connects and the pairing code appears inside ToneFit. If it still fails, import a computer-generated pairing file. |
-| "Wi-Fi Required" banner, or operations failing with a note that no Wi-Fi was detected | Connect to Wi-Fi. The tone files are reached through the LocalDevVPN tunnel, which cannot run over cellular, so backup, silence, restore and check all fail without it. The banner clears by itself once Wi-Fi is up (return to the app, or reopen it). |
+| "Wi-Fi Required" card | Connect to Wi-Fi. The tone files are reached through the LocalDevVPN tunnel, which cannot run over cellular, so backup, silence, restore and check all stop immediately without it. The card clears itself once Wi-Fi is up (return to the app, or reopen it). |
+| "Loopback Tunnel Required" card | Wi-Fi is on but no tunnel was detected. Open LocalDevVPN, tap Connect, then return to ToneFit; the card clears itself. Wi-Fi alone is not enough to reach the tone files. |
+| "The loopback tunnel is not responding", or an operation reports the tunnel cannot be reached | The tunnel interface exists but ToneFit's real probe (a device container read, at most 3 s) failed or timed out — this is the "LocalDevVPN shows Connected but it does not work" case. Disconnect and reconnect LocalDevVPN, or **reboot the iPhone**, then retry. This is not a pairing problem. If the tunnel address is on an unexpected subnet, set the correct Device IP in **Loopback Settings**. |
 | Cannot find Airlift Setup in Settings | It is not in system Settings. It lives in the app: as a home-screen card after a tone operation fails for lack of pairing, or under **Settings (gear icon) › Pairing & Files › Airlift Setup**. |
-| LocalDevVPN shows Connected but ToneFit reports it cannot connect | In Airlift Setup tap **Check and enter** — ToneFit verifies the tunnel by reading a container, not by LocalDevVPN's own status. If it still fails, **reboot the iPhone** and retry. If the tunnel address is on an unexpected subnet, set the correct Device IP in **Advanced Settings**. |
+| LocalDevVPN shows Connected but ToneFit reports it cannot connect | See "The loopback tunnel is not responding" above. You can also tap **Check and enter** in Airlift Setup to verify the tunnel on its own. If it still fails, **reboot the iPhone** and retry. |
 | "Refusing to write: … does not match its backup" | The original changed after backup. Restore the originals, then back up again. |
 | Tones are audible again after a reboot | iOS re-installs the default greetings on boot. The home screen shows "The phone restarted" once it notices; tap **Check** to confirm, then apply the silence again. Your backup is still valid, so nothing has to be re-backed up. |
-| Check says no tone file could be read | Nothing was read this time — usually the read channel is unavailable on that iOS release. Retry later; if it persists, make a test call to judge by ear and confirm recording still works. |
+| Check says no tone file could be read | The loopback check passed, so this is not a connection problem — the read channel is unavailable on that iOS release. Retry later; if it persists, make a test call to judge by ear and confirm recording still works. |
 | Check says the result is only partial | A required file could not be read, or could not be decoded. ToneFit will not claim a verified silence on partial evidence; run the check again. |
 | Lost backups | Change the system language once to regenerate the originals, then back up again. |
 

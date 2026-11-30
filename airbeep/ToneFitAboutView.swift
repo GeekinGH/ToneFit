@@ -64,11 +64,11 @@ struct ToneFitAboutView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Section("Advanced") {
+                Section("Loopback Settings") {
                     Button {
                         showingAdvanced = true
                     } label: {
-                        Label("Advanced Settings", systemImage: "slider.horizontal.3")
+                        Label("Loopback Settings", systemImage: "network")
                     }
                     Text("Set a custom device IP for the loopback connection, and inspect the live network interfaces.")
                         .font(.footnote)

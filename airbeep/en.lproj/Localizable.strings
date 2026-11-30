@@ -74,8 +74,6 @@
 "Airlift requires an active Wi-Fi connection. LocalDevVPN does not work over cellular." = "Airlift requires an active Wi-Fi connection. LocalDevVPN does not work over cellular.";
 "Connect this iPhone to a Wi-Fi network to continue. ToneFit will continue automatically once Wi-Fi is available." = "Connect this iPhone to a Wi-Fi network to continue. ToneFit will continue automatically once Wi-Fi is available.";
 "Import pairing file" = "Import pairing file";
-"Advanced" = "Advanced";
-"Advanced Settings" = "Advanced Settings";
 "Set a custom device IP for the loopback connection, and inspect the live network interfaces." = "Set a custom device IP for the loopback connection, and inspect the live network interfaces.";
 "Custom Device IP" = "Custom Device IP";
 "The loopback connection dials this address. Leave it blank to use the built-in default (%@). Set it only if your LocalDevVPN uses a different device IP." = "The loopback connection dials this address. Leave it blank to use the built-in default (%@). Set it only if your LocalDevVPN uses a different device IP.";
@@ -231,3 +229,21 @@
 "Restore old backup" = "Restore old backup";
 "Rebuilding backup and applying silence" = "Rebuilding backup and applying silence";
 "The backup was updated to the tone currently on this device, and silence was applied." = "The backup was updated to the tone currently on this device, and silence was applied.";
+
+/* Transport preflight and progress (v1.4.0) */
+"Wi-Fi is off. ToneFit reaches the tone files through the LocalDevVPN tunnel, which does not work over cellular. Connect to Wi-Fi and try again." = "Wi-Fi is off. ToneFit reaches the tone files through the LocalDevVPN tunnel, which does not work over cellular. Connect to Wi-Fi and try again.";
+"The loopback tunnel is not connected. Open LocalDevVPN, tap Connect, then come back and try again." = "The loopback tunnel is not connected. Open LocalDevVPN, tap Connect, then come back and try again.";
+"The loopback tunnel looks connected but ToneFit cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again." = "The loopback tunnel looks connected but ToneFit cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again.";
+"The loopback check passed, so this is not a connection problem. On some iOS releases the tone read channel is unavailable; try again, and if it persists make a short test call to judge the result by ear." = "The loopback check passed, so this is not a connection problem. On some iOS releases the tone read channel is unavailable; try again, and if it persists make a short test call to judge the result by ear.";
+"Checking the loopback connection…" = "Checking the loopback connection…";
+"Reading the original tones…" = "Reading the original tones…";
+"Reading the tone files…" = "Reading the tone files…";
+"Writing silence to the device…" = "Writing silence to the device…";
+"Writing the original tones back…" = "Writing the original tones back…";
+"Verifying the result…" = "Verifying the result…";
+"Working… keep ToneFit open." = "Working… keep ToneFit open.";
+"Loopback Tunnel Required" = "Loopback Tunnel Required";
+"Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneFit. Backing up, silencing, restoring and checking all need this tunnel." = "Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneFit. Backing up, silencing, restoring and checking all need this tunnel.";
+"The loopback tunnel is not responding" = "The loopback tunnel is not responding";
+"The tunnel appears connected but ToneFit cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again. This is not a pairing problem." = "The tunnel appears connected but ToneFit cannot reach the device through it. Disconnect and reconnect LocalDevVPN, or restart the iPhone, then try again. This is not a pairing problem.";
+"Loopback Settings" = "Loopback Settings";

@@ -148,49 +148,17 @@ struct ToneZeroOnboardingView: View {
                     ok: service.tunnelUp,
                     detail: "Open LocalDevVPN and tap Connect."
                 )
-                if let check = service.environmentCheck {
-                    Divider()
-                    checkResultRow(check)
-                }
             }
             .padding(14)
             .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 14))
 
-            Button {
-                Task { await service.checkEnvironment() }
-            } label: {
-                Label {
-                    Text(service.isCheckingEnvironment ? "Checking…" : "Check again")
-                } icon: {
-                    if service.isCheckingEnvironment {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Image(systemName: "arrow.clockwise")
-                    }
-                }
-            }
-            .buttonStyle(.bordered)
-            .disabled(service.isCheckingEnvironment)
-
-            Text("Turning Wi-Fi or the VPN on or off while this screen is open updates the two rows automatically. Running the check also reads the device through the tunnel, which takes a moment.")
+            // No "Check again" button here on purpose. Both rows follow the
+            // interface table and refresh themselves while this screen is open,
+            // and pairing — which any real probe needs — happens in the next
+            // step, so a tap could only ever answer "not paired yet".
+            Text("Turning Wi-Fi or the VPN on or off while this screen is open updates both rows automatically.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-        }
-    }
-
-    private func checkResultRow(_ check: ToneZeroEnvironmentCheck) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: check.reachability == .reachable
-                  ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                .foregroundStyle(check.reachability == .reachable ? .green : .orange)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(check.detail)
-                    .font(.footnote)
-                    .foregroundStyle(.primary)
-                Text(check.at, style: .time)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
         }
     }
 
@@ -235,9 +203,12 @@ struct ToneZeroOnboardingView: View {
             Button {
                 refreshPairing()
             } label: {
-                Label("Check again", systemImage: "arrow.clockwise")
+                Label("Refresh pairing status", systemImage: "arrow.clockwise")
             }
             .buttonStyle(.bordered)
+            Text("Pairing writes the file in the background. Refresh after importing one, or after pairing finishes.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 

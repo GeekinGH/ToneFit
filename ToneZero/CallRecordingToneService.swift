@@ -87,25 +87,6 @@ enum ToneZeroNetworkReadiness: Equatable {
     }
 }
 
-/// Outcome of one manual environment check in the setup wizard.
-///
-/// The wizard used to reuse `readiness` for both rows and for "did the check
-/// work", which could not express "tunnel is up but the probe failed" and left
-/// the button with no visible result when nothing changed.
-struct ToneZeroEnvironmentCheck: Equatable {
-    enum Reachability: Equatable {
-        case reachable
-        case unreachable
-        case notProbed
-    }
-
-    let wifi: Bool
-    let tunnel: Bool
-    let reachability: Reachability
-    let detail: String
-    let at: Date
-}
-
 /// Records whether the current silent tones were applied without a complete
 /// original backup. The system regenerates the original disclosure tones when
 /// the system language changes, so that remains the documented recovery path;
@@ -153,6 +134,25 @@ private enum SilenceFingerprintCache {
 final class CallRecordingToneService: ObservableObject {
     static let shared = CallRecordingToneService()
 
+    /// One tone read off the device for the preview screen. The bytes are kept
+    /// so the caller can both measure and play the same copy — re-reading for
+    /// playback would move the file out of place a second time.
+    struct ToneSample: Identifiable {
+        let name: String
+        let data: Data?
+        let note: String?
+
+        var id: String { name }
+        var pathExtension: String { (name as NSString).pathExtension }
+    }
+
+    /// What one preview read produced: whatever could be read, plus the reason
+    /// nothing could be, when that is the case.
+    struct ToneReadout {
+        let samples: [ToneSample]
+        let error: String?
+    }
+
     /// Whether a complete original-tone backup exists on disk. The home screen
     /// reads this to offer "Back Up Original Tones" when false and "Restore
     /// Original Tones" when true. Refreshing it only reads the Documents folder
@@ -184,10 +184,6 @@ final class CallRecordingToneService: ObservableObject {
     /// red whenever Wi-Fi was off, even though the tunnel was up.
     @Published private(set) var wifiUp = false
     @Published private(set) var tunnelUp = false
-    /// Result of the last manual environment check. `nil` means no check has
-    /// run in the current L1 state, so a stale verdict is never shown.
-    @Published private(set) var environmentCheck: ToneZeroEnvironmentCheck?
-    @Published private(set) var isCheckingEnvironment = false
     /// Session-only acknowledgement of the "system not verified" warning. It
     /// is deliberately not persisted: a new launch asks again, and nothing is
     /// ever permanently unlocked by a tap.
@@ -408,70 +404,9 @@ final class CallRecordingToneService: ObservableObject {
         }
         if readiness != next {
             readiness = next
-            // A conclusion drawn under different L1 conditions is stale.
-            environmentCheck = nil
         }
         ToneZeroLog.shared.append(
             "network: wifi=\(wifi) tunnel=\(tunnel) readiness=\(next)"
-        )
-    }
-
-    /// Runs a real check for the setup wizard: L1 first, then an actual
-    /// container read through the tunnel (capped at 3 s by the engine).
-    ///
-    /// The button previously only re-read L1 and republished `readiness`, so
-    /// when nothing changed it produced no spinner, no text and no timestamp —
-    /// it looked broken even when it did run.
-    func checkEnvironment() async {
-        guard !isCheckingEnvironment else { return }
-        isCheckingEnvironment = true
-        defer { isCheckingEnvironment = false }
-
-        // Forgetting the cached verdict is what makes a tap meaningful right
-        // after the user reconnects the VPN.
-        probeCache.invalidate()
-        if readiness == .tunnelUnreachable { readiness = .unknown }
-        updateNetworkState()
-
-        let wifi = wifiUp
-        let tunnel = tunnelUp
-        var reachability: ToneZeroEnvironmentCheck.Reachability = .notProbed
-        var detail: String
-
-        if !wifi {
-            detail = String(localized: "Wi-Fi is not connected.")
-        } else if !tunnel {
-            detail = String(localized: "The loopback tunnel is not connected.")
-        } else {
-            let pairingPath = PairingController.pairingFilePath()
-            let size = (try? FileManager.default.attributesOfItem(atPath: pairingPath))?[.size] as? Int ?? 0
-            if size <= 0 {
-                // Nothing to dial with yet; the pairing step explains this.
-                detail = String(localized: "Not paired yet, so the tunnel cannot be verified.")
-            } else {
-                let ok = await TendiesEngine.shared.probeReachable(pairingPath: pairingPath)
-                probeCache.store(ok)
-                reachability = ok ? .reachable : .unreachable
-                if ok {
-                    if readiness == .tunnelUnreachable { readiness = .unknown }
-                    detail = String(localized: "The loopback tunnel is reachable.")
-                } else {
-                    readiness = .tunnelUnreachable
-                    detail = String(localized: "The tunnel is connected but ToneZero cannot reach the device through it.")
-                }
-            }
-        }
-
-        environmentCheck = ToneZeroEnvironmentCheck(
-            wifi: wifi,
-            tunnel: tunnel,
-            reachability: reachability,
-            detail: detail,
-            at: Date()
-        )
-        ToneZeroLog.shared.append(
-            "network: manual check wifi=\(wifi) tunnel=\(tunnel) "
-                + "reachability=\(reachability) readiness=\(readiness)"
         )
     }
 
@@ -927,6 +862,60 @@ final class CallRecordingToneService: ObservableObject {
             } catch {
                 reportOperationError(error)
             }
+        }
+    }
+
+    /// Reads the three tones that are on the device right now, for the preview
+    /// screen in Backup Files. Nothing is written and nothing is measured here:
+    /// the caller shows the copy and can play it.
+    ///
+    /// This uses the same move-and-restore channel as Check, so it stays manual
+    /// and refuses up front — with the reason — instead of running a read that
+    /// cannot succeed when the network or the pairing is missing.
+    func readTonesForPreview() async -> ToneReadout {
+        guard !isBusy else {
+            return ToneReadout(
+                samples: [],
+                error: String(localized: "Another operation is already running.")
+            )
+        }
+        isBusy = true
+        defer { isBusy = false }
+
+        updateNetworkState()
+        // A tap is also a retry: the cache and a stuck probe verdict from an
+        // earlier attempt must not keep refusing a read the user just asked for.
+        if readiness == .tunnelUnreachable {
+            probeCache.invalidate()
+            readiness = .unknown
+        }
+        if readiness.blocksOperations {
+            return ToneReadout(samples: [], error: readiness.blockedMessage)
+        }
+
+        do {
+            let backend = try accessBackend()
+            ToneZeroLog.shared.append("readTonesForPreview: start")
+            let read = await readTonesTolerant(using: backend)
+            let samples = files.enumerated().map { (index, file) -> ToneSample in
+                let bytes = read.indices.contains(index) ? read[index] : nil
+                return ToneSample(
+                    name: file.name,
+                    data: bytes,
+                    note: bytes == nil
+                        ? String(localized: "This file could not be read on this iOS release.")
+                        : nil
+                )
+            }
+            guard samples.contains(where: { $0.data != nil }) else {
+                return ToneReadout(
+                    samples: samples,
+                    error: String(localized: "No tone file could be read on this iOS release.")
+                )
+            }
+            return ToneReadout(samples: samples, error: nil)
+        } catch {
+            return ToneReadout(samples: [], error: error.localizedDescription)
         }
     }
 

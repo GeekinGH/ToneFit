@@ -27,7 +27,7 @@ This guide is for everyday use: pairing, backup, silencing, checking, restoring 
 On first launch ToneZero walks through seven short steps:
 
 1. **Welcome** — what the app does and the legal notice.
-2. **Environment** — Wi-Fi and loopback tunnel check.
+2. **Environment** — Wi-Fi and loopback tunnel status, updated as you toggle them.
 3. **Pairing** — pair on the device or import a pairing file.
 4. **Backup** — copy the current originals into the app.
 5. **Silence** — generate and write matching silence.
@@ -123,6 +123,12 @@ Once a backup exists, the second button becomes **Restore original tone**. Tap i
 
 If backups were lost, change the system language once (**Settings › General › Language & Region**) so iOS regenerates the original tones, then reopen ToneZero and back up again.
 
+### Listen to a backup or to the system tones
+
+In **Settings › Pairing & Files › Backup Files**, tapping any row plays that copy, and the row shows its length and peak: `1.25 s · −12.3 dB` means the copy has sound, `2.00 s · silent` means the copy itself is a silence file.
+
+The **System Tones Now** section on the same screen reads the three files currently installed on the device through the tunnel, and each of them can then be played. That answers "which clip does the system actually use in this language" without placing a call. Reading needs Wi-Fi, LocalDevVPN and a pairing file, takes a few seconds, and only runs when you tap the button.
+
 ## 6. Reboots and language changes
 
 - **Reboot:** iOS re-installs the default greetings on boot. ToneZero detects the restart and says so on the home screen. Tap **Check**, then **Reapply silence** if needed. The backup is still valid; you do not need to back up again.
@@ -155,7 +161,8 @@ ToneZero uses a new bundle ID (`com.tonezero.app`), so iOS treats it as a new ap
 | “Wi-Fi Required” card | Connect to Wi-Fi. Backup, silence, restore and check all stop without it. The card clears once Wi-Fi is up. |
 | “Loopback Tunnel Required” card | Open LocalDevVPN, tap Connect, then return to ToneZero. Wi-Fi alone is not enough. |
 | “The loopback tunnel is not responding” | The tunnel exists but ToneZero cannot reach the device through it. Reconnect LocalDevVPN, or **reboot the iPhone**, then retry. If the tunnel address is on an unexpected subnet, set the correct Device IP in **Loopback Settings**. |
-| Tapping “Check again” in setup step 2 changes nothing | This build refreshes the Wi-Fi and tunnel rows together and shows the check time and result underneath. If a row still says not connected, confirm LocalDevVPN is connected and tap again. Older builds could get stuck in a failed state and would not recover even after Wi-Fi came back. |
+| How do I refresh Wi-Fi and the tunnel in setup step 2 | Both rows follow the interfaces while the screen is open, so there is no button to press. Pairing happens in step 3, and probing the tunnel before a pairing exists could only answer "not paired yet". If a row stays disconnected, confirm Wi-Fi is on and LocalDevVPN is connected. |
+| The system language is Chinese but the start tone is still English | ToneZero did not cause this. Use **Settings › Pairing & Files › Backup Files › System Tones Now** to read and play the files: on some iOS releases the Chinese voice pack only translated the stop tone, and both start-tone files are English recordings. The backup faithfully stores what is on the device, and silencing still works. A Chinese start tone can only arrive with a system voice-pack update. |
 | Cannot find Airlift Setup | It is not in iOS Settings. Use the home-screen card after a failed operation, or **Settings › Pairing & Files › Airlift Setup**. |
 | LocalDevVPN says Connected but ToneZero cannot connect | See the previous row. You can also tap **Check and enter** in Airlift Setup to verify the tunnel on its own. Reboot and retry if it persists. |
 | “Refusing to write: … does not match its backup” | The original changed after backup. Restore the originals, then back up again. |

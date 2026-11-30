@@ -120,10 +120,9 @@
 
 /* 备份文件界面 */
 "Backup Files" = "备份文件";
-"Inspect the original-tone backup and the pairing file, open their folder, or export everything as a ZIP." = "查看原始提示音备份与配对文件、打开它们所在的文件夹，或将全部内容导出为 ZIP。";
+"Inspect the original-tone backup and the pairing file, play a copy to hear it, read the tones installed on the device now, open their folder, or export everything as a ZIP." = "查看原始提示音备份与配对文件、试听其中副本、读取设备当前安装的提示音、打开它们所在的文件夹，或将全部内容导出为 ZIP。";
 "Original Tone Backup" = "原始提示音备份";
 "No original tone backup found on this device." = "这台设备上没有找到原始提示音备份。";
-"Three files: the start tone, the optional start tone and the stop tone. Restoring writes these back to the system." = "共三个文件：开始提示音、可选的开始提示音、结束提示音。恢复时会把这些文件写回系统。";
 "Open backup folder" = "打开备份文件夹";
 "Export backup as ZIP" = "导出备份为 ZIP";
 "Pairing File" = "配对文件";
@@ -290,19 +289,27 @@
 "Check the result" = "检查结果";
 "You're all set" = "一切就绪";
 "Check again" = "重新检查";
+"Refresh pairing status" = "刷新配对状态";
+"Pairing writes the file in the background. Refresh after importing one, or after pairing finishes." = "配对会在后台写入文件。导入配对文件后，或配对刚完成时，点这里刷新。";
+"silent" = "静音";
+"Reading…" = "正在读取…";
+"Read system tones" = "读取系统提示音";
+"System Tones Now" = "当前系统提示音";
+"Reads the three files installed on this iPhone through the tunnel and plays the copy — no call needed. It needs Wi-Fi, LocalDevVPN and a pairing file, and takes a few seconds." = "通过隧道读取这台 iPhone 上当前安装的三个文件，读取后可直接播放，不用打电话。需要 Wi-Fi、LocalDevVPN 和配对文件，耗时几秒。";
+"Three files: the start tone, the optional start tone and the stop tone. Tap a row to hear what the copy contains; restoring writes these back to the system." = "三个文件：开始提示音、可选的带音开始提示音、结束提示音。点一行即可试听备份里到底是什么声音；恢复会把这些文件写回系统。";
+"Another operation is already running." = "另一个操作正在进行中。";
+"This file could not be read on this iOS release." = "这个文件在当前 iOS 版本上无法读取。";
+"No tone file could be read on this iOS release." = "在当前 iOS 版本上没能读到任何提示音文件。";
+"This file could not be decoded, so it cannot be played." = "这个文件无法解码，因此不能播放。";
+"This file could not be prepared for playback." = "这个文件无法准备播放。";
+"Playback could not start on this device." = "这台设备上无法开始播放。";
 "Loopback tunnel" = "回环隧道";
 "Connect to a Wi-Fi network." = "请连接 Wi-Fi 网络。";
 "Open LocalDevVPN and tap Connect." = "打开 LocalDevVPN 并点击连接。";
 "Pairing file found" = "已找到配对文件";
 "No pairing file yet" = "尚无配对文件";
 "Back up again" = "再次备份";
-"Checking…" = "正在检查…";
-"Wi-Fi is not connected." = "Wi-Fi 未连接。";
-"The loopback tunnel is not connected." = "回环隧道未连接。";
-"Not paired yet, so the tunnel cannot be verified." = "尚未配对，暂时无法验证隧道。";
-"The loopback tunnel is reachable." = "回环隧道可达。";
-"The tunnel is connected but ToneZero cannot reach the device through it." = "隧道已连接，但 ToneZero 无法通过它访问设备。";
-"Turning Wi-Fi or the VPN on or off while this screen is open updates the two rows automatically. Running the check also reads the device through the tunnel, which takes a moment." = "在这个页面开关 Wi-Fi 或 VPN，两行状态会自动更新。点检查还会通过隧道真实读取一次设备，需要稍等片刻。";
+"Turning Wi-Fi or the VPN on or off while this screen is open updates both rows automatically." = "在这个页面开关 Wi-Fi 或 VPN，两行状态会自动更新。";
 "Backup already exists" = "备份已存在";
 "Retry backup" = "重试备份";
 "Retry silence" = "重试静音";

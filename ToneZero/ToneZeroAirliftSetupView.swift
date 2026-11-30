@@ -11,9 +11,13 @@ struct ToneZeroAirliftSetupView: View {
     @ObservedObject private var pairing = PairingController.shared
     @StateObject private var wifiMonitor = AirliftWiFiMonitor()
 
-    @State private var paired = FileManager.default.fileExists(
-        atPath: PairingController.pairingFilePath()
-    )
+    /// A pairing that exists but is empty is not usable, and treating it as
+    /// paired would show "Check and enter" against a record that cannot dial.
+    @State private var paired = {
+        let path = PairingController.pairingFilePath()
+        let size = (try? FileManager.default.attributesOfItem(atPath: path)[.size] as? Int) ?? 0
+        return size > 0
+    }()
     @State private var connected = false
     @State private var checking = false
     @State private var pairingError: String?

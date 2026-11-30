@@ -82,33 +82,9 @@ The generated silence matches the original's duration and frames, so the app nev
 
 ## 4. ToneZero vs AirBeep
 
-The two flows are stacked vertically for side-by-side reading down the page:
-
-**AirBeep — bundled fixed silence**
-
-```mermaid
-flowchart TB
-    A1["Read original tone"] --> A2["Ignore its format<br/>take the bundled silence"]
-    A2 --> A3["Write the fixed file"]
-    A3 --> A4{"Format fits<br/>this device?"}
-    A4 -- Yes --> A5["Tone silent<br/>recording fine"]
-    A4 -- No --> A6["Tone silent<br/>recording may break"]
-    A5 --> A7["Is it silent?<br/>byte-compare with the bundle"]
-    A6 --> A7
-```
-
-**ToneZero — generated, spec-matched silence**
-
-```mermaid
-flowchart TB
-    T1["Read original tone"] --> T2["Detect codec · rate<br/>channels · frames"]
-    T2 --> T3["Generate matching silence<br/>same format first · same spec fallback"]
-    T3 --> T4{"Gate: bytes equal,<br/>or spec + waveform match?"}
-    T4 -- Yes --> T5["Write the silent tone"]
-    T4 -- No --> T6["Ask user:<br/>use current / restore backup"]
-    T5 --> T7["Is it silent?<br/>decode waveform, read peak"]
-    T6 --> T7
-```
+The two pipelines differ in where the silence comes from, and that difference
+drives every other row below. The step-by-step flow itself is in the
+architecture diagram above and is not repeated here.
 
 | | AirBeep | ToneZero |
 |---|---|---|
@@ -159,7 +135,7 @@ Readiness is determined by three things:
 
 The state machine has three blocking states: `.noWiFi`, `.noTunnel` and `.tunnelUnreachable`. When L1 is satisfied again the state must return to `.unknown`. Older builds kept the previous value here, which left the app showing "not connected" and refusing operations even after Wi-Fi or the VPN came back. Only a failed probe may set `.tunnelUnreachable`, and it is cleared when the interface set changes or the user re-runs the check.
 
-The setup wizard's environment step reads those two interface signals directly instead of inferring them from the state enum. "Check again" also runs a real probe and reports the result with a timestamp; `NWPathMonitor` triggers an automatic refresh when Wi-Fi or the VPN is toggled.
+The setup wizard's environment step reads those two interface signals directly instead of inferring them from the state enum, and both rows refresh through `NWPathMonitor` whenever Wi-Fi or the VPN is toggled. That step deliberately has no manual check button: pairing happens in the next step, so a probe started here could only ever answer "not paired yet".
 
 ### 5.4 Custom target
 
@@ -247,6 +223,12 @@ Newer iOS versions are not hard-blocked. The home screen shows a soft “System 
 The runtime log is a memory ring buffer by default. **Save log to disk** under Settings › Runtime Log is off by default; a failed operation automatically saves recent events for diagnosis. Exported logs redact pairing PINs.
 
 The repository contains no personal data, device identifiers, device models, real names or local file paths. Diagnostic output is device-agnostic. The Airlift static library is built from upstream source in CI and is not committed.
+
+### 7.4 Tone preview
+
+Backup Files can play a stored copy, and on request read and play the three files currently installed on the device. Both paths use the same ExtAudioFile decode as Check instead of relying on `AVAudioPlayer`'s own container handling, so anything the check can measure the preview can also play — LPCM CAF, Opus CAF and AAC M4A alike. The decoded float buffer is played through `AVAudioEngine` on a `.playback` session, which keeps the tone audible even with the ringer switch silenced.
+
+The preview read uses the same move-and-restore channel as Check, so it stays manual: nothing is read when the screen appears, and a missing pairing or a blocked network is reported before the read starts rather than failing halfway through.
 
 ## 8. Build and release
 

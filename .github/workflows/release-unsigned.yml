@@ -112,26 +112,27 @@ jobs:
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            v2.0.2 fixes network detection in setup step 2 and gives the app a
-            new icon.
+            v2.0.3 lets you hear the tones, and removes a check that could
+            never succeed.
 
-            - Wi-Fi detection no longer requires an IPv4 address: `en0` being up
-              with a non-link-local IPv6 address counts as online, and
-              `IFF_RUNNING` is no longer required, so a just-joined network is
-              not reported as missing.
-            - The tunnel must carry an IPv4 address to count, which keeps the
-              system's own `utun` helpers from being mistaken for LocalDevVPN.
-            - The readiness state now returns to neutral once Wi-Fi and the
-              tunnel are both back. Older builds kept the failed state, so the
-              app still claimed "not connected" and refused operations after a
-              reconnect.
-            - The two requirement rows in setup step 2 are read independently,
-              so an up tunnel is no longer shown as failed just because Wi-Fi
-              was off. Toggling Wi-Fi or the VPN refreshes them automatically.
-            - "Check again" now runs a real probe through the tunnel and shows
-              the result with a timestamp, instead of silently re-reading state
-              and appearing to do nothing.
-            - New app icon: a single-layer zero glyph replacing the waveform.
+            - Backups can be played. Tap a row under Settings › Pairing & Files
+              › Backup Files to hear the copy, with its duration and peak level
+              shown inline, so a silent file reads "silent" and a 1.25 s
+              English start tone is visibly different from a 2 s one.
+            - "System Tones Now" reads the three tones currently installed on
+              the device through the tunnel and plays them back, so you can hear
+              what a call would sound like without placing one.
+            - Playback decodes LPCM CAF, Opus CAF and AAC M4A through the same
+              path the check already uses, and runs on the playback audio
+              session, so it is audible even with the ring switch silenced.
+            - Setup step 2 no longer has "Check again". It ran before pairing,
+              so it could only ever report that the tunnel could not be
+              verified, while the two rows already refresh on their own when
+              Wi-Fi or the VPN is toggled.
+            - The pairing step's button is now "Refresh pairing status", which
+              is what it actually does.
+            - A pairing file that exists but is empty no longer counts as
+              paired.
 
             Upgrading from v2.0.0 keeps your backup and settings — the bundle ID
             is unchanged. Migrating from ToneFit still needs the one-time

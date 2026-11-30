@@ -73,7 +73,7 @@ struct ToneZeroAboutView: View {
                     } label: {
                         Label("Backup Files", systemImage: "externaldrive")
                     }
-                    Text("Inspect the original-tone backup and the pairing file, open their folder, or export everything as a ZIP.")
+                    Text("Inspect the original-tone backup and the pairing file, play a copy to hear it, read the tones installed on the device now, open their folder, or export everything as a ZIP.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

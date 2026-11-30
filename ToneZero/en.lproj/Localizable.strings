@@ -120,10 +120,9 @@
 
 /* Backup files screen */
 "Backup Files" = "Backup Files";
-"Inspect the original-tone backup and the pairing file, open their folder, or export everything as a ZIP." = "Inspect the original-tone backup and the pairing file, open their folder, or export everything as a ZIP.";
+"Inspect the original-tone backup and the pairing file, play a copy to hear it, read the tones installed on the device now, open their folder, or export everything as a ZIP." = "Inspect the original-tone backup and the pairing file, play a copy to hear it, read the tones installed on the device now, open their folder, or export everything as a ZIP.";
 "Original Tone Backup" = "Original Tone Backup";
 "No original tone backup found on this device." = "No original tone backup found on this device.";
-"Three files: the start tone, the optional start tone and the stop tone. Restoring writes these back to the system." = "Three files: the start tone, the optional start tone and the stop tone. Restoring writes these back to the system.";
 "Open backup folder" = "Open backup folder";
 "Export backup as ZIP" = "Export backup as ZIP";
 "Pairing File" = "Pairing File";
@@ -290,19 +289,27 @@
 "Check the result" = "Check the result";
 "You're all set" = "You're all set";
 "Check again" = "Check again";
+"Refresh pairing status" = "Refresh pairing status";
+"Pairing writes the file in the background. Refresh after importing one, or after pairing finishes." = "Pairing writes the file in the background. Refresh after importing one, or after pairing finishes.";
+"silent" = "silent";
+"Reading…" = "Reading…";
+"Read system tones" = "Read system tones";
+"System Tones Now" = "System Tones Now";
+"Reads the three files installed on this iPhone through the tunnel and plays the copy — no call needed. It needs Wi-Fi, LocalDevVPN and a pairing file, and takes a few seconds." = "Reads the three files installed on this iPhone through the tunnel and plays the copy — no call needed. It needs Wi-Fi, LocalDevVPN and a pairing file, and takes a few seconds.";
+"Three files: the start tone, the optional start tone and the stop tone. Tap a row to hear what the copy contains; restoring writes these back to the system." = "Three files: the start tone, the optional start tone and the stop tone. Tap a row to hear what the copy contains; restoring writes these back to the system.";
+"Another operation is already running." = "Another operation is already running.";
+"This file could not be read on this iOS release." = "This file could not be read on this iOS release.";
+"No tone file could be read on this iOS release." = "No tone file could be read on this iOS release.";
+"This file could not be decoded, so it cannot be played." = "This file could not be decoded, so it cannot be played.";
+"This file could not be prepared for playback." = "This file could not be prepared for playback.";
+"Playback could not start on this device." = "Playback could not start on this device.";
 "Loopback tunnel" = "Loopback tunnel";
 "Connect to a Wi-Fi network." = "Connect to a Wi-Fi network.";
 "Open LocalDevVPN and tap Connect." = "Open LocalDevVPN and tap Connect.";
 "Pairing file found" = "Pairing file found";
 "No pairing file yet" = "No pairing file yet";
 "Back up again" = "Back up again";
-"Checking…" = "Checking…";
-"Wi-Fi is not connected." = "Wi-Fi is not connected.";
-"The loopback tunnel is not connected." = "The loopback tunnel is not connected.";
-"Not paired yet, so the tunnel cannot be verified." = "Not paired yet, so the tunnel cannot be verified.";
-"The loopback tunnel is reachable." = "The loopback tunnel is reachable.";
-"The tunnel is connected but ToneZero cannot reach the device through it." = "The tunnel is connected but ToneZero cannot reach the device through it.";
-"Turning Wi-Fi or the VPN on or off while this screen is open updates the two rows automatically. Running the check also reads the device through the tunnel, which takes a moment." = "Turning Wi-Fi or the VPN on or off while this screen is open updates the two rows automatically. Running the check also reads the device through the tunnel, which takes a moment.";
+"Turning Wi-Fi or the VPN on or off while this screen is open updates both rows automatically." = "Turning Wi-Fi or the VPN on or off while this screen is open updates both rows automatically.";
 "Backup already exists" = "Backup already exists";
 "Retry backup" = "Retry backup";
 "Retry silence" = "Retry silence";

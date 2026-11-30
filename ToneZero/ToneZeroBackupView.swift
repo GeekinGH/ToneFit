@@ -9,8 +9,9 @@ import UIKit
 /// language once. This screen exists so that data can be taken out first.
 struct ToneZeroBackupView: View {
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var player = TonePreviewPlayer.shared
 
-    @State private var entries: [StoredFile] = []
+    @State private var entries: [BackupEntry] = []
     @State private var pairing = StoredFile.missing
     @State private var shareItems: [Any] = []
     @State private var showingShare = false
@@ -18,12 +19,35 @@ struct ToneZeroBackupView: View {
     @State private var errorTitle = "Operation Failed"
     @State private var errorText: String?
 
+    /// Tones read off the device on request. Empty until the user asks: the
+    /// read moves each file out of place and back, so it never runs on appear.
+    @State private var systemSamples: [SystemSample] = []
+    @State private var isReadingSystem = false
+    @State private var systemError: String?
+
+    /// A backup file plus what it sounds like. Measuring here costs one decode
+    /// per file and lets the row say "1.25 s · −12.3 dB" instead of only a size.
+    private struct BackupEntry: Identifiable {
+        let file: StoredFile
+        let loudness: ToneLoudness?
+
+        var id: String { file.displayName }
+    }
+
+    /// A tone read from the device, with its measurement.
+    private struct SystemSample: Identifiable {
+        let sample: CallRecordingToneService.ToneSample
+        let loudness: ToneLoudness?
+
+        var id: String { sample.name }
+    }
+
     var body: some View {
         NavigationStack {
             List {
                 Section {
                     ForEach(entries) { entry in
-                        fileRow(entry)
+                        backupRow(entry)
                     }
                     if entries.isEmpty {
                         Text("No original tone backup found on this device.")
@@ -33,7 +57,42 @@ struct ToneZeroBackupView: View {
                 } header: {
                     Text("Original Tone Backup")
                 } footer: {
-                    Text("Three files: the start tone, the optional start tone and the stop tone. Restoring writes these back to the system.")
+                    Text("Three files: the start tone, the optional start tone and the stop tone. Tap a row to hear what the copy contains; restoring writes these back to the system.")
+                        .font(.footnote)
+                }
+
+                Section {
+                    ForEach(systemSamples) { item in
+                        systemRow(item)
+                    }
+                    Button {
+                        readSystemTones()
+                    } label: {
+                        Label {
+                            Text(isReadingSystem ? "Reading…" : "Read system tones")
+                        } icon: {
+                            if isReadingSystem {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Image(systemName: "waveform.badge.plus")
+                            }
+                        }
+                    }
+                    .disabled(isReadingSystem)
+                    if let systemError {
+                        Text(systemError)
+                            .font(.footnote)
+                            .foregroundStyle(.orange)
+                    }
+                    if let error = player.errorMessage {
+                        Text(error)
+                            .font(.footnote)
+                            .foregroundStyle(.orange)
+                    }
+                } header: {
+                    Text("System Tones Now")
+                } footer: {
+                    Text("Reads the three files installed on this iPhone through the tunnel and plays the copy — no call needed. It needs Wi-Fi, LocalDevVPN and a pairing file, and takes a few seconds.")
                         .font(.footnote)
                 }
 
@@ -89,6 +148,7 @@ struct ToneZeroBackupView: View {
                 }
             }
             .onAppear(perform: reload)
+            .onDisappear { player.stop() }
             .sheet(isPresented: $showingShare) {
                 ActivitySheet(items: shareItems)
             }
@@ -106,6 +166,7 @@ struct ToneZeroBackupView: View {
         }
     }
 
+    /// Plain row for files that have no play control, such as the pairing file.
     private func fileRow(_ entry: StoredFile) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 8) {
@@ -126,6 +187,84 @@ struct ToneZeroBackupView: View {
         }
     }
 
+    /// A backup row is also the play control: tapping it plays the copy, so the
+    /// user can hear whether the original was English or Chinese, or whether the
+    /// stored copy is already silent.
+    private func backupRow(_ entry: BackupEntry) -> some View {
+        let id = "backup-\(entry.id)"
+        let playing = player.playingID == id
+        return Button {
+            guard entry.file.exists else { return }
+            player.toggle(id: id, fileURL: entry.file.url)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: playing ? "stop.circle.fill" : "play.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(entry.file.exists ? Color.accentColor : Color.secondary)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: entry.file.displayName)
+                        .font(.subheadline.monospaced())
+                        .foregroundStyle(.primary)
+                    HStack(spacing: 5) {
+                        Text(verbatim: entry.file.sizeText)
+                        if let loudness = entry.loudness {
+                            Text(verbatim: "·")
+                            Text(verbatim: loudness.durationLabel)
+                            Text(verbatim: "·")
+                            Text(verbatim: loudness.isSilent
+                                 ? String(localized: "silent")
+                                 : loudness.peakLabel)
+                        }
+                        if let date = entry.file.modified {
+                            Text(verbatim: "·")
+                            Text(verbatim: Self.dateFormatter.string(from: date))
+                        }
+                    }
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(!entry.file.exists)
+    }
+
+    private func systemRow(_ item: SystemSample) -> some View {
+        let id = "system-\(item.id)"
+        let playing = player.playingID == id
+        let playable = item.sample.data != nil
+        return Button {
+            guard let data = item.sample.data else { return }
+            player.toggle(id: id, data: data, pathExtension: item.sample.pathExtension)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: playing ? "stop.circle.fill" : "play.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(playable ? Color.accentColor : Color.secondary)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: item.sample.name)
+                        .font(.subheadline.monospaced())
+                        .foregroundStyle(playable ? .primary : .secondary)
+                    if let note = item.sample.note {
+                        Text(note)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else if let loudness = item.loudness {
+                        Text(verbatim: loudness.isSilent
+                             ? "\(loudness.durationLabel) · \(String(localized: "silent"))"
+                             : "\(loudness.durationLabel) · \(loudness.peakLabel)")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(!playable)
+    }
+
     // MARK: - Actions
 
     private func reload() {
@@ -135,7 +274,15 @@ struct ToneZeroBackupView: View {
         let names = ["StartDisclosureWithTone.m4a", "StartDisclosure.caf", "StopDisclosure.caf"]
         entries = names.map { name in
             let url = dir.appending(path: name)
-            return StoredFile(url: url, displayName: name, fm: fm)
+            let file = StoredFile(url: url, displayName: name, fm: fm)
+            // Measuring needs the bytes once; the files are at most a few
+            // hundred kilobytes, so doing it here beats a second pass on tap.
+            let loudness = file.exists
+                ? (try? Data(contentsOf: url)).flatMap {
+                    ToneLoudnessMeter.measure($0, pathExtension: (name as NSString).pathExtension)
+                  }
+                : nil
+            return BackupEntry(file: file, loudness: loudness)
         }
         pairing = StoredFile(
             url: URL(fileURLWithPath: PairingController.pairingFilePath()),
@@ -143,6 +290,28 @@ struct ToneZeroBackupView: View {
             fm: fm
         )
         notice = nil
+    }
+
+    /// Reads the files currently installed on the device. Manual on purpose:
+    /// the read channel moves each file out of place and back, so it must not
+    /// run just because this screen appeared.
+    private func readSystemTones() {
+        guard !isReadingSystem else { return }
+        isReadingSystem = true
+        systemError = nil
+        systemSamples = []
+        player.stop()
+        Task {
+            let readout = await CallRecordingToneService.shared.readTonesForPreview()
+            systemSamples = readout.samples.map { sample in
+                let loudness = sample.data.flatMap {
+                    ToneLoudnessMeter.measure($0, pathExtension: sample.pathExtension)
+                }
+                return SystemSample(sample: sample, loudness: loudness)
+            }
+            systemError = readout.error
+            isReadingSystem = false
+        }
     }
 
     private func openBackupFolder() {

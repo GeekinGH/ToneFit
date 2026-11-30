@@ -768,6 +768,10 @@ final class CallRecordingToneService: ObservableObject {
                 setStage(String(localized: "Reading the tone files…"))
                 let current = await readTonesTolerant(using: backend)
 
+                // Reading is only half the wait: decoding three files and
+                // measuring their peaks takes a moment too, and without this
+                // the card would still claim it was reading.
+                setStage(String(localized: "Measuring the waveform…"))
                 var measured: [(file: ToneFile, loudness: ToneLoudness)] = []
                 var missingRequired: [String] = []
 

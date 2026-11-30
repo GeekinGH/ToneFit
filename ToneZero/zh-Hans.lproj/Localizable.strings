@@ -242,6 +242,8 @@
 "Writing the original tones back…" = "正在写回原始提示音…";
 "Verifying the result…" = "正在校验结果…";
 "Working… keep ToneZero open." = "正在处理中…请保持本软件在前台。";
+"Working…" = "正在处理…";
+"Measuring the waveform…" = "正在测量波形…";
 "Loopback Tunnel Required" = "需要连接回环隧道";
 "Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneZero. Backing up, silencing, restoring and checking all need this tunnel." = "Wi-Fi 已连接，但回环隧道未连接。请打开 LocalDevVPN，点「连接」，然后返回本软件。备份、静音、恢复和检查都需要这条隧道。";
 "The loopback tunnel is not responding" = "回环隧道没有响应";
@@ -296,7 +298,7 @@
 "Read system tones" = "读取系统提示音";
 "System Tones Now" = "当前系统提示音";
 "Reads the three files installed on this iPhone through the tunnel and plays the copy — no call needed. It needs Wi-Fi, LocalDevVPN and a pairing file, and takes a few seconds." = "通过隧道读取这台 iPhone 上当前安装的三个文件，读取后可直接播放，不用打电话。需要 Wi-Fi、LocalDevVPN 和配对文件，耗时几秒。";
-"Three files: the start tone, the optional start tone and the stop tone. Tap a row to hear what the copy contains; restoring writes these back to the system." = "三个文件：开始提示音、可选的带音开始提示音、结束提示音。点一行即可试听备份里到底是什么声音；恢复会把这些文件写回系统。";
+"Three files: the start tone, the optional start tone and the stop tone. Tap a row to play the copy. This screen only reads." = "三个文件：开始提示音、可选的带提示音开始音、结束提示音。点任意一行可试听备份副本。这一页只读。";
 "Another operation is already running." = "另一个操作正在进行中。";
 "This file could not be read on this iOS release." = "这个文件在当前 iOS 版本上无法读取。";
 "No tone file could be read on this iOS release." = "在当前 iOS 版本上没能读到任何提示音文件。";

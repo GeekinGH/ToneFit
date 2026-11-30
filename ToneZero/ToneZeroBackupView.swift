@@ -57,7 +57,7 @@ struct ToneZeroBackupView: View {
                 } header: {
                     Text("Original Tone Backup")
                 } footer: {
-                    Text("Three files: the start tone, the optional start tone and the stop tone. Tap a row to hear what the copy contains; restoring writes these back to the system.")
+                    Text("Three files: the start tone, the optional start tone and the stop tone. Tap a row to play the copy. This screen only reads.")
                         .font(.footnote)
                 }
 

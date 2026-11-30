@@ -40,6 +40,10 @@ struct ToneZeroOnboardingView: View {
             VStack(spacing: 18) {
                 progress
                 ScrollView { stage }
+                // Pinned above the buttons so it stays visible on a long step.
+                if service.isBusy {
+                    busyCard
+                }
                 Spacer(minLength: 4)
                 controls
             }
@@ -73,6 +77,31 @@ struct ToneZeroOnboardingView: View {
     }
 
     // MARK: - Progress
+
+    /// Same card as the home screen. The wizard runs the very same service
+    /// calls, and that service publishes the current stage the whole way
+    /// ("Reading the original tones…", "Writing silence to the device…"), but
+    /// the wizard used to render none of it: the button simply greyed out, so a
+    /// slow tunnel looked like a dead tap.
+    private var busyCard: some View {
+        HStack(spacing: 12) {
+            ProgressView()
+                .progressViewStyle(.circular)
+                .tint(.orange)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(service.busyMessage ?? String(localized: "Working…"))
+                    .font(.headline)
+                Text("Working… keep ToneZero open.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Color.orange.opacity(0.12), in: .rect(cornerRadius: 16))
+        .accessibilityElement(children: .combine)
+    }
 
     private var progress: some View {
         VStack(spacing: 6) {

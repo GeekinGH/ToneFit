@@ -112,27 +112,23 @@ jobs:
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            v2.0.3 lets you hear the tones, and removes a check that could
-            never succeed.
+            v2.0.4 shows what the setup wizard is doing while it works.
 
-            - Backups can be played. Tap a row under Settings › Pairing & Files
-              › Backup Files to hear the copy, with its duration and peak level
-              shown inline, so a silent file reads "silent" and a 1.25 s
-              English start tone is visibly different from a 2 s one.
-            - "System Tones Now" reads the three tones currently installed on
-              the device through the tunnel and plays them back, so you can hear
-              what a call would sound like without placing one.
-            - Playback decodes LPCM CAF, Opus CAF and AAC M4A through the same
-              path the check already uses, and runs on the playback audio
-              session, so it is audible even with the ring switch silenced.
-            - Setup step 2 no longer has "Check again". It ran before pairing,
-              so it could only ever report that the tunnel could not be
-              verified, while the two rows already refresh on their own when
-              Wi-Fi or the VPN is toggled.
-            - The pairing step's button is now "Refresh pairing status", which
-              is what it actually does.
-            - A pairing file that exists but is empty no longer counts as
-              paired.
+            - The first-run wizard now shows the same progress card as the home
+              screen: a spinner plus the current stage, updating from
+              "Reading the original tones…" through "Writing silence to the
+              device…" to "Verifying the result…". Before this the action button
+              only greyed out, so a slow tunnel looked like a tap that did
+              nothing.
+            - The card stays pinned above the buttons, so it is visible even
+              when a step's text is long enough to scroll.
+            - The check step now reports "Measuring the waveform…" after
+              reading the files, instead of still claiming it was reading while
+              it decoded and measured them.
+            - The backup screen's footer no longer mentions restoring. It sits
+              directly above "System Tones Now" and read as if that section
+              wrote files back to the system; it now says the screen only reads.
+              Restoring is still the home screen's "Restore original tone".
 
             Upgrading from v2.0.0 keeps your backup and settings — the bundle ID
             is unchanged. Migrating from ToneFit still needs the one-time

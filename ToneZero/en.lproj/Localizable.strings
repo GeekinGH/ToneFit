@@ -242,6 +242,8 @@
 "Writing the original tones back…" = "Writing the original tones back…";
 "Verifying the result…" = "Verifying the result…";
 "Working… keep ToneZero open." = "Working… keep ToneZero open.";
+"Working…" = "Working…";
+"Measuring the waveform…" = "Measuring the waveform…";
 "Loopback Tunnel Required" = "Loopback Tunnel Required";
 "Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneZero. Backing up, silencing, restoring and checking all need this tunnel." = "Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneZero. Backing up, silencing, restoring and checking all need this tunnel.";
 "The loopback tunnel is not responding" = "The loopback tunnel is not responding";
@@ -296,7 +298,7 @@
 "Read system tones" = "Read system tones";
 "System Tones Now" = "System Tones Now";
 "Reads the three files installed on this iPhone through the tunnel and plays the copy — no call needed. It needs Wi-Fi, LocalDevVPN and a pairing file, and takes a few seconds." = "Reads the three files installed on this iPhone through the tunnel and plays the copy — no call needed. It needs Wi-Fi, LocalDevVPN and a pairing file, and takes a few seconds.";
-"Three files: the start tone, the optional start tone and the stop tone. Tap a row to hear what the copy contains; restoring writes these back to the system." = "Three files: the start tone, the optional start tone and the stop tone. Tap a row to hear what the copy contains; restoring writes these back to the system.";
+"Three files: the start tone, the optional start tone and the stop tone. Tap a row to play the copy. This screen only reads." = "Three files: the start tone, the optional start tone and the stop tone. Tap a row to play the copy. This screen only reads.";
 "Another operation is already running." = "Another operation is already running.";
 "This file could not be read on this iOS release." = "This file could not be read on this iOS release.";
 "No tone file could be read on this iOS release." = "No tone file could be read on this iOS release.";

@@ -55,6 +55,7 @@ ToneZero 用了新的 bundle id，iOS 会把它当成新 App。一次性交接�
 
 ## 进一步阅读
 
+- [中文界面图文指引](docs/SCREENSHOTS_GUIDE_zh-CN.md) —— 15 张真机截图走完五步向导与日常操作。
 - [使用指南](USER_GUIDE_zh-CN.md) —— 配对、日常操作、恢复、设置与故障排查。
 - [技术设计](TECHNICAL_DESIGN_zh-CN.md) —— 音频处理、文件访问、备份策略、验证机制、构建与发布。
 - [Releases](https://github.com/GeekinGH/ToneZero/releases) · [AltStore/SideStore 源](https://raw.githubusercontent.com/GeekinGH/ToneZero/main/altstore-source.json)

@@ -63,16 +63,6 @@ struct ToneZeroBackupView: View {
                 }
 
                 Section {
-                    ToneZeroBackupImportButton()
-                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                } header: {
-                    Text("Import a Backup")
-                } footer: {
-                    Text("Restores a copy you kept: pick the files, or a folder holding them. A silent file is rejected — it cannot stand in for an original. A ZIP exported from here has to be unzipped first; iOS cannot read it in place. Inside a container-based loader this picker is the only way in, because the app does not appear in Files.")
-                        .font(.footnote)
-                }
-
-                Section {
                     ForEach(systemSamples) { item in
                         systemRow(item)
                     }

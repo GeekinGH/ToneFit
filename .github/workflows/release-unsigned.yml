@@ -112,40 +112,26 @@ jobs:
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            v2.0.7 makes a usable copy of the originals a precondition, not a
-            side effect — and fixes a licence notice that v2.0.6 left in English
-            in the Chinese interface.
+            v2.0.8 removes the backup gates added in v2.0.7. Repeated testing
+            showed that changing the system language once makes iOS regenerate
+            the original tones reliably, so a local copy is a convenience
+            rather than a precondition.
 
-            Every later action reads the backup: Check compares against it,
-            Restore writes it back, and the repair card puts a lost file back
-            from it. So "no backup" is not a warning, it is a stopped state.
-
-            - A backup now has to be audible, not merely present. An earlier
-              build could file silence away as the "original" because it
-              compared bytes instead of measuring the waveform; such a backup
-              was called complete, then restored and reported as success while
-              the call tones stayed silent. It is rejected on sight now.
-            - "Already silent" no longer reports success when there is no
-              backup. It was true and useless: nothing could be checked,
-              previewed or restored afterwards, and the silence usually came
-              from somewhere else. The screen now says what happened and offers
-              the only two ways out.
-            - Silencing without a complete backup was already refused; what is
-              new is that the refusal distinguishes why. If a required tone
-              could not be read, the original may still exist, so one explicit
-              "Silence anyway, without a backup" is offered — once, cleared by
-              that attempt or a new launch, never remembered.
-            - New "Import a backup" on the Backup Files screen. It takes the
-              three files or a folder holding them, checks each for name,
-              decodability and silence, and reports what it rejected and why.
-              It is local only; nothing touches the device.
-            - The setup wizard's backup step switches to that recovery panel in
-              place when there is no original, instead of offering a retry that
-              could never work.
-            - The licence notice is translated again. Its localisation key had
-              the release date baked into it, so changing the date stopped the
-              lookup matching and iOS fell back to the English literal. The
-              dates are arguments now, not part of the key.
+            - Check and preview no longer refuse to read just because there is
+              no backup. Nothing is blocked by a missing copy any more.
+            - The two "no originals" states, the one-time "silence anyway"
+              write and the backup import picker are gone. Inside container
+              loaders such as LiveContainer the picker's Open action never
+              completed, and no remaining operation depends on an import.
+            - Silence is still generated from each required original's exact
+              codec, rate, channels and duration. An unreadable required tone
+              still stops a write, and a language change is the documented way
+              to bring it back. The one-tap restore button stays on the home
+              screen for anyone who did save a backup.
+            - The setup wizard is five steps now: welcome, environment, pairing,
+              silence, finish. Check is an optional button on the finish page —
+              which was unreachable in the previous build, so its advice about
+              restarts had never actually been shown.
 
             Upgrading from v2.0.0 keeps your backup and settings — the bundle ID
             is unchanged. Migrating from ToneFit still needs the one-time

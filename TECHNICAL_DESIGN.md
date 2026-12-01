@@ -2,7 +2,7 @@
 
 > [README](README.md) | [简体中文](TECHNICAL_DESIGN_zh-CN.md) | [User Guide](USER_GUIDE.md)
 
-Audience: developers and maintainers. This document explains how ToneZero generates silence, reaches system files, protects backups and verifies results. For the user-facing steps, see the [User Guide](USER_GUIDE.md).
+Audience: developers and maintainers. This document explains how ToneZero generates silence, reaches system files, keeps originals recoverable and verifies results. For the user-facing steps, see the [User Guide](USER_GUIDE.md).
 
 ## 1. Background and goals
 
@@ -14,7 +14,7 @@ Design goals:
 
 - Never write a “one size fits all” silence file on the normal path.
 - Never treat an already-silent file as an original.
-- Stop when the original's real audio spec no longer matches the backup; ask the user instead of guessing.
+- Stop when a required original cannot be read: silence must be generated with the original's spec, and a language change brings the originals back.
 - Verify by decoding the waveform, not by byte-comparing against a file the app wrote itself.
 - Keep the GPLv3 attribution and legal notice inside the app, not only in the repository.
 
@@ -22,26 +22,24 @@ Design goals:
 
 ToneZero keeps AirBeep's on-device pairing / tunnel / container-access pipeline (AirTraffic + Airlift) and replaces the tone core. The main pieces are:
 
-- **Onboarding / home UI** — seven-step first-run wizard, status line, primary and secondary actions, change log.
+- **Onboarding / home UI** — five-step first-run wizard, status line, primary and secondary actions, change log.
 - **Readiness layer** — Wi-Fi and loopback tunnel checks, real tunnel probe, stage/progress reporting.
-- **Tone service** — backup, silence, restore, check, mismatch decisions.
+- **Tone service** — backup, silence, restore and check.
 - **Audio engine** — spec detection, silence generation, waveform decode and peak measurement.
 - **Backup store** — `Documents/ToneZeroBackups`, migration from `AirBeepBackups`.
 - **Runtime log** — memory ring buffer, optional disk persistence, PIN redaction.
 
 ```mermaid
 flowchart TB
-    A["① Pair · connect LocalDevVPN<br/>verify by reading a container"] --> B["② Read original tones<br/>back up to ToneZeroBackups"]
-    B --> C["③ Detect format<br/>codec · rate · channels · frames"]
+    A["① Pair · connect LocalDevVPN<br/>verify by reading a container"] --> B["② Read original tones<br/>save a backup when possible"]
+    B --> C["③ Require every required original<br/>a language change rebuilds them"]
     C --> D["④ Generate silence<br/>same format first · same spec fallback"]
-    D --> E{"⑤ Gate: bytes equal,<br/>or spec + waveform match?"}
-    E -- compatible --> F["⑥ Write the silent tone"]
-    E -- spec differs --> G["Ask user:<br/>use current / restore backup"]
-    F --> H["⑦ Check: read back<br/>and decode waveform"]
-    H --> I{"⑧ Peak ≤ −60 dBFS?"}
-    I -- yes --> J["Silenced<br/>loudest point is named"]
-    I -- no --> K["Still audible<br/>file and dB are named"]
-    B -. restore anytime .-> L["Write originals back"]
+    D --> E["⑤ Write the silent tone"]
+    E --> F["⑥ Check: read back<br/>and decode waveform"]
+    F --> G{"⑦ Peak ≤ −60 dBFS?"}
+    G -- yes --> H["Silenced<br/>loudest point is named"]
+    G -- no --> I["Still audible<br/>file and dB are named"]
+    B -. restore if saved .-> J["Write originals back"]
 ```
 
 ## 3. Audio processing
@@ -56,7 +54,7 @@ The tones are not all the same kind of audio:
 
 AirBeep writes a fixed bundled file, which breaks when the device uses a different codec or length. The dynamic approach comes from [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence): its `静音件生成.sh` reads the original's codec, sample rate, channels and duration, generates matching silence and verifies it. Its README covers `StopDisclosure.caf` and `StartDisclosureWithTone.m4a`, with an actual call confirming the tones are gone. Its [issue 2](https://github.com/jiutinglifeng/ios-calltone-silence/issues/2) goes further: an Opus CAF original accepted a PCM s16le CAF silence file, even though the file grew from 43,139 to 157,569 bytes, and recording still worked.
 
-ToneZero's rule is therefore: **same format first, same spec as the fallback. Bytes and codec may differ; the spec must match.** ToneZero extends that idea to the third `StartDisclosure.caf` and wraps it in backup and write gates.
+ToneZero's rule is therefore: **same format first, same spec as the fallback. Bytes and codec may differ; the spec must match.** ToneZero extends that idea to the third `StartDisclosure.caf` and requires every required original to be readable before writing.
 
 ### 3.2 Spec detection and silence generation
 
@@ -93,7 +91,7 @@ architecture diagram above and is not repeated here.
 | Duration | Fixed by the bundled file | Matched to the original's duration / frames |
 | Languages / OS versions | Needs a silence file for each known asset | Same format first; same-spec fallback when that codec cannot be rebuilt |
 | No silence can be generated | Still writes the bundled file | Writes nothing, reports both failure reasons and asks for an issue |
-| Write safety | Backup, then write; write proceeds even if backup is incomplete | **Backup-and-spec gate** — byte equality is a fast path; otherwise waveform and audio spec must match. A real spec mismatch asks the user instead of writing |
+| Write safety | Backup, then write | Silence is generated from every required original; a backup is saved on the way but never gates the write |
 | What counts as an “original” | Whatever could be read is stored | Only a file with an audible waveform is stored; a silent file is never filed as one |
 | Recognizing “already silent” | Compares against the bundled files | Decodes the waveform and measures the peak; ≤ −60 dBFS is silent |
 | Files that cannot be decoded | Not distinguished | Reported as unmeasured — never as silence |
@@ -101,7 +99,7 @@ architecture diagram above and is not repeated here.
 | Result of one check | Yes / no | Silenced (with the loudest point) · still audible (names file and dB) · partly confirmed · could not check |
 | Call recording | Can stop working when a fixed file does not match | Protected by spec equality and post-generation waveform checks; codec may change, spec may not |
 | Pairing / tunnel / file access | AirTraffic + Airlift | Same pipeline, retained from AirBeep |
-| Backup & restore | Automatic backup, one-tap restore | Same, with incomplete-backup protection |
+| Backup & restore | Automatic backup, one-tap restore | Optional: one-tap restore when a copy exists, otherwise a system language change |
 
 ## 5. File access and network readiness
 
@@ -177,31 +175,24 @@ Backups live in `Documents/ToneZeroBackups`. Older `AirBeepBackups` folders are 
 
 Only files with an **audible waveform** are stored as originals. A tone that is already silent is never filed as the original, so a later restore cannot write silence back. Backup, restore and the “no originals to back up” decision all measure the waveform directly instead of generating a comparison silence first, so an asset format the generator cannot yet reproduce does not block those paths.
 
-### 6.2 Gate decision
+### 6.2 What still gates a write
 
-Before a write, each required original is compared with its backup:
+A backup is no longer a gate. iOS regenerates the disclosure tones when the system language changes, so a missing or partial copy is recoverable without ToneZero. The one condition that remains is about the audio format:
 
 ```mermaid
 flowchart TB
-    A["Current tone vs backup"] --> B{"Bytes equal?"}
-    B -- yes --> C["Fast path: allowed"]
-    B -- no --> D["Decode both waveforms<br/>compare audio spec"]
-    D --> E{"Spec and waveform match?"}
-    E -- yes --> F["Record the byte difference<br/>then allow"]
-    E -- no --> G["Genuine mismatch:<br/>ask the user"]
-    G --> H["Use current tone<br/>as new original"]
-    G --> I["Restore old backup"]
-    C --> J["Write silence"]
-    F --> J
-    J --> K["Read back:<br/>bytes equal or waveform silent"]
+    A["Read every required original"] --> B{"All readable?"}
+    B -- no --> C["Nothing written<br/>change the system language<br/>then retry"]
+    B -- yes --> D["Generate silence with<br/>each original's codec · rate · channels · duration"]
+    D --> E["Write silence"]
+    E --> F["Read back:<br/>bytes equal or waveform silent"]
 ```
 
-- Byte equality is enough.
-- If bytes differ but decoded spec and waveform match, the difference is recorded and the write continues. This avoids false blocks from a rewritten container timestamp.
-- A genuine spec mismatch stops the write. The user chooses between using the current tone as the new original and restoring the older backup.
-- If a tone cannot be decoded, or the backup holds silence, ToneZero refuses to write rather than risk breaking call recording.
+A silent file in the wrong format can disable call recording, which is why all required originals must be readable. A bundled file is only a fallback for optional slots — it is never a substitute for an unreadable required tone. Byte differences between an original and its backup are no longer compared at all: the backup is a convenience copy, not a gate.
 
-After the write, the file is read back. Equal bytes or a silent waveform both count as success.
+### 6.3 Restore and recovery
+
+Restore writes the backed-up originals back when a copy exists. If there is no usable backup, and the device tones are still silent, ToneZero says so and points at **Settings › General › Language & Region**: changing the system language once makes iOS regenerate the originals. Nothing is read or written by that advice.
 
 ### 6.3 Restore and recovery
 
@@ -213,36 +204,22 @@ A read is two round trips — move out, read, write back. If iOS suspends the ap
 
 `KeepAlive` is a shared, reference-counted singleton (`begin()` / `end()`), because pairing and a device operation can overlap and two independent engines would fight over the one audio session — the first `setActive(false)` would end it for the other holder. Pairing finishes with `stopAll()`, which clears every holder.
 
-### 6.5 When a backup is usable
+### 6.5 When a backup counts
 
-"Present" is not "usable as an original". A backup counts only when every required slot holds a copy that exists, decodes, and is **not silence** (peak ≤ −60 dBFS, the same threshold `ToneLoudnessMeter` uses).
+"Present" is not "usable as an original". A backup counts only when every required slot holds a copy that exists, decodes, and is **not silence** (peak ≤ −60 dBFS, the same threshold `ToneLoudnessMeter` uses). The waveform condition is there because an earlier build filed silence away as the "original"; restoring such a copy would report success while the tones stayed silent.
 
-The waveform condition is there because an earlier build filed silence away as the "original" — it compared bytes against its own generated silence instead of measuring. Such a backup would be called complete, restored later, and reported as success while the call tones stayed silent. It is now rejected in `hasUsableBackup()`, and `readWithoutBackupRefusal()` no longer treats it as a safety net.
+This check now only decides whether the one-tap **Restore** button is offered. It never blocks silence, check or preview.
 
-The cost is explicit: a file that cannot be decoded also counts as unusable. A valid backup in an unusual container is refused, the panel names the file, and the user can import it again.
+### 6.6 Why a language change is enough
 
-### 6.6 Two kinds of "no originals", two kinds of advice
+Changing the system language makes iOS reinstall the disclosure greetings. This was verified repeatedly on a real device: all three files return at their original sizes and peaks. It is the recovery path documented throughout the app, including the 27.2 card where no file operation can run at all.
 
-`ToneBackupGap` separates them because the way out differs:
+The consequences are deliberate:
 
-| State | Meaning | Advice | May write anyway |
-|---|---|---|---|
-| `.deviceSilentWithoutOriginals` | the device already holds silence, nothing to copy | import an old copy, or change the system language once | no |
-| `.unreadableRequiredTone` | a required tone could not be read; the original may still exist | reconnect and retry; import a copy too | yes, once |
-
-The first used to report "already silent" as a success — true and useless, because Check, preview and Restore all need a backup. It is a refusal now, and it brings up the recovery panel.
-
-The second refuses by default, because writing is a one-way door. The refusal sets `offersUnbackedWrite`, which shows a single "Silence anyway, without a backup" action. The flag is cleared by that attempt, by a successful backup, or by a new launch, and is never persisted: what it buys is an irreversible write, so it must not be remembered.
-
-### 6.7 Importing a backup
-
-The backup folder is `Documents/ToneZeroBackups/` with three fixed names. `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace` make it visible in Files, so "drop the old files back in" works on a normal install.
-
-It does not work inside a container-based loader (LiveContainer and similar): the app never appears in Files, and `UIApplication.open(folderURL)` has no reliable "open this folder in Files" meaning anyway. Import is therefore the primary route and the folder is the secondary one.
-
-`importBackupFiles(from:)` is local only, never touching the device: it expands a picked folder, maps names to slots, decodes, measures, rejects silence and undecodable files with a reason each, and writes the rest atomically. A failure changes nothing that was already there.
-
-Limit: a ZIP exported from this app cannot be imported directly — iOS has no built-in zip reader, so it has to be unzipped first.
+- A missing, partial or silent backup is a lost convenience, not a dead end.
+- Check and preview read the tones whenever the channel allows it; a failed read is repaired from the backup if one exists, and otherwise the user is told to change the language.
+- The first-run wizard has no backup step. Its final check is optional and never gates **Finish**.
+- Importing backup files from the system picker was removed: inside container-based loaders the picker's "Open" action does not complete, and no operation depends on an imported copy any more. Exporting the folder from Backup Files remains for users who want a one-tap restore on a normal install.
 
 <a id="verification-and-state"></a>
 
@@ -269,7 +246,7 @@ Two things follow from that move.
 
 **A failed restore is repaired.** The Rust core reports two failures only after it has already told AirTraffic to move the file: `did not recover`, where the copy never appeared in Media, and `restoring it failed`, where the copy was read but the write-back did not land. Both leave the system folder short one disclosure tone. ToneZero classifies them apart from an ordinary read failure, writes the local backup straight back through the write channel — which drops a file through a symlink and never moves an existing one, so it cannot make things worse — retries three times with a short backoff, and raises a card on the home screen naming the tone. The restored bytes are the backup, so that file comes back as the original audio and the silence no longer covers it: a working device matters more than a silent one.
 
-Because a repair needs a local copy, Check and the preview refuse up front when a required tone has no backup, with the reason. The first backup is the one read that has to happen without a safety net, so it is also the only case where a failed restore can be undone solely by changing the system language.
+Check and the preview never depend on a backup. If a read leaves a tone outside its folder, the local copy is written back when one exists; otherwise the message points at a system language change, which makes iOS regenerate the tone.
 
 ### 7.2 Status state machine
 
@@ -324,6 +301,6 @@ The bundle ID is `com.tonezero.app`, separate from the old `com.tonefit.app`. Th
 
 Derived from [AirBeep](https://github.com/LinkPass888/AirBeep) (GPL-3.0). The original `LICENSE` is preserved. Credit to AirBeep, AirCard, AirliftSilence and Placard contributors for the pairing, tunnel, sandbox file-access work and the original disclosure-tone research. Dynamic on-device, spec-matched silence generation is based on [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence).
 
-ToneZero's change is dynamic, spec-matched silence generation plus a backup-and-spec safety gate. Licensed under GPL-3.0 — see [LICENSE](LICENSE).
+ToneZero's change is dynamic, spec-matched silence generation with an optional backup; iOS itself remains the ultimate source of the originals. Licensed under GPL-3.0 — see [LICENSE](LICENSE).
 
 Because the IPA gets forwarded, **Settings › About & License** inside the app also carries the AirBeep GPL attribution, the modification dates (first 2026-11-28, latest 2026-11-30), the no-warranty notice, the licence link, the GitHub repository / AltStore-SideStore source URLs, and a tappable note that on-device silence generation follows ios-calltone-silence. The full credit list and the issue 2 evidence are documented here.

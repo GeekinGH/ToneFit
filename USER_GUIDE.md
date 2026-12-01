@@ -24,17 +24,15 @@ This guide is for everyday use: pairing, backup, silencing, checking, restoring 
 
 ## First-run wizard
 
-On first launch ToneZero walks through seven short steps:
+On first launch ToneZero walks through five short steps:
 
 1. **Welcome** — what the app does and the legal notice.
 2. **Environment** — Wi-Fi and loopback tunnel status, updated as you toggle them.
 3. **Pairing** — pair on the device or import a pairing file.
-4. **Backup** — copy the current originals into the app.
-5. **Silence** — generate and write matching silence.
-6. **Check** — confirm the result by reading the files back.
-7. **Finish** — ready for daily use.
+4. **Silence** — generate and write matching silence.
+5. **Finish** — ready for daily use, with an optional **Check** button.
 
-If backup, silence or check fails, the wizard stays on that step, explains why and offers a retry. You can also tap **Skip** and continue from the home screen later — it will not drop you back to the home screen without warning.
+No step waits for a backup or for an unreliable read channel. A failed attempt explains what happened and lets you continue; **Skip** in the toolbar closes the guide at any time.
 
 You can replay it later from **Settings › About & License › Replay setup guide**.
 
@@ -80,15 +78,15 @@ On the home screen, tap **Back Up Original Tones**. This copies the current star
 
 Only files with an **audible waveform** are backed up. If the device is already silent, that file is not stored as an “original”, so a later restore cannot write silence back.
 
-Do this **before** silencing. ToneZero also backs up automatically when you silence, but an explicit first backup is the safest path.
+This is optional. If you skip it, silencing still works — change the system language once whenever you want the originals back. A saved copy just makes that a one-tap restore.
 
 ## 3. Silence the tones
 
-Tap **Silence recording tone**. ToneZero will read the originals, detect their exact format and duration, try to rebuild the same format first, fall back to same-spec silence when needed, verify the result is actually silent, check each original against its backup, and then write.
+Tap **Silence recording tone**. ToneZero will read the originals, detect their exact format and duration, try to rebuild the same format first, fall back to same-spec silence when needed, verify the generated file is actually silent, and then write. A backup is saved along the way when possible, but it never decides whether the write happens.
 
-- If only the byte content changed (for example a container timestamp) but the format still fits, ToneZero records the difference and continues.
-- If the format really changed, ToneZero asks you to choose: use the tone currently on the device as the new original, or restore the older backup. Nothing is written until you decide.
-- If a tone cannot be decoded, or the backup holds silence, ToneZero refuses to write rather than risk breaking call recording.
+- Every required tone must be readable: silence is generated with that tone's codec, rate, channels and duration. A file in the wrong format can disable call recording.
+- If a required tone cannot be read, nothing is written. Change the system language once (**Settings › General › Language & Region**) so iOS regenerates the originals, then retry.
+- If ToneZero cannot generate matching silence at all, nothing is written and the error names the spec it failed on.
 
 Keep the app open until the operation finishes.
 
@@ -121,7 +119,7 @@ It is a record, not a live reading. ToneZero is not a background service; it onl
 
 Once a backup exists, the second button becomes **Restore original tone**. Tap it to write the originals back.
 
-If backups were lost, change the system language once (**Settings › General › Language & Region**) so iOS regenerates the original tones, then reopen ToneZero and back up again.
+The same language change works even when no backup was ever saved — ToneZero only needs the originals to be back on the device.
 
 ### Listen to a backup or to the system tones
 
@@ -165,22 +163,18 @@ ToneZero uses a new bundle ID (`com.tonezero.app`), so iOS treats it as a new ap
 | The system language is Chinese but the start tone is still English | ToneZero did not cause this. Use **Settings › Pairing & Files › Backup Files › System Tones Now** to read and play the files: on some iOS releases the Chinese voice pack only translated the stop tone, and both start-tone files are English recordings. The backup faithfully stores what is on the device, and silencing still works. A Chinese start tone can only arrive with a system voice-pack update. |
 | Cannot find Airlift Setup | It is not in iOS Settings. Use the home-screen card after a failed operation, or **Settings › Pairing & Files › Airlift Setup**. |
 | LocalDevVPN says Connected but ToneZero cannot connect | See the previous row. You can also tap **Check and enter** in Airlift Setup to verify the tunnel on its own. Reboot and retry if it persists. |
-| “Refusing to write: … does not match its backup” | The original changed after backup. Restore the originals, then back up again. |
 | Backup fails with an English voice pack and the log says `Unsupported tone format: lpcm` | Older builds only knew how to re-encode Opus/AAC. Update to this build: backup, restore and check use the decoded waveform, so an LPCM CAF no longer blocks them. If silencing then reports that it cannot generate silence with the same spec, export the run log and report the issue — the message includes the original spec and why both attempts failed. No tone was written and your backup is untouched. |
 | Tones are audible again after a reboot | iOS re-installed the defaults. Tap **Check**, then reapply silence. The backup is still valid. |
 | Check says no tone file could be read | The tunnel was fine, but this iOS release did not expose the read channel. Retry later; if it persists, judge by a test call and confirm recording still works. |
 | Check says the result is only partial | A required file could not be read or decoded. ToneZero will not claim a verified silence on partial evidence; run the check again. |
 | A card says a tone file is missing | Reading moves each tone out of its system folder and writes it back. When that write-back fails, ToneZero puts the local backup copy back and says so: that file is the original audio again, so run **Check** and apply silence again. If there was no backup to put back, change the system language once so iOS regenerates the tones, then back up again. |
-| Check or System Tones Now refuses to read | A required tone has no local backup, and a read temporarily moves the file out of its folder. Back up the originals first — the first backup is the only read that has to happen without that safety net. |
-| The home screen says "There is no original left to back up" | The tones on this device are already silent, so there is nothing to copy — a reinstall, or another tool that silenced them, leaves this state. Check, preview and Restore all need a real original, so they stay unavailable until one is back. Two ways out: import a copy you kept, or change the system language once (Settings › General › Language & Region) so iOS rebuilds the tones, then come back and back them up before silencing. |
-| I have an old backup — how do I put it back | Easiest is "Import a backup" on the Backup Files screen: pick the three files, or the folder holding them. Each one is checked for name, decodability and **not being silence**; only then is it saved. Dropping files into `ToneZero/ToneZeroBackups` through the Files app only works on a normal install, not inside a container-based loader such as LiveContainer; afterwards tap "Check the folder again". |
-| Can I import the ZIP this app exports | No. iOS has no built-in zip reader and ToneZero does not unpack one. Unzip it first, then import the three files inside. |
-| Why does it refuse to silence without a backup | Silencing is one-way: once written, the original is gone from the device. Without a copy there is nothing to check against and nothing to restore, so it writes nothing. If the only problem is that a required tone could not be read (the original may still exist), you get one extra "Silence anyway, without a backup" action — once, then it asks again. |
-| I tapped "Silence anyway, without a backup" | Then there is genuinely no copy left. Getting the tones back needs a system language change (Settings › General › Language & Region) so iOS regenerates them; back them up before silencing again. |
-| I installed through LiveContainer and cannot find the backup folder | A container-based loader does not expose the app in Files, so the folder route does not apply. Use "Import a backup" on the Backup Files screen instead — the system picker does not depend on this app's folder being visible. Also note LiveContainer's data goes away with LiveContainer itself, so export the ZIP somewhere else from time to time. |
+| Silencing says the tones are already silent | The tones on this device were silenced by something else or an earlier install, so there is no original to copy. Silencing reports that state instead of claiming a fresh change. To get the originals back, change the system language once (Settings › General › Language & Region); back them up afterwards if you want a one-tap restore. |
+| I have an old backup — how do I put it back | There is no import button any more. On a normal install, place the three files in `ToneZero/ToneZeroBackups` and tap **Back Up Original Tones** to refresh the state. Inside a container-based loader the folder route is unavailable, so use the system language change instead. |
+| Why does it refuse to silence sometimes | Not because of a backup — because a required tone could not be read. Silence is generated with each original’s exact spec, so an unreadable original cannot be safely replaced. Change the system language once, let iOS regenerate the tones, then retry. |
+| I installed through LiveContainer and cannot find the backup folder | A container-based loader does not expose the app in Files, so the folder route does not apply and the system file picker cannot complete an import there. Restoring needs a system language change. Also note LiveContainer’s data goes away with LiveContainer itself, so export the ZIP somewhere else from time to time. |
 | The home screen says "This iOS release cannot be used" | Apple closed the AirTraffic file channel in iOS 27.2. Nothing can be written outside Media any more, and the write that used to put a tone back is the same channel, so ToneZero refuses every operation — reads included, because a read moves a tone out of its folder and could not return it. The tone files are left exactly as they are. |
 | I already applied silence, then updated to iOS 27.2 | Change the system language once (Settings › General › Language & Region). iOS rebuilds the tone files itself, and that path needs no exploit, so it still works. ToneZero cannot do it for you any more: it can neither read nor write on that release. |
 | Two phones on the same version behave differently | 27.2 beta 2 still works, beta 3 does not, and both report 27.2.0 — the version number cannot tell them apart. Settings and the log show the build (e.g. 24B119), which is what a bug report needs. |
 | Tapping Check twice does not read twice | A complete read is reused for ten minutes, and dropped by any write or when the app is reopened, so repeated checks and the preview do not move the files again for the same answer. |
-| Lost backups | Change the system language once to regenerate the originals, then back up again. |
+| Lost backups | Change the system language once (Settings › General › Language & Region). iOS regenerates the originals; back them up afterwards if you want one-tap restore. |
 | The periodic chime still sounds in a long call | That is expected. See [Technical Design](TECHNICAL_DESIGN.md#system-volume-vs-user-domain); record in segments under four minutes. |

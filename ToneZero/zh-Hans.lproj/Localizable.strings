@@ -33,7 +33,6 @@
 "This build is missing AirLift file access support." = "当前版本缺少 AirLift 文件访问支持。";
 "AirLift operation failed: %@" = "AirLift 操作失败：%@";
 "Could not read %@: %@" = "无法读取 %@：%@";
-"No original tone backup is available." = "没有可用的原始提示音备份。";
 "The bundled silent tones are missing." = "应用内置的静音文件缺失。";
 "Could not verify %@ after writing." = "写入后无法校验 %@。";
 "Airlift Setup" = "Airlift 设置";
@@ -60,7 +59,6 @@
 "Supported system: %@" = "支持的系统：%@";
 
 
-"The original tones were not backed up before they were replaced. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate the original tones, then reopen ToneZero." = "替换前未能备份原始提示音。请前往“设置 › 通用 › 语言与地区”更改一次系统语言，强制 iOS 重新生成原始提示音，然后重新打开 ToneZero。";
 "The periodic tone during a long recording lives on the read-only system volume and cannot be replaced." = "长时间录音时周期性响起的提示音位于只读系统分区，无法被替换。";
 "This system version cannot pair directly on the iPhone. Generate a pairing file on a computer with iloader or idevice_pair, then import it here." = "此系统版本无法在 iPhone 上直接配对。请在电脑上使用 iloader 或 idevice_pair 生成配对文件，然后在此导入。";
 "Generate the pairing file on a computer, then import it here:" = "请在电脑上生成配对文件，然后在此导入：";
@@ -88,18 +86,14 @@
 "Tunnel" = "隧道";
 "Network Interfaces" = "网络接口";
 "No interfaces reported." = "未检测到网络接口。";
-"Back up the original disclosure tones, then silence them. Restore the originals at any time." = "先备份原始录音提示音，再将其静音。随时可以恢复原音。";
 "Back Up Original Tones" = "备份原始提示音";
 "Restore original tone" = "恢复原始提示音";
 "Backing up original call recording tones" = "正在备份原始提示音，请不要退出软件";
 "The original recording tones were backed up. You can silence them now." = "原始录音提示音已备份，现在可以将它们静音。";
 "The recording tones are already silent." = "录音提示音当前已是静音。";
 "The recording tones were silenced." = "录音提示音已静音。";
-"The recording tones were silenced, but the originals could not be fully backed up. Change the system language once to get them back." = "录音提示音已静音，但原始提示音未能完整备份。更改一次系统语言即可找回原音。";
 "The original recording tones are already in place." = "当前已是原始录音提示音。";
 "The original recording tones were restored." = "原始录音提示音已恢复。";
-"The tones on this device are already silent, so there are no originals left to back up. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate them, then try again." = "这台设备上的提示音已是静音，没有可供备份的原音。请前往“设置 › 通用 › 语言与地区”更改一次系统语言，强制 iOS 重新生成原音，然后重试。";
-"Only some of the original tones could be read, so the backup is incomplete. The rest can still be recovered by changing the system language once." = "仅读取到部分原始提示音，备份不完整。其余原音仍可通过更改一次系统语言来找回。";
 "Later system versions cannot be supported." = "之后的系统版本无法支持。";
 "Check tone status" = "校验提示音状态";
 "Checking the recording tone status" = "正在校验录音提示音状态，请不要退出软件";
@@ -186,7 +180,6 @@
 "Settings" = "设置";
 "Apply Silence?" = "要应用静音吗？";
 "Apply Silence" = "应用静音";
-"This writes silent tone files into the system recording-tone folder and overwrites what is there now. Your backed-up originals are untouched, so you can restore them at any time." = "这会把静音文件写入系统的录音提示音目录，并覆盖当前文件。你的备份原件不会被改动，随时可以恢复。";
 "Restore Original Tones?" = "要恢复原始提示音吗？";
 "Restore" = "恢复";
 "This writes the backed-up originals back to the device. The silence effect will be gone until you apply it again." = "这会把备份的原件写回设备，静音效果将消失，直到你再次应用。";
@@ -202,7 +195,6 @@
 /* 配对页：以导入配对文件为主路径 */
 
 /* 安全闸门拒绝写入 */
-"Refusing to write: %@ does not match its backup. The original tone may have changed after backup. Restore the originals first, then back up again." = "已拒绝写入：%@ 与备份不一致。原件可能在备份后被改动。请先恢复原始提示音，再重新备份。";
 "Cannot silence %1$@: ToneZero could not generate silence with the same spec. Nothing was written, and backup and restore still work. Please report this issue with the log and these details: %2$@" = "无法静音 %1$@：ToneZero 无法生成规格一致的静音件。没有写入任何内容，备份和恢复仍然可用。请连同运行日志和以下细节反馈问题：%2$@";
 "Cannot generate silence with the same spec. Original: %1$@. Same-format attempt: %2$@. Same-spec fallback: %3$@." = "无法生成规格一致的静音件。原件：%1$@。同格式尝试：%2$@。同规格兜底：%3$@。";
 
@@ -219,16 +211,10 @@
 "frames per packet (%d → %d)" = "每包帧数（%1$d → %2$d）";
 
 /* 闸门：备份不可用或提示音无法解码 */
-"Refusing to write: the backup of %@ is silent or has no audio. It cannot be used as an original. Change the system language once to regenerate the tones, then back up again." = "已拒绝写入：%@ 的备份是静音的，或者没有声音，不能当作原件。请切换一次系统语言让提示音重新生成，再重新备份。";
 "Refusing to write: %@ could not be decoded as audio, so its format cannot be checked. Nothing was changed." = "已拒绝写入：%@ 无法解码为音频，因此不能核对格式。没有改动任何内容。";
 
 /* 规格不一致：由用户决定 */
-"Original tone differs from backup" = "当前提示音与备份的规格不同";
 "%@ has different %@ from its backup. If the tone on this device sounds normal and call recording works, choose \"Use current tone\" to make it the new original. Choosing \"Restore old backup\" puts the older tone back, which may not match this system." = "%1$@ 与备份的区别是：%2$@。如果这台设备上的提示音听起来正常、通话录音也正常，选「使用当前提示音」把它设为新原件。选「恢复旧备份」会把老提示音放回去，可能与当前系统不匹配。";
-"Use current tone" = "使用当前提示音";
-"Restore old backup" = "恢复旧备份";
-"Rebuilding backup and applying silence" = "正在更新备份并写入静音";
-"The backup was updated to the tone currently on this device, and silence was applied." = "备份已更新为这台设备当前的提示音，静音已写入。";
 
 /* 传输前置检查与进度（v1.4.0） */
 "Wi-Fi is off. ToneZero reaches the tone files through the LocalDevVPN tunnel, which does not work over cellular. Connect to Wi-Fi and try again." = "Wi-Fi 未连接。ToneZero 通过 LocalDevVPN 隧道访问提示音文件，该隧道无法在蜂窝网络下工作。请连接 Wi-Fi 后重试。";
@@ -252,9 +238,6 @@
 "Putting the tone file back" = "正在放回提示音文件";
 "The tone file was put back from the local backup." = "已用本地备份把提示音文件放回。";
 "Reading %@ left it outside its system folder, and ToneZero put the local backup copy back. That file holds the original audio again, so the silence no longer covers it. Run Check, then apply silence again if you want it silent." = "读取 %@ 时它被留在了系统目录之外，ToneZero 已用本地备份放回。这个文件现在是原始提示音，静音对它不再生效。可以点检查确认，需要的话再执行一次静音。";
-"Reading %@ left it outside its system folder, and there is no local backup to put back. Change the system language once (Settings › General › Language & Region) so iOS regenerates the tones, then back up again." = "读取 %@ 时它被留在了系统目录之外，而且没有本地备份可以放回。请切换一次系统语言（设置 › 通用 › 语言与地区）让 iOS 重新生成提示音，然后重新备份。";
-"Reading %@ left it outside its system folder, and putting the backup copy back failed as well. Connect LocalDevVPN and try the repair again." = "读取 %@ 时它被留在了系统目录之外，用备份放回也失败了。请连上 LocalDevVPN 后再点一次修复。";
-"Refusing to read: %@ has no local backup. Reading temporarily moves the file out of its system folder, and a failed restore would leave nothing to put back. Back up the original tones first." = "拒绝读取：%@ 没有本地备份。读取会临时把该文件移出系统目录，如果放回失败就没有任何副本可以恢复。请先备份原始提示音。";
 "Loopback Tunnel Required" = "需要连接回环隧道";
 "Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneZero. Backing up, silencing, restoring and checking all need this tunnel." = "Wi-Fi 已连接，但回环隧道未连接。请打开 LocalDevVPN，点「连接」，然后返回本软件。备份、静音、恢复和检查都需要这条隧道。";
 "The loopback tunnel is not responding" = "回环隧道没有响应";
@@ -304,9 +287,7 @@
 "Finish" = "完成";
 "Welcome to ToneZero" = "欢迎使用 ToneZero";
 "Connect the device" = "连接设备";
-"Back up the originals" = "备份原始提示音";
 "Apply the silence" = "写入静音";
-"Check the result" = "检查结果";
 "You're all set" = "一切就绪";
 "Check again" = "重新检查";
 "Refresh pairing status" = "刷新配对状态";
@@ -328,44 +309,24 @@
 "Open LocalDevVPN and tap Connect." = "打开 LocalDevVPN 并点击连接。";
 "Pairing file found" = "已找到配对文件";
 "No pairing file yet" = "尚无配对文件";
-"Back up again" = "再次备份";
 "Turning Wi-Fi or the VPN on or off while this screen is open updates both rows automatically." = "在这个页面开关 Wi-Fi 或 VPN，两行状态会自动更新。";
-"Backup already exists" = "备份已存在";
-"Retry backup" = "重试备份";
 "Retry silence" = "重试静音";
-"Silence was not applied. Retry, or tap Skip and handle it from the home screen. Nothing was changed by a failed attempt." = "本次未能静音。可以重试，或点“跳过”后回首页处理。失败的尝试没有改动任何内容。";
-"The tone no longer matches its backup. Skip this step and choose what to do on the home screen." = "当前提示音与备份不一致。请跳过本步，回首页选择处理方式。";
-"Check again, or tap Skip and use Check on the home screen." = "可以重新检查，或点“跳过”后在首页检查。";
-"ToneZero silences the two beeps iOS plays when a call recording starts and ends. It saves the original sounds first, so you can restore them at any time. Recording itself keeps working." = "ToneZero 会把 iOS 在通话录音开始和结束时播放的两声提示音静音。它会先保存原始声音，你可以随时恢复。录音功能本身不受影响。";
 "Every tone operation reads or writes files on the iPhone through the LocalDevVPN loopback tunnel. That tunnel needs Wi-Fi — it does not work over cellular." = "所有提示音操作都要通过 LocalDevVPN 回环隧道读写 iPhone 上的文件。该隧道需要 Wi-Fi，无法在蜂窝网络下工作。";
 "Pairing lets ToneZero reach the system tone files. On iOS 27+ you can pair on the device itself in Settings › Developer Mode; first enter the phone's unlock passcode, then the pairing code appears in ToneZero." = "配对后 ToneZero 才能访问系统提示音文件。iOS 27+ 可直接在设备上的「设置 › 开发者模式」中配对：先输入手机解锁密码，配对码随后会出现在 ToneZero 里。";
-"ToneZero reads the original beeps and saves a copy before changing anything. If a copy already exists this step is already done." = "ToneZero 会先读取原始提示音并保存副本，再做任何修改。如果已有副本，此步骤即已完成。";
-"ToneZero writes silent files matched to the originals' format and length. It refuses to write if an original no longer matches its backup." = "ToneZero 会写入与原音格式和时长一致的静音文件。如果原音与备份不符，它会拒绝写入。";
-"Check opens the files and measures the loudest point. A result is silent only when that point is quiet enough — even if another tool wrote the silence." = "检查会打开文件并测量最大音量。只有峰值足够低才算静音——即使静音是别的工具写入的也一样。";
-"Make a short test call to confirm by ear that the beeps are gone and that call recording still works. If the phone restarts later, iOS may restore the tones — just open ToneZero and apply the silence again." = "打一通简短的测试电话，用耳朵确认提示音消失且通话录音正常。若之后手机重启，iOS 可能会恢复提示音——只需打开 ToneZero 再写一次静音即可。";
 "Replay setup guide" = "重新查看设置向导";
 "Walk through pairing, backup, silencing and check again, step by step." = "一步一步重新走一遍配对、备份、静音和检查。";
-"Import a backup" = "导入备份";
 "Import a Backup" = "导入备份";
-"The backup is complete. Nothing else is needed here." = "备份已完整，这里不需要再做别的。";
-"Imported, but still missing: %@." = "已导入，但仍缺：%@。";
-"There is no original left to back up" = "已经没有原件可备份";
-"The originals could not be read" = "原件读取失败";
-"No usable backup" = "没有可用的备份";
-"The tones on this iPhone are already silent, so there is nothing to copy. Check, preview and restore all need a real original, so they stay unavailable until one is back. This can happen after a reinstall, or if another tool silenced the tones." = "这台 iPhone 上的提示音已经是静音的，没有东西可以复制。检查、试听和恢复原音都需要一份真正的原件，所以在原件回来之前这三项都不可用。重装 App、或用别的工具静音过，都会变成这种状态。";
-"At least one required tone could not be read, so the backup is incomplete. Nothing was written. Retrying after reconnecting can work; importing a copy you kept works too." = "至少有一个必需提示音没能读取，因此备份不完整。没有写入任何内容。重新连接后重试可能成功；导入一份你留存的副本同样可以。";
-"Still missing: %@." = "仍缺：%@。";
-"Check the folder again" = "重新检查备份文件夹";
-"These must be named StartDisclosureWithTone.m4a, StartDisclosure.caf and StopDisclosure.caf, and must contain sound — a silent file cannot stand in for an original." = "文件名必须是 StartDisclosureWithTone.m4a、StartDisclosure.caf、StopDisclosure.caf，并且必须包含声音——静音件不能当原件使用。";
-"No copy at all? Change the system language once (Settings › General › Language & Region) and iOS rebuilds the tones itself. Come back, back them up, and only then silence them." = "一份副本都没有？到「设置 › 通用 › 语言与地区」改一次系统语言，iOS 会自己重建这些提示音。回来先把它们备份好，再去静音。";
-"Silence anyway, without a backup" = "仍然应用静音（没有备份）";
-"This writes silence with no copy of the originals, so getting them back later needs a system language change. Offered once; the next attempt asks again." = "这会写入静音，而原件没有任何副本，之后想取回只能改一次系统语言。只提供这一次，下次操作会重新询问。";
-"Nothing was selected." = "没有选择任何文件。";
-"ToneZero restores from exactly three names: StartDisclosureWithTone.m4a, StartDisclosure.caf and StopDisclosure.caf. This file is not one of them." = "ToneZero 只从三个固定文件名恢复：StartDisclosureWithTone.m4a、StartDisclosure.caf、StopDisclosure.caf。这个文件不在其中。";
-"The file could not be opened." = "这个文件打不开。";
-"%@ could not be decoded as audio. A file with the right name but a different container cannot be restored from." = "%@ 无法按音频解码。名字对但封装格式不同的文件不能用来恢复。";
-"%@ is silence, so it cannot stand in for the original." = "%@ 是静音件，不能当作原件使用。";
-"Retrying cannot help here — there is no original left on this device. Import a copy you kept, or let iOS rebuild the tones, then come back to this step." = "这里重试没有意义——本机已经没有原件了。请导入你留存的副本，或让 iOS 重建提示音，然后再回到这一步。";
-"Nothing has been changed. Reconnect and retry, or import a copy you kept." = "没有写入任何内容。重新连接后重试，或导入你留存的副本。";
 "Restores a copy you kept: pick the files, or a folder holding them. A silent file is rejected — it cannot stand in for an original. A ZIP exported from here has to be unzipped first; iOS cannot read it in place. Inside a container-based loader this picker is the only way in, because the app does not appear in Files." = "恢复你留存的副本：选择文件，或选择包含它们的文件夹。静音件会被拒绝——它不能当原件。从这里导出的 ZIP 必须先解压，iOS 不能直接读。在容器类侧载器里，这个选择器是唯一入口，因为本 App 不会出现在「文件」中。";
 
+"Make a short test call to confirm by ear that the beeps are gone and that call recording still works. If the phone restarts later, iOS may restore the tones — just open ToneZero and apply the silence again. You can also check the result below at any time." = "请打一通短电话，用耳朵确认提示音已消失、通话录音仍然正常。如果手机之后重启，iOS 可能会恢复提示音——打开 ToneZero 再静音一次即可。你也可以随时用下面的按钮检查结果。";
+"Nothing was changed by a failed attempt. Retry, or continue and use the home screen later." = "失败的操作没有改动任何内容。可以重试，也可以继续，稍后再回到主屏幕处理。";
+"Reading %@ left it outside its system folder, and putting the backup copy back failed as well. Connect LocalDevVPN and try the repair again, or change the system language once to have iOS regenerate the tones." = "读取 %@ 时把它留在了系统目录之外，备份副本也没能写回。请连接 LocalDevVPN 后重试修复，或者更改一次系统语言让 iOS 重新生成提示音。";
+"Reading %@ left it outside its system folder, and there is no local backup to put back. Change the system language once (Settings › General › Language & Region) so iOS regenerates the tones." = "读取 %@ 时把它留在了系统目录之外，本地没有备份可以放回去。更改一次系统语言（设置 › 通用 › 语言与地区），iOS 会重新生成提示音。";
+"Silence the disclosure tones. Saving a backup is optional: it gives you a one-tap restore, but changing the system language once also brings the originals back." = "静音通话录音提示音。保存备份是可选的：存了就能一键恢复，但更改一次系统语言也能让原件回来。";
+"Some tones could not be read, so the backup is incomplete. Change the system language once to regenerate them, then back up again." = "部分提示音没能读到，备份不完整。更改一次系统语言让 iOS 重新生成，然后再备份一次。";
+"The original tones are not on this device. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate them, then reopen ToneZero." = "这台设备上没有原始提示音。更改一次系统语言（设置 › 通用 › 语言与地区），让 iOS 重新生成，然后重新打开 ToneZero。";
+"The recording tones were silenced. Change the system language once if you want the originals back." = "提示音已静音。想恢复原件时，更改一次系统语言即可。";
+"The tones on this device are already silent. Change the system language once to regenerate the originals, then back them up." = "设备上的提示音已经是静音。更改一次系统语言让 iOS 重新生成原件，然后再备份。";
+"This writes silent tone files into the system recording-tone folder and overwrites what is there now. If you saved a backup you can restore with one tap; otherwise iOS rebuilds the originals after a system language change." = "此操作会写入静音文件，覆盖系统录音提示音目录里的现有文件。如果保存过备份，可以一键恢复；否则更改一次系统语言，iOS 会重建原件。";
+"ToneZero silences the two beeps iOS plays when a call recording starts and ends. Recording itself keeps working. Saving a backup is optional: it gives you a one-tap restore, but changing the system language once also brings the originals back." = "ToneZero 会关闭通话录音开始和结束时的两声提示音，录音功能本身不受影响。保存备份是可选的：存了就能一键恢复，但更改一次系统语言也能让原件回来。";
+"ToneZero writes silent files matched to the originals' format and length. A backup is optional — it gives you a one-tap restore. Without one, change the system language once to get the originals back." = "ToneZero 会按原件的格式和时长写入对应的静音文件。备份是可选的：存了就能一键恢复；没有的话，更改一次系统语言即可找回原件。";

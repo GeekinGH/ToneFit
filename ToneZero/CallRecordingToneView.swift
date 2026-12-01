@@ -38,31 +38,11 @@ struct ToneZeroRootView: View {
                     } message: { prompt in
                         switch prompt {
                         case .silence:
-                            Text("This writes silent tone files into the system recording-tone folder and overwrites what is there now. Your backed-up originals are untouched, so you can restore them at any time.")
+                            Text("This writes silent tone files into the system recording-tone folder and overwrites what is there now. If you saved a backup you can restore with one tap; otherwise iOS rebuilds the originals after a system language change.")
                         case .restore:
                             Text("This writes the backed-up originals back to the device. The silence effect will be gone until you apply it again.")
                         }
                     }
-            }
-            .alert(
-                "Original tone differs from backup",
-                isPresented: Binding(
-                    get: { !service.alertsSuppressed && service.pendingMismatch != nil },
-                    set: { if !$0 { service.clearMismatch() } }
-                ),
-                presenting: service.pendingMismatch
-            ) { _ in
-                Button("Use current tone") {
-                    Task { await service.resolveMismatchUseCurrent() }
-                }
-                Button("Restore old backup", role: .destructive) {
-                    Task { await service.resolveMismatchRestoreBackup() }
-                }
-                Button("Cancel", role: .cancel) {
-                    service.clearMismatch()
-                }
-            } message: { mismatch in
-                Text(mismatchMessage(mismatch))
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("ToneZero")
@@ -218,12 +198,6 @@ struct ToneZeroRootView: View {
         // left outside its folder is the most urgent thing on this screen and
         // must stay visible while an operation runs.
         repairCard
-        // Also outside the switch: without a usable original there is nothing
-        // left to check, preview or restore from, and that is not a transport
-        // problem the network cards would explain.
-        if service.backupGap != .none, !service.backupReady {
-            ToneZeroBackupRecovery(showsDismiss: true, allowsUnbackedWrite: true)
-        }
     }
 
     /// The one verdict that is a gate rather than a warning.
@@ -465,7 +439,7 @@ struct ToneZeroRootView: View {
             Text("Silence Call Recording Tones")
                 .font(.title2.bold())
                 .multilineTextAlignment(.center)
-            Text("Back up the original disclosure tones, then silence them. Restore the originals at any time.")
+            Text("Silence the disclosure tones. Saving a backup is optional: it gives you a one-tap restore, but changing the system language once also brings the originals back.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -528,16 +502,6 @@ struct ToneZeroRootView: View {
         guard !version.isEmpty else { return build }
         guard !build.isEmpty else { return version }
         return "\(version) (\(build))"
-    }
-
-    /// Explains the mismatch in terms the user can act on: which field differs,
-    /// and what each choice does. Spec values come from the files already read.
-    private func mismatchMessage(_ mismatch: CallRecordingToneService.ToneMismatch) -> String {
-        let detail = ListFormatter.localizedString(byJoining: mismatch.differences)
-        return String(
-            format: String(localized: "%@ has different %@ from its backup. If the tone on this device sounds normal and call recording works, choose \"Use current tone\" to make it the new original. Choosing \"Restore old backup\" puts the older tone back, which may not match this system."),
-            mismatch.toneName, detail
-        )
     }
 
     /// Title for the write confirmation. Built from the pending action so the

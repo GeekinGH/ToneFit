@@ -9,10 +9,10 @@ ToneZero silences iPhone/iPad call-recording disclosure tones with silence gener
 ## Features
 
 - **Dynamic, spec-matched silence.** The app reads the tone on your device, tries to rebuild the same format first, then falls back to a different format with the same container, rate, channels and duration. No one-size-fits-all silence file is written on the normal path.
-- **Backup-and-spec gate.** Before writing, the app compares the current tone with its backup. Byte equality passes immediately; otherwise the decoded waveform and audio spec must match. A real spec mismatch asks you what to do instead of writing blindly.
+- **Originals stay recoverable.** Silence is generated from the tone on the device, so its format and length stay compatible with call recording. A backup is optional: save one for one-tap restore, or change the system language once and iOS rebuilds the originals.
 - **Waveform-based check.** Check decodes the files and measures the peak level, so silence from another tool or an earlier install is recognized too.
-- **Backup and restore.** The originals are copied into the app's Documents directory and can be written back with one tap.
-- **First-run wizard.** A short setup guide walks through environment, pairing, backup, silencing and checking.
+- **Optional backup and restore.** The originals can be copied into the app's Documents directory and written back with one tap. Nothing is blocked when that copy is missing.
+- **First-run wizard.** A short setup guide walks through environment, pairing and silencing, with an optional check at the end.
 - **In-app legal and license notice.** The disclaimer, GPLv3 attribution, repository and source URLs stay with the app even when the IPA is forwarded.
 
 ## Requirements
@@ -56,7 +56,7 @@ ToneZero uses a new bundle ID, so iOS treats it as a new app. See [Migrating fro
 ## Learn more
 
 - [User Guide](USER_GUIDE.md) — pairing, daily operations, restore, settings and troubleshooting.
-- [Technical Design](TECHNICAL_DESIGN.md) — audio processing, file access, backup gate, verification, build and release.
+- [Technical Design](TECHNICAL_DESIGN.md) — audio processing, file access, backup strategy, verification, build and release.
 - [Releases](https://github.com/GeekinGH/ToneZero/releases) · [AltStore/SideStore source](https://raw.githubusercontent.com/GeekinGH/ToneZero/main/altstore-source.json)
 
 ## License and attribution

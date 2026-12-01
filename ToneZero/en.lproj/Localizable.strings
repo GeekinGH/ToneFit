@@ -33,7 +33,6 @@
 "This build is missing AirLift file access support." = "This build is missing AirLift file access support.";
 "AirLift operation failed: %@" = "AirLift operation failed: %@";
 "Could not read %@: %@" = "Could not read %@: %@";
-"No original tone backup is available." = "No original tone backup is available.";
 "The bundled silent tones are missing." = "The bundled silent tones are missing.";
 "Could not verify %@ after writing." = "Could not verify %@ after writing.";
 "Airlift Setup" = "Airlift Setup";
@@ -60,7 +59,6 @@
 "Supported system: %@" = "Supported system: %@";
 
 
-"The original tones were not backed up before they were replaced. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate the original tones, then reopen ToneZero." = "The original tones were not backed up before they were replaced. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate the original tones, then reopen ToneZero.";
 "The periodic tone during a long recording lives on the read-only system volume and cannot be replaced." = "The periodic tone during a long recording lives on the read-only system volume and cannot be replaced.";
 "This system version cannot pair directly on the iPhone. Generate a pairing file on a computer with iloader or idevice_pair, then import it here." = "This system version cannot pair directly on the iPhone. Generate a pairing file on a computer with iloader or idevice_pair, then import it here.";
 "Generate the pairing file on a computer, then import it here:" = "Generate the pairing file on a computer, then import it here:";
@@ -88,18 +86,14 @@
 "Tunnel" = "Tunnel";
 "Network Interfaces" = "Network Interfaces";
 "No interfaces reported." = "No interfaces reported.";
-"Back up the original disclosure tones, then silence them. Restore the originals at any time." = "Back up the original disclosure tones, then silence them. Restore the originals at any time.";
 "Back Up Original Tones" = "Back Up Original Tones";
 "Restore original tone" = "Restore original tone";
 "Backing up original call recording tones" = "Backing up original tones. Do not exit the app.";
 "The original recording tones were backed up. You can silence them now." = "The original recording tones were backed up. You can silence them now.";
 "The recording tones are already silent." = "The recording tones are already silent.";
 "The recording tones were silenced." = "The recording tones were silenced.";
-"The recording tones were silenced, but the originals could not be fully backed up. Change the system language once to get them back." = "The recording tones were silenced, but the originals could not be fully backed up. Change the system language once to get them back.";
 "The original recording tones are already in place." = "The original recording tones are already in place.";
 "The original recording tones were restored." = "The original recording tones were restored.";
-"The tones on this device are already silent, so there are no originals left to back up. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate them, then try again." = "The tones on this device are already silent, so there are no originals left to back up. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate them, then try again.";
-"Only some of the original tones could be read, so the backup is incomplete. The rest can still be recovered by changing the system language once." = "Only some of the original tones could be read, so the backup is incomplete. The rest can still be recovered by changing the system language once.";
 "Later system versions cannot be supported." = "Later system versions cannot be supported.";
 "Check tone status" = "Check tone status";
 "Checking the recording tone status" = "Checking the recording tone status. Do not exit the app.";
@@ -186,7 +180,6 @@
 "Settings" = "Settings";
 "Apply Silence?" = "Apply Silence?";
 "Apply Silence" = "Apply Silence";
-"This writes silent tone files into the system recording-tone folder and overwrites what is there now. Your backed-up originals are untouched, so you can restore them at any time." = "This writes silent tone files into the system recording-tone folder and overwrites what is there now. Your backed-up originals are untouched, so you can restore them at any time.";
 "Restore Original Tones?" = "Restore Original Tones?";
 "Restore" = "Restore";
 "This writes the backed-up originals back to the device. The silence effect will be gone until you apply it again." = "This writes the backed-up originals back to the device. The silence effect will be gone until you apply it again.";
@@ -202,7 +195,6 @@
 /* Pairing screen: importing a pairing file is the primary route */
 
 /* Safety gate refusals */
-"Refusing to write: %@ does not match its backup. The original tone may have changed after backup. Restore the originals first, then back up again." = "Refusing to write: %@ does not match its backup. The original tone may have changed after backup. Restore the originals first, then back up again.";
 "Cannot silence %1$@: ToneZero could not generate silence with the same spec. Nothing was written, and backup and restore still work. Please report this issue with the log and these details: %2$@" = "Cannot silence %1$@: ToneZero could not generate silence with the same spec. Nothing was written, and backup and restore still work. Please report this issue with the log and these details: %2$@";
 "Cannot generate silence with the same spec. Original: %1$@. Same-format attempt: %2$@. Same-spec fallback: %3$@." = "Cannot generate silence with the same spec. Original: %1$@. Same-format attempt: %2$@. Same-spec fallback: %3$@.";
 
@@ -219,16 +211,10 @@
 "frames per packet (%d → %d)" = "frames per packet (%1$d → %2$d)";
 
 /* Gate: unusable backup or undecodable tone */
-"Refusing to write: the backup of %@ is silent or has no audio. It cannot be used as an original. Change the system language once to regenerate the tones, then back up again." = "Refusing to write: the backup of %@ is silent or has no audio. It cannot be used as an original. Change the system language once to regenerate the tones, then back up again.";
 "Refusing to write: %@ could not be decoded as audio, so its format cannot be checked. Nothing was changed." = "Refusing to write: %@ could not be decoded as audio, so its format cannot be checked. Nothing was changed.";
 
 /* Spec mismatch: user decision */
-"Original tone differs from backup" = "Original tone differs from backup";
 "%@ has different %@ from its backup. If the tone on this device sounds normal and call recording works, choose \"Use current tone\" to make it the new original. Choosing \"Restore old backup\" puts the older tone back, which may not match this system." = "%1$@ has different %2$@ from its backup. If the tone on this device sounds normal and call recording works, choose \"Use current tone\" to make it the new original. Choosing \"Restore old backup\" puts the older tone back, which may not match this system.";
-"Use current tone" = "Use current tone";
-"Restore old backup" = "Restore old backup";
-"Rebuilding backup and applying silence" = "Rebuilding backup and applying silence";
-"The backup was updated to the tone currently on this device, and silence was applied." = "The backup was updated to the tone currently on this device, and silence was applied.";
 
 /* Transport preflight and progress (v1.4.0) */
 "Wi-Fi is off. ToneZero reaches the tone files through the LocalDevVPN tunnel, which does not work over cellular. Connect to Wi-Fi and try again." = "Wi-Fi is off. ToneZero reaches the tone files through the LocalDevVPN tunnel, which does not work over cellular. Connect to Wi-Fi and try again.";
@@ -252,9 +238,6 @@
 "Putting the tone file back" = "Putting the tone file back";
 "The tone file was put back from the local backup." = "The tone file was put back from the local backup.";
 "Reading %@ left it outside its system folder, and ToneZero put the local backup copy back. That file holds the original audio again, so the silence no longer covers it. Run Check, then apply silence again if you want it silent." = "Reading %@ left it outside its system folder, and ToneZero put the local backup copy back. That file holds the original audio again, so the silence no longer covers it. Run Check, then apply silence again if you want it silent.";
-"Reading %@ left it outside its system folder, and there is no local backup to put back. Change the system language once (Settings › General › Language & Region) so iOS regenerates the tones, then back up again." = "Reading %@ left it outside its system folder, and there is no local backup to put back. Change the system language once (Settings › General › Language & Region) so iOS regenerates the tones, then back up again.";
-"Reading %@ left it outside its system folder, and putting the backup copy back failed as well. Connect LocalDevVPN and try the repair again." = "Reading %@ left it outside its system folder, and putting the backup copy back failed as well. Connect LocalDevVPN and try the repair again.";
-"Refusing to read: %@ has no local backup. Reading temporarily moves the file out of its system folder, and a failed restore would leave nothing to put back. Back up the original tones first." = "Refusing to read: %@ has no local backup. Reading temporarily moves the file out of its system folder, and a failed restore would leave nothing to put back. Back up the original tones first.";
 "Loopback Tunnel Required" = "Loopback Tunnel Required";
 "Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneZero. Backing up, silencing, restoring and checking all need this tunnel." = "Wi-Fi is connected, but the loopback tunnel is not. Open LocalDevVPN, tap Connect, then return to ToneZero. Backing up, silencing, restoring and checking all need this tunnel.";
 "The loopback tunnel is not responding" = "The loopback tunnel is not responding";
@@ -304,9 +287,7 @@
 "Finish" = "Finish";
 "Welcome to ToneZero" = "Welcome to ToneZero";
 "Connect the device" = "Connect the device";
-"Back up the originals" = "Back up the originals";
 "Apply the silence" = "Apply the silence";
-"Check the result" = "Check the result";
 "You're all set" = "You're all set";
 "Check again" = "Check again";
 "Refresh pairing status" = "Refresh pairing status";
@@ -328,44 +309,24 @@
 "Open LocalDevVPN and tap Connect." = "Open LocalDevVPN and tap Connect.";
 "Pairing file found" = "Pairing file found";
 "No pairing file yet" = "No pairing file yet";
-"Back up again" = "Back up again";
 "Turning Wi-Fi or the VPN on or off while this screen is open updates both rows automatically." = "Turning Wi-Fi or the VPN on or off while this screen is open updates both rows automatically.";
-"Backup already exists" = "Backup already exists";
-"Retry backup" = "Retry backup";
 "Retry silence" = "Retry silence";
-"Silence was not applied. Retry, or tap Skip and handle it from the home screen. Nothing was changed by a failed attempt." = "Silence was not applied. Retry, or tap Skip and handle it from the home screen. Nothing was changed by a failed attempt.";
-"The tone no longer matches its backup. Skip this step and choose what to do on the home screen." = "The tone no longer matches its backup. Skip this step and choose what to do on the home screen.";
-"Check again, or tap Skip and use Check on the home screen." = "Check again, or tap Skip and use Check on the home screen.";
-"ToneZero silences the two beeps iOS plays when a call recording starts and ends. It saves the original sounds first, so you can restore them at any time. Recording itself keeps working." = "ToneZero silences the two beeps iOS plays when a call recording starts and ends. It saves the original sounds first, so you can restore them at any time. Recording itself keeps working.";
 "Every tone operation reads or writes files on the iPhone through the LocalDevVPN loopback tunnel. That tunnel needs Wi-Fi — it does not work over cellular." = "Every tone operation reads or writes files on the iPhone through the LocalDevVPN loopback tunnel. That tunnel needs Wi-Fi — it does not work over cellular.";
 "Pairing lets ToneZero reach the system tone files. On iOS 27+ you can pair on the device itself in Settings › Developer Mode; first enter the phone's unlock passcode, then the pairing code appears in ToneZero." = "Pairing lets ToneZero reach the system tone files. On iOS 27+ you can pair on the device itself in Settings › Developer Mode; first enter the phone's unlock passcode, then the pairing code appears in ToneZero.";
-"ToneZero reads the original beeps and saves a copy before changing anything. If a copy already exists this step is already done." = "ToneZero reads the original beeps and saves a copy before changing anything. If a copy already exists this step is already done.";
-"ToneZero writes silent files matched to the originals' format and length. It refuses to write if an original no longer matches its backup." = "ToneZero writes silent files matched to the originals' format and length. It refuses to write if an original no longer matches its backup.";
-"Check opens the files and measures the loudest point. A result is silent only when that point is quiet enough — even if another tool wrote the silence." = "Check opens the files and measures the loudest point. A result is silent only when that point is quiet enough — even if another tool wrote the silence.";
-"Make a short test call to confirm by ear that the beeps are gone and that call recording still works. If the phone restarts later, iOS may restore the tones — just open ToneZero and apply the silence again." = "Make a short test call to confirm by ear that the beeps are gone and that call recording still works. If the phone restarts later, iOS may restore the tones — just open ToneZero and apply the silence again.";
 "Replay setup guide" = "Replay setup guide";
 "Walk through pairing, backup, silencing and check again, step by step." = "Walk through pairing, backup, silencing and check again, step by step.";
-"Import a backup" = "Import a backup";
 "Import a Backup" = "Import a Backup";
-"The backup is complete. Nothing else is needed here." = "The backup is complete. Nothing else is needed here.";
-"Imported, but still missing: %@." = "Imported, but still missing: %@.";
-"There is no original left to back up" = "There is no original left to back up";
-"The originals could not be read" = "The originals could not be read";
-"No usable backup" = "No usable backup";
-"The tones on this iPhone are already silent, so there is nothing to copy. Check, preview and restore all need a real original, so they stay unavailable until one is back. This can happen after a reinstall, or if another tool silenced the tones." = "The tones on this iPhone are already silent, so there is nothing to copy. Check, preview and restore all need a real original, so they stay unavailable until one is back. This can happen after a reinstall, or if another tool silenced the tones.";
-"At least one required tone could not be read, so the backup is incomplete. Nothing was written. Retrying after reconnecting can work; importing a copy you kept works too." = "At least one required tone could not be read, so the backup is incomplete. Nothing was written. Retrying after reconnecting can work; importing a copy you kept works too.";
-"Still missing: %@." = "Still missing: %@.";
-"Check the folder again" = "Check the folder again";
-"These must be named StartDisclosureWithTone.m4a, StartDisclosure.caf and StopDisclosure.caf, and must contain sound — a silent file cannot stand in for an original." = "These must be named StartDisclosureWithTone.m4a, StartDisclosure.caf and StopDisclosure.caf, and must contain sound — a silent file cannot stand in for an original.";
-"No copy at all? Change the system language once (Settings › General › Language & Region) and iOS rebuilds the tones itself. Come back, back them up, and only then silence them." = "No copy at all? Change the system language once (Settings › General › Language & Region) and iOS rebuilds the tones itself. Come back, back them up, and only then silence them.";
-"Silence anyway, without a backup" = "Silence anyway, without a backup";
-"This writes silence with no copy of the originals, so getting them back later needs a system language change. Offered once; the next attempt asks again." = "This writes silence with no copy of the originals, so getting them back later needs a system language change. Offered once; the next attempt asks again.";
-"Nothing was selected." = "Nothing was selected.";
-"ToneZero restores from exactly three names: StartDisclosureWithTone.m4a, StartDisclosure.caf and StopDisclosure.caf. This file is not one of them." = "ToneZero restores from exactly three names: StartDisclosureWithTone.m4a, StartDisclosure.caf and StopDisclosure.caf. This file is not one of them.";
-"The file could not be opened." = "The file could not be opened.";
-"%@ could not be decoded as audio. A file with the right name but a different container cannot be restored from." = "%@ could not be decoded as audio. A file with the right name but a different container cannot be restored from.";
-"%@ is silence, so it cannot stand in for the original." = "%@ is silence, so it cannot stand in for the original.";
-"Retrying cannot help here — there is no original left on this device. Import a copy you kept, or let iOS rebuild the tones, then come back to this step." = "Retrying cannot help here — there is no original left on this device. Import a copy you kept, or let iOS rebuild the tones, then come back to this step.";
-"Nothing has been changed. Reconnect and retry, or import a copy you kept." = "Nothing has been changed. Reconnect and retry, or import a copy you kept.";
 "Restores a copy you kept: pick the files, or a folder holding them. A silent file is rejected — it cannot stand in for an original. A ZIP exported from here has to be unzipped first; iOS cannot read it in place. Inside a container-based loader this picker is the only way in, because the app does not appear in Files." = "Restores a copy you kept: pick the files, or a folder holding them. A silent file is rejected — it cannot stand in for an original. A ZIP exported from here has to be unzipped first; iOS cannot read it in place. Inside a container-based loader this picker is the only way in, because the app does not appear in Files.";
 
+"Make a short test call to confirm by ear that the beeps are gone and that call recording still works. If the phone restarts later, iOS may restore the tones — just open ToneZero and apply the silence again. You can also check the result below at any time." = "Make a short test call to confirm by ear that the beeps are gone and that call recording still works. If the phone restarts later, iOS may restore the tones — just open ToneZero and apply the silence again. You can also check the result below at any time.";
+"Nothing was changed by a failed attempt. Retry, or continue and use the home screen later." = "Nothing was changed by a failed attempt. Retry, or continue and use the home screen later.";
+"Reading %@ left it outside its system folder, and putting the backup copy back failed as well. Connect LocalDevVPN and try the repair again, or change the system language once to have iOS regenerate the tones." = "Reading %@ left it outside its system folder, and putting the backup copy back failed as well. Connect LocalDevVPN and try the repair again, or change the system language once to have iOS regenerate the tones.";
+"Reading %@ left it outside its system folder, and there is no local backup to put back. Change the system language once (Settings › General › Language & Region) so iOS regenerates the tones." = "Reading %@ left it outside its system folder, and there is no local backup to put back. Change the system language once (Settings › General › Language & Region) so iOS regenerates the tones.";
+"Silence the disclosure tones. Saving a backup is optional: it gives you a one-tap restore, but changing the system language once also brings the originals back." = "Silence the disclosure tones. Saving a backup is optional: it gives you a one-tap restore, but changing the system language once also brings the originals back.";
+"Some tones could not be read, so the backup is incomplete. Change the system language once to regenerate them, then back up again." = "Some tones could not be read, so the backup is incomplete. Change the system language once to regenerate them, then back up again.";
+"The original tones are not on this device. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate them, then reopen ToneZero." = "The original tones are not on this device. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate them, then reopen ToneZero.";
+"The recording tones were silenced. Change the system language once if you want the originals back." = "The recording tones were silenced. Change the system language once if you want the originals back.";
+"The tones on this device are already silent. Change the system language once to regenerate the originals, then back them up." = "The tones on this device are already silent. Change the system language once to regenerate the originals, then back them up.";
+"This writes silent tone files into the system recording-tone folder and overwrites what is there now. If you saved a backup you can restore with one tap; otherwise iOS rebuilds the originals after a system language change." = "This writes silent tone files into the system recording-tone folder and overwrites what is there now. If you saved a backup you can restore with one tap; otherwise iOS rebuilds the originals after a system language change.";
+"ToneZero silences the two beeps iOS plays when a call recording starts and ends. Recording itself keeps working. Saving a backup is optional: it gives you a one-tap restore, but changing the system language once also brings the originals back." = "ToneZero silences the two beeps iOS plays when a call recording starts and ends. Recording itself keeps working. Saving a backup is optional: it gives you a one-tap restore, but changing the system language once also brings the originals back.";
+"ToneZero writes silent files matched to the originals' format and length. A backup is optional — it gives you a one-tap restore. Without one, change the system language once to get the originals back." = "ToneZero writes silent files matched to the originals' format and length. A backup is optional — it gives you a one-tap restore. Without one, change the system language once to get the originals back.";

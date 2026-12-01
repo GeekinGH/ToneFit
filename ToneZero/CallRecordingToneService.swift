@@ -28,61 +28,18 @@ struct ToneRepairNotice: Identifiable, Equatable {
     let outcome: ToneRepairOutcome
 }
 
-/// Why the originals cannot be backed up, when they cannot.
-///
-/// The two cases need different advice, so they are separate states rather
-/// than one "no backup" flag:
-///
-/// - `deviceSilentWithoutOriginals`: the files on the device are already
-///   silence. There is no original left to copy, and no amount of retrying
-///   will produce one — only iOS regenerating them can.
-/// - `unreadableRequiredTone`: a required tone could not be read. The original
-///   probably still exists on the device; the read channel failed. Retrying
-///   after reconnecting can work, and the user may explicitly choose to write
-///   without a backup.
-enum ToneBackupGap: Equatable {
-    case none
-    case deviceSilentWithoutOriginals
-    case unreadableRequiredTone
-}
-
-/// What one import attempt did, per file, so the UI can name what was rejected
-/// instead of saying "import failed".
-struct ToneBackupImportOutcome {
-    struct Item: Identifiable {
-        let id = UUID()
-        let name: String
-        let accepted: Bool
-        /// Why it was rejected. Nil when accepted.
-        let reason: String?
-    }
-
-    let items: [Item]
-
-    var acceptedCount: Int { items.filter(\.accepted).count }
-    var isEmpty: Bool { items.isEmpty }
-}
-
 enum CallRecordingToneError: LocalizedError {
     case pairingRequired
     case airliftUnavailable
     case airliftFailed(String)
     case toneReadFailed(String, String)
     case missingTone(String)
-    case missingBackup
     case invalidToneBundle
     case verificationFailed(String)
     case languageRestoreRequired
-    case nothingToBackup
-    case backupIncomplete
-    case originalMismatch(String)
-    case invalidBackup(String)
-    case undecodableOriginal(String)
     case unsupportedTone(String, String)
     /// A read moved the tone out of its system folder and did not put it back.
     case toneLeftInMedia(String, ToneRepairOutcome)
-    /// The read was refused because there is no local copy to fall back on.
-    case readRefusedWithoutBackup(String)
 
     var errorDescription: String? {
         switch self {
@@ -96,24 +53,12 @@ enum CallRecordingToneError: LocalizedError {
             String(format: String(localized: "Could not read %@: %@"), name, reason)
         case .missingTone(let name):
             String(format: String(localized: "Missing system tone: %@"), name)
-        case .missingBackup:
-            String(localized: "No original tone backup is available.")
         case .invalidToneBundle:
             String(localized: "The bundled silent tones are missing.")
         case .verificationFailed(let name):
             String(format: String(localized: "Could not verify %@ after writing."), name)
         case .languageRestoreRequired:
-            String(localized: "The original tones were not backed up before they were replaced. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate the original tones, then reopen ToneZero.")
-        case .nothingToBackup:
-            String(localized: "The tones on this device are already silent, so there are no originals left to back up. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate them, then try again.")
-        case .backupIncomplete:
-            String(localized: "Only some of the original tones could be read, so the backup is incomplete. The rest can still be recovered by changing the system language once.")
-        case .originalMismatch(let name):
-            String(format: String(localized: "Refusing to write: %@ does not match its backup. The original tone may have changed after backup. Restore the originals first, then back up again."), name)
-        case .invalidBackup(let name):
-            String(format: String(localized: "Refusing to write: the backup of %@ is silent or has no audio. It cannot be used as an original. Change the system language once to regenerate the tones, then back up again."), name)
-        case .undecodableOriginal(let name):
-            String(format: String(localized: "Refusing to write: %@ could not be decoded as audio, so its format cannot be checked. Nothing was changed."), name)
+            String(localized: "The original tones are not on this device. Change the system language once (Settings › General › Language & Region) to force iOS to regenerate them, then reopen ToneZero.")
         case .unsupportedTone(let name, let format):
             String(format: String(localized: "Cannot silence %1$@: ToneZero could not generate silence with the same spec. Nothing was written, and backup and restore still work. Please report this issue with the log and these details: %2$@"), name, format)
         case .toneLeftInMedia(let name, let outcome):
@@ -121,12 +66,10 @@ enum CallRecordingToneError: LocalizedError {
             case .restoredFromBackup:
                 String(format: String(localized: "Reading %@ left it outside its system folder, and ToneZero put the local backup copy back. That file holds the original audio again, so the silence no longer covers it. Run Check, then apply silence again if you want it silent."), name)
             case .noBackup:
-                String(format: String(localized: "Reading %@ left it outside its system folder, and there is no local backup to put back. Change the system language once (Settings › General › Language & Region) so iOS regenerates the tones, then back up again."), name)
+                String(format: String(localized: "Reading %@ left it outside its system folder, and there is no local backup to put back. Change the system language once (Settings › General › Language & Region) so iOS regenerates the tones."), name)
             case .writeBackFailed:
-                String(format: String(localized: "Reading %@ left it outside its system folder, and putting the backup copy back failed as well. Connect LocalDevVPN and try the repair again."), name)
+                String(format: String(localized: "Reading %@ left it outside its system folder, and putting the backup copy back failed as well. Connect LocalDevVPN and try the repair again, or change the system language once to have iOS regenerate the tones."), name)
             }
-        case .readRefusedWithoutBackup(let name):
-            String(format: String(localized: "Refusing to read: %@ has no local backup. Reading temporarily moves the file out of its system folder, and a failed restore would leave nothing to put back. Back up the original tones first."), name)
         }
     }
 }
@@ -264,22 +207,10 @@ final class CallRecordingToneService: ObservableObject {
     /// is deliberately not persisted: a new launch asks again, and nothing is
     /// ever permanently unlocked by a tap.
     @Published private(set) var systemWarningAcknowledged = false
-    /// Set when a required original's spec differs from its backup. The user
-    /// decides whether to adopt the current tone as the new original or to
-    /// restore the old backup; nothing is written until they choose.
-    @Published private(set) var pendingMismatch: ToneMismatch?
     /// Set when a failed read may have left a tone outside its system folder.
     /// A missing disclosure tone changes how calls behave, so it is surfaced as
     /// a card with a repair action instead of only being written to the log.
     @Published private(set) var repairNotice: ToneRepairNotice?
-    /// Why there is no usable original-tone backup, when there is none. Drives
-    /// the recovery panel on the home screen, in the wizard and in Backup Files.
-    @Published private(set) var backupGap: ToneBackupGap = .none
-    /// Set when a write was refused because a required tone could not be read.
-    /// It unlocks one explicit "write anyway" attempt and is cleared by that
-    /// attempt, by a successful backup, or by a new launch — it is never
-    /// persisted, because what it buys is a write with no way back.
-    @Published private(set) var offersUnbackedWrite = false
     /// L2 probe result cache. A successful probe is trusted for 5 s, a failed
     /// one for 2 s (so a just-connected VPN can be retried promptly). Any L1
     /// change invalidates it immediately.
@@ -329,21 +260,6 @@ final class CallRecordingToneService: ObservableObject {
 
     private enum AccessBackend {
         case airlift(pairingPath: String)
-    }
-
-    /// The state that needs a user decision before silence can be applied.
-    /// Carries the already-read bytes so the chosen action never has to re-read
-    /// the device (the read channel is unreliable on some iOS releases).
-    struct ToneMismatch: Identifiable {
-        let id = UUID()
-        let toneName: String
-        let currentSpec: ToneSpec
-        let backupSpec: ToneSpec
-        let differences: [String]
-        let current: [Data?]
-        let backups: [Data?]
-        let silence: [Data?]
-        let pairingPath: String
     }
 
     private struct ToneFile {
@@ -697,76 +613,21 @@ final class CallRecordingToneService: ObservableObject {
         verificationMessage = nil
     }
 
-    func clearMismatch() {
-        pendingMismatch = nil
-    }
-
     /// Called when the setup wizard closes. The wizard keeps its own copy of
-    /// each result, so no stale success/error/mismatch message should follow
+    /// each result, so no stale success/error message should follow
     /// the user back to the home screen.
     func clearTransientFeedback() {
         lastError = nil
         successMessage = nil
         verificationMessage = nil
-        pendingMismatch = nil
     }
 
-    /// Adopts the tone currently on the device as the new original: overwrite
-    /// its backup with the current bytes, then carry on with the silence that
-    /// was already generated from those exact bytes.
-    func resolveMismatchUseCurrent() async {
-        guard let mismatch = pendingMismatch, !isBusy else { return }
-        isBusy = true
-        defer { isBusy = false }
-        pendingMismatch = nil
-        guard await prepareForOperation() else { return }
-        ToneZeroLog.shared.append("mismatch: user chose to rebuild backup from current \(mismatch.toneName)")
-        await withBusyScreen(String(localized: "Rebuilding backup and applying silence")) { [self] in
-            do {
-                // Overwrite only the tone in question; the rest of the backup
-                // is already consistent and must not be replaced.
-                guard let index = files.firstIndex(where: { $0.name == mismatch.toneName }),
-                      let data = mismatch.current.indices.contains(index) ? mismatch.current[index] : nil else {
-                    throw CallRecordingToneError.toneReadFailed(mismatch.toneName, "no data")
-                }
-                try FileManager.default.createDirectory(
-                    at: backupDirectory, withIntermediateDirectories: true
-                )
-                try data.write(
-                    to: backupDirectory.appending(path: files[index].backupName),
-                    options: .atomic
-                )
-                ToneZeroLog.shared.append("mismatch: backup of \(mismatch.toneName) replaced with current tone")
-                refreshBackupState()
-
-                let backend = AccessBackend.airlift(pairingPath: mismatch.pairingPath)
-                let verified = try await writeTones(mismatch.silence, using: backend)
-                // A backup exists again after the rebuild, so this silence was
-                // not applied without one.
-                ToneBackupStateCache.save(false)
-                ToneZeroStatusStore.shared.noteApplied(readBack: verified)
-                finishSuccess(String(localized: "The backup was updated to the tone currently on this device, and silence was applied."))
-                ToneZeroLog.shared.append("mismatch: rebuild and silence succeeded")
-            } catch {
-                reportOperationError(error)
-            }
-        }
-    }
-
-    /// Writes the old backup back to the device, which restores the exact
-    /// bytes the backup holds. This is the original recovery path.
-    func resolveMismatchRestoreBackup() async {
-        guard let mismatch = pendingMismatch, !isBusy else { return }
-        pendingMismatch = nil
-        ToneZeroLog.shared.append("mismatch: user chose to restore backup for \(mismatch.toneName)")
-        await restoreSystemTone()
-    }
-
-    /// Reads the current disclosure tones and saves them as the restore source.
+    /// Saves whatever originals can be read as a convenience copy.
     ///
-    /// Kept separate from silencing so the backup can be created while the
-    /// originals are still intact, and so an incomplete backup is reported here
-    /// instead of silently degrading the later restore.
+    /// A backup is no longer a gate: iOS regenerates the originals when the
+    /// system language changes, so a partial or missing copy is recoverable.
+    /// Keeping this action simply means the user can restore with one tap
+    /// instead of going through Settings.
     func backupOriginalTones() async {
         guard !isBusy else { return }
         isBusy = true
@@ -781,62 +642,42 @@ final class CallRecordingToneService: ObservableObject {
                 let backend = try accessBackend()
                 setStage(String(localized: "Reading the original tones…"))
                 let current = await readTonesTolerant(using: backend)
-                // Decide silence from the decoded waveform, not from a
-                // generated comparison file. Backup must stay available even
-                // on iOS releases whose tone format the generator cannot yet
-                // reproduce (for example LPCM CAF in some English voice packs).
                 let readable = zip(files, current).filter { $0.1 != nil }
-                if !readable.isEmpty, readable.allSatisfy({ toneIsSilent($0.1, file: $0.0) }) {
-                    // Every readable tone is already silent, so there are no
-                    // originals left to save. An all-nil table is a read
-                    // failure and falls through to the backup check.
-                    throw CallRecordingToneError.nothingToBackup
+                guard !readable.isEmpty else {
+                    throw CallRecordingToneError.toneReadFailed(files[0].name, "no data")
+                }
+                // Decide from the waveform, not from a generated comparison
+                // file: an English LPCM CAF may not be reproducible by the
+                // generator but is still a valid original to keep.
+                if readable.allSatisfy({ toneIsSilent($0.1, file: $0.0) }) {
+                    refreshBackupState()
+                    finishSuccess(
+                        String(localized: "The tones on this device are already silent. Change the system language once to regenerate the originals, then back them up.")
+                    )
+                    ToneZeroLog.shared.append("backupOriginalTones: device already silent")
+                    return
                 }
 
-                try self.ensureBackup(current)
-                self.refreshBackupState()
-                guard self.backupReady else {
-                    // A required tone could not be read. What was read is
-                    // already saved; the language-change path still recovers
-                    // the rest (see .languageRestoreRequired).
-                    throw CallRecordingToneError.backupIncomplete
-                }
-
-                self.finishSuccess(
-                    String(localized: "The original recording tones were backed up. You can silence them now.")
+                try ensureBackup(current)
+                refreshBackupState()
+                finishSuccess(
+                    backupReady
+                        ? String(localized: "The original recording tones were backed up. You can silence them now.")
+                        : String(localized: "Some tones could not be read, so the backup is incomplete. Change the system language once to regenerate them, then back up again.")
                 )
-                ToneZeroLog.shared.append("backupOriginalTones: success")
+                ToneZeroLog.shared.append("backupOriginalTones: backupReady=\(backupReady)")
             } catch {
-                self.reportOperationError(error)
+                reportOperationError(error)
             }
         }
     }
 
     func applySilentTone() async {
-        await applySilentTone(allowingMissingBackup: false)
-    }
-
-    /// One explicit attempt to write silence even though the originals could
-    /// not be read.
-    ///
-    /// Only reachable after a refusal in this session, and consumed by the
-    /// attempt itself: what this buys is a write with no way back, so it must
-    /// never become a mode that stays switched on.
-    func applySilentToneWithoutBackup() async {
-        guard offersUnbackedWrite else { return }
-        offersUnbackedWrite = false
-        await applySilentTone(allowingMissingBackup: true)
-    }
-
-    private func applySilentTone(allowingMissingBackup: Bool) async {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
-        pendingMismatch = nil
         guard await prepareForOperation() else { return }
-        ToneZeroLog.shared.append(
-            "applySilentTone: start (allowingMissingBackup=\(allowingMissingBackup))"
-        )
+        ToneZeroLog.shared.append("applySilentTone: start")
 
         await withBusyScreen(String(localized: "Applying silence to call recording tones")) { [self] in
             do {
@@ -847,94 +688,72 @@ final class CallRecordingToneService: ObservableObject {
                 let backend = try accessBackend()
                 setStage(String(localized: "Reading the original tones…"))
                 let current = await readTonesTolerant(using: backend)
+
                 // "Already silent" is a waveform decision. Generate a
                 // replacement only after that check fails, so a format the
                 // generator cannot rebuild never blocks a no-op.
                 if current.count == files.count,
                    zip(files, current).allSatisfy({ $0.1 != nil && toneIsSilent($0.1, file: $0.0) }) {
-                    // Already silent. Reported as success without a write, and
-                    // without touching ToneBackupStateCache: nothing was
-                    // replaced in this run.
-                    self.refreshBackupState()
-                    if self.backupReady {
-                        ToneZeroStatusStore.shared.noteApplied(readBack: true)
-                        self.finishSuccess(
-                            String(localized: "The recording tones are already silent.")
-                        )
-                        ToneZeroLog.shared.append("applySilentTone: already silent")
-                        return
-                    }
-                    // Already silent but no usable originals. Reporting a
-                    // success here is technically true and practically
-                    // useless: Check, preview and Restore all need a backup,
-                    // and the silence on the device did not come from us.
-                    self.backupGap = .deviceSilentWithoutOriginals
-                    self.offersUnbackedWrite = false
-                    self.lastError = CallRecordingToneError
-                        .nothingToBackup
-                        .localizedDescription
-                    self.successMessage = nil
-                    self.verificationMessage = nil
-                    ToneZeroLog.shared.append(
-                        "applySilentTone: already silent, but no usable backup"
-                    )
-                    ToneZeroLog.shared.flushToDisk()
+                    refreshBackupState()
+                    ToneZeroStatusStore.shared.noteApplied(readBack: true)
+                    finishSuccess(String(localized: "The recording tones are already silent."))
+                    ToneZeroLog.shared.append("applySilentTone: already silent")
                     return
                 }
 
-                try self.ensureBackup(current)
-                self.refreshBackupState()
-                let haveBackup = self.backupReady
+                // A backup is a convenience now, not a gate: iOS rebuilds the
+                // originals after a language change. Save whatever can be read
+                // but continue even if the folder is unwritable.
+                do {
+                    try ensureBackup(current)
+                } catch {
+                    ToneZeroLog.shared.append(
+                        "applySilentTone: backup skipped — \(error.localizedDescription)"
+                    )
+                }
+                refreshBackupState()
+                let haveBackup = backupReady
                 ToneZeroLog.shared.append(
-                    "applySilentTone: backup complete=\(haveBackup), writing silence"
+                    "applySilentTone: backupReady=\(haveBackup), writing silence"
                 )
-                guard haveBackup || allowingMissingBackup else {
-                    // A required tone could not be read, so no complete backup
-                    // exists. Writing without one is a one-way door, so it is
-                    // refused by default and offered once explicitly.
-                    self.backupGap = .unreadableRequiredTone
-                    self.offersUnbackedWrite = true
-                    throw CallRecordingToneError.backupIncomplete
+
+                // The one limit that remains is technical, not about backups:
+                // silence is generated with the original's codec, sample rate,
+                // channels and duration. A silent file in the wrong format can
+                // disable call recording, so every required original must have
+                // been read. iOS regenerates them on a language change.
+                let unreadableRequired = files.enumerated().compactMap { index, file -> String? in
+                    guard !file.optional else { return nil }
+                    guard let data = current.indices.contains(index) ? current[index] : nil,
+                          !data.isEmpty else { return file.name }
+                    return nil
+                }
+                guard unreadableRequired.isEmpty else {
+                    throw CallRecordingToneError.toneReadFailed(
+                        unreadableRequired[0], "no data"
+                    )
                 }
                 let silent = try silentTones(for: current)
-                // Refuse to write only when an audible original no longer has
-                // the same spec as its backup. Byte differences that preserve
-                // the spec and the waveform (e.g. a rewritten container
-                // timestamp) are safe and are logged, not reported as errors.
-                let pairingPath: String
-                switch backend {
-                case .airlift(let path): pairingPath = path
-                }
-                // Nothing to compare against on the unbacked path — that is
-                // exactly what the explicit confirmation accepted.
-                if haveBackup {
-                    guard try self.validateOriginalsMatchBackup(
-                        current, silence: silent, pairingPath: pairingPath
-                    ) else {
-                        ToneZeroLog.shared.append("applySilentTone: paused for mismatch decision")
-                        return
-                    }
-                }
 
                 do {
                     setStage(String(localized: "Writing silence to the device…"))
-                    let verified = try await self.writeTones(silent, using: backend)
+                    let verified = try await writeTones(silent, using: backend)
                     ToneBackupStateCache.save(!haveBackup)
                     // `verified` means the write channel re-read the tones and
                     // they matched, which is a real confirmation, not a guess.
                     ToneZeroStatusStore.shared.noteApplied(readBack: verified)
                     if verified {
-                        self.finishSuccess(
+                        finishSuccess(
                             haveBackup
                                 ? String(localized: "The recording tones were silenced.")
-                                : String(localized: "The recording tones were silenced, but the originals could not be fully backed up. Change the system language once to get them back.")
+                                : String(localized: "The recording tones were silenced. Change the system language once if you want the originals back.")
                         )
                     } else {
                         // The write channel reported success but the read-back
                         // could not confirm it (the read channel is unreliable
                         // on some iOS releases). Say so instead of claiming a
                         // verified success, and point at the manual check.
-                        self.finishSuccess(
+                        finishSuccess(
                             String(localized: "The silence was written, but the result could not be verified automatically. Use \"Check tone status\" to confirm.")
                         )
                     }
@@ -966,13 +785,6 @@ final class CallRecordingToneService: ObservableObject {
         isBusy = true
         defer { isBusy = false }
         guard await prepareForOperation() else { return }
-        if let refusal = readWithoutBackupRefusal() {
-            lastError = refusal
-            successMessage = nil
-            verificationMessage = nil
-            ToneZeroLog.shared.append("verifyToneStatus: refused, no backup to fall back on")
-            return
-        }
         ToneZeroLog.shared.append("verifyToneStatus: start")
 
         await withBusyScreen(String(localized: "Checking the recording tone status")) { [self] in
@@ -1117,11 +929,6 @@ final class CallRecordingToneService: ObservableObject {
             )
             return ToneReadout(samples: [], error: systemWarningMessage)
         }
-        if let refusal = readWithoutBackupRefusal() {
-            ToneZeroLog.shared.append("readTonesForPreview: refused, no backup to fall back on")
-            return ToneReadout(samples: [], error: refusal)
-        }
-
         // Same reasoning as `withBusyScreen`: this read moves three real files
         // out of their folder and puts them back, so the process must not be
         // suspended halfway through.
@@ -1252,145 +1059,6 @@ final class CallRecordingToneService: ObservableObject {
         needsAirliftSetup = false
         lastError = nil
         successMessage = message
-        // A success means the operation found what it needed, including a
-        // usable backup. Any earlier gap is stale.
-        backupGap = .none
-        offersUnbackedWrite = false
-    }
-
-    /// Copies original tones the user picked back into the backup folder.
-    ///
-    /// Import is the only reliable way in on a container-based loader
-    /// (LiveContainer and similar): there the app never appears in Files, so
-    /// there is no folder to drop the files into. Nothing here touches the
-    /// device — it opens the picked files, validates them, and writes locally.
-    func importBackupFiles(from urls: [URL]) -> ToneBackupImportOutcome {
-        let fm = FileManager.default
-        try? fm.createDirectory(at: backupDirectory, withIntermediateDirectories: true)
-
-        // A folder pick expands to everything inside it, so a previously
-        // exported backup can be chosen in one tap instead of three.
-        let candidates: [(String, URL)] = urls.flatMap { url -> [(String, URL)] in
-            var isDirectory: ObjCBool = false
-            guard fm.fileExists(atPath: url.path, isDirectory: &isDirectory) else { return [] }
-            guard isDirectory.boolValue else { return [(url.lastPathComponent, url)] }
-            guard let walker = fm.enumerator(at: url, includingPropertiesForKeys: nil) else {
-                return []
-            }
-            var found: [(String, URL)] = []
-            while let child = walker.nextObject() as? URL {
-                var childIsDirectory: ObjCBool = false
-                guard fm.fileExists(atPath: child.path, isDirectory: &childIsDirectory),
-                      !childIsDirectory.boolValue else { continue }
-                found.append((child.lastPathComponent, child))
-            }
-            return found
-        }
-
-        guard !candidates.isEmpty else {
-            return ToneBackupImportOutcome(items: [
-                .init(
-                    name: "–",
-                    accepted: false,
-                    reason: String(localized: "Nothing was selected.")
-                )
-            ])
-        }
-
-        var items: [ToneBackupImportOutcome.Item] = []
-        for (name, url) in candidates {
-            guard let file = files.first(where: { $0.backupName == name }) else {
-                items.append(.init(
-                    name: name,
-                    accepted: false,
-                    reason: String(localized: "ToneZero restores from exactly three names: StartDisclosureWithTone.m4a, StartDisclosure.caf and StopDisclosure.caf. This file is not one of them.")
-                ))
-                continue
-            }
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-
-            guard let data = try? Data(contentsOf: url), !data.isEmpty else {
-                items.append(.init(
-                    name: name,
-                    accepted: false,
-                    reason: String(localized: "The file could not be opened.")
-                ))
-                continue
-            }
-            guard let loudness = ToneLoudnessMeter.measure(
-                data, pathExtension: file.originalExtension
-            ) else {
-                items.append(.init(
-                    name: name,
-                    accepted: false,
-                    reason: String(
-                        format: String(localized: "%@ could not be decoded as audio. A file with the right name but a different container cannot be restored from."),
-                        name
-                    )
-                ))
-                continue
-            }
-            guard !loudness.isSilent else {
-                // The whole point of a backup: this is what goes back if the
-                // device tones are lost. Storing silence would make every
-                // later restore a silent no-op reported as success.
-                items.append(.init(
-                    name: name,
-                    accepted: false,
-                    reason: String(
-                        format: String(localized: "%@ is silence, so it cannot stand in for the original."),
-                        name
-                    )
-                ))
-                continue
-            }
-            do {
-                try data.write(to: backupURL(for: file), options: .atomic)
-                items.append(.init(name: name, accepted: true, reason: nil))
-                ToneZeroLog.shared.append(
-                    "import: saved \(name), \(data.count) bytes, peak \(loudness.peakLabel)"
-                )
-            } catch {
-                items.append(.init(
-                    name: name,
-                    accepted: false,
-                    reason: error.localizedDescription
-                ))
-            }
-        }
-
-        refreshBackupState()
-        if backupReady {
-            backupGap = .none
-            offersUnbackedWrite = false
-        }
-        ToneZeroLog.shared.append(
-            "import: \(items.filter(\.accepted).count) of \(items.count) accepted, backupReady=\(backupReady)"
-        )
-        return ToneBackupImportOutcome(items: items)
-    }
-
-    /// Re-reads the backup folder after files were dropped in by hand.
-    /// Local only: no airlift call, no device access.
-    func refreshBackupFromDisk() {
-        refreshBackupState()
-        if backupReady {
-            backupGap = .none
-        }
-        ToneZeroLog.shared.append("backup: manual refresh, ready=\(backupReady)")
-    }
-
-    func clearBackupGap() {
-        backupGap = .none
-        offersUnbackedWrite = false
-    }
-
-    /// Human summary of what an import still lacks, for the recovery panel.
-    var missingBackupSummary: String {
-        let missing = unusableBackupNames()
-        guard !missing.isEmpty else { return "" }
-        return missing.joined(separator: ", ")
     }
 
     /// Keeps the screen awake and shows a warning banner while an operation
@@ -1416,20 +1084,6 @@ final class CallRecordingToneService: ObservableObject {
 
     private func reportOperationError(_ error: Error) {
         updateNetworkState()
-        // Two failures mean "no usable originals", and each needs different
-        // advice. Recording the reason here keeps the recovery panel honest
-        // about which one the user is looking at.
-        switch error {
-        case CallRecordingToneError.nothingToBackup:
-            backupGap = .deviceSilentWithoutOriginals
-        case CallRecordingToneError.backupIncomplete:
-            backupGap = .unreadableRequiredTone
-        default:
-            break
-        }
-        // An incomplete backup is a partial success: what could be read is
-        // saved. Keep backupReady as-is so the button state stays accurate.
-        //
         // A read failure used to open the "re-pair" card. It almost never means
         // bad pairing: the preflight has already confirmed pairing and the
         // tunnel, so an unreadable tone here points at the iOS read channel or
@@ -1500,17 +1154,11 @@ final class CallRecordingToneService: ObservableObject {
             return true
         // A failed tone read is deliberately NOT a pairing hint. It is either
         // a transport drop (surfaced via `readiness`) or the known iOS read
-        // channel limitation — re-pairing fixes neither.
-        case .toneReadFailed, .missingTone, .missingBackup,
-             .invalidToneBundle, .verificationFailed, .languageRestoreRequired,
-             .nothingToBackup, .backupIncomplete, .originalMismatch,
-             .invalidBackup, .undecodableOriginal, .unsupportedTone:
-            return false
-        // Neither repair state is a pairing hint either. A tone left outside
-        // its folder means the tunnel dropped mid-read, which `readiness`
-        // already reports, and a refused read asks for a backup — re-pairing
-        // fixes neither, and the repair card is the place that says what to do.
-        case .toneLeftInMedia, .readRefusedWithoutBackup:
+        // channel limitation — re-pairing fixes neither. The same goes for a
+        // tone left outside its folder: the repair card says what to do.
+        case .toneReadFailed, .missingTone, .invalidToneBundle,
+             .verificationFailed, .languageRestoreRequired,
+             .unsupportedTone, .toneLeftInMedia:
             return false
         }
     }
@@ -1720,22 +1368,6 @@ final class CallRecordingToneService: ObservableObject {
         repairNotice = nil
     }
 
-    /// Refuses a read-only-information operation when a required tone has no
-    /// local copy.
-    ///
-    /// Every read moves the real file out of its folder and back. With no
-    /// backup there is no way to undo a failed restore, so the informational
-    /// reads (check, preview) ask the user to back up first, which is the one
-    /// read that has to happen with no safety net.
-    private func readWithoutBackupRefusal() -> String? {
-        let backups = (try? readBackupsTolerant()) ?? []
-        // A silent "backup" is not a safety net: putting it back would restore
-        // silence, not the original. Only a usable copy counts.
-        guard !isUsableBackup(backups) else { return nil }
-        let missing = unusableBackupNames().first ?? files[0].name
-        return CallRecordingToneError.readRefusedWithoutBackup(missing).localizedDescription
-    }
-
     /// Element-wise comparison of tone arrays. `nil` entries (unread tone or
     /// missing backup) count as "not equal" so the operation errs on the side
     /// of writing. With `requireAll` the comparison only matches when every
@@ -1821,85 +1453,6 @@ final class CallRecordingToneService: ObservableObject {
         }
     }
 
-    /// Safety gate. Byte equality is a fast path, not the decision: bytes can
-    /// differ because iOS rewrote a container timestamp while the sound and
-    /// spec stayed identical. When bytes differ, the gate compares the decoded
-    /// spec and waveform instead. Only a real spec mismatch stops the write,
-    /// and it stops by asking the user rather than by showing a dead-end error.
-    ///
-    /// - Returns: `true` when the write may proceed; `false` when a decision is
-    ///   pending and the caller must not write.
-    private func validateOriginalsMatchBackup(
-        _ current: [Data?],
-        silence: [Data?],
-        pairingPath: String
-    ) throws -> Bool {
-        let backups = try readBackupsTolerant()
-        for (index, file) in files.enumerated() where !file.optional {
-            guard let data = current.indices.contains(index) ? current[index] : nil,
-                  !data.isEmpty else {
-                throw CallRecordingToneError.toneReadFailed(file.name, "no data")
-            }
-            guard let backup = backups.indices.contains(index) ? backups[index] : nil,
-                  !backup.isEmpty else {
-                throw CallRecordingToneError.missingBackup
-            }
-
-            if data == backup {
-                ToneZeroLog.shared.append("safety gate: \(file.name) byte-identical to backup")
-                continue
-            }
-
-            guard let currentLoudness = ToneLoudnessMeter.measure(
-                    data, pathExtension: file.originalExtension),
-                  let backupLoudness = ToneLoudnessMeter.measure(
-                    backup, pathExtension: file.originalExtension) else {
-                throw CallRecordingToneError.undecodableOriginal(file.name)
-            }
-            // A silent backup cannot serve as the original for a restore.
-            guard !backupLoudness.isSilent else {
-                throw CallRecordingToneError.invalidBackup(file.name)
-            }
-            // The device is already quiet (silence from another tool, or an
-            // older render). There is no unrecognised audible tone to protect.
-            if currentLoudness.isSilent {
-                ToneZeroLog.shared.append("safety gate: \(file.name) already silent by waveform")
-                continue
-            }
-
-            guard case .success(let currentSpec) = SilenceGenerator.probe(
-                    data, pathExtension: file.originalExtension),
-                  case .success(let backupSpec) = SilenceGenerator.probe(
-                    backup, pathExtension: file.originalExtension) else {
-                throw CallRecordingToneError.undecodableOriginal(file.name)
-            }
-            let differences = ToneSpec.differences(currentSpec, backupSpec)
-            guard !differences.isEmpty else {
-                ToneZeroLog.shared.append(
-                    "safety gate: \(file.name) bytes differ (\(SilenceGenerator.sha256(data)) vs \(SilenceGenerator.sha256(backup))) but spec and waveform match backup"
-                )
-                continue
-            }
-
-            pendingMismatch = ToneMismatch(
-                toneName: file.name,
-                currentSpec: currentSpec,
-                backupSpec: backupSpec,
-                differences: differences,
-                current: current,
-                backups: backups,
-                silence: silence,
-                pairingPath: pairingPath
-            )
-            ToneZeroLog.shared.append(
-                "safety gate: \(file.name) spec differs from backup (\(differences.joined(separator: ", "))); awaiting user decision"
-            )
-            return false
-        }
-        ToneZeroLog.shared.append("safety gate: all required originals are compatible with backups")
-        return true
-    }
-
     private func resourceURL(for file: ToneFile) -> URL? {
         let bundle = Bundle.main
         return bundle.url(forResource: file.resourceName, withExtension: file.resourceExtension)
@@ -1981,23 +1534,6 @@ final class CallRecordingToneService: ObservableObject {
     private func hasUsableBackup() -> Bool {
         guard let backups = try? readBackupsTolerant() else { return false }
         return isUsableBackup(backups)
-    }
-
-    /// Names of the required slots whose backup is missing, unreadable or
-    /// silent — used to explain an import that is still incomplete.
-    private func unusableBackupNames() -> [String] {
-        let backups = (try? readBackupsTolerant()) ?? []
-        return files.enumerated().compactMap { index, file in
-            guard !file.optional else { return nil }
-            guard let data = backups.indices.contains(index) ? backups[index] : nil,
-                  let loudness = ToneLoudnessMeter.measure(
-                    data, pathExtension: file.originalExtension
-                  ),
-                  !loudness.isSilent else {
-                return file.name
-            }
-            return nil
-        }
     }
 
     private func backupURL(for file: ToneFile) -> URL {

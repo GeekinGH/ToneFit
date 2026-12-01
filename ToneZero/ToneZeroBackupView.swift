@@ -5,8 +5,9 @@ import UIKit
 /// the original-tone backup and the pairing file.
 ///
 /// Both live in the app sandbox, so deleting or reinstalling ToneZero destroys
-/// them — the original tones can then only be recovered by changing the system
-/// language once. This screen exists so that data can be taken out first.
+/// them. Losing the pairing file requires pairing again; losing the tone backup
+/// only means restoring takes a system language change instead of one tap.
+/// This screen exists so that data can be taken out first.
 struct ToneZeroBackupView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var player = TonePreviewPlayer.shared
@@ -503,8 +504,9 @@ enum BackupArchive {
         aircard_pairing.plist  the pairing record Airlift uses to reach the system volume
         ToneZeroStatus.json     when silence was applied, and what was checked since
 
-        Keep the first two. Reinstalling ToneZero clears its Documents folder, and
-        without OriginalTones the only way back is changing the system language once.
+        Keep the first two. Reinstalling ToneZero clears its Documents folder.
+        OriginalTones gives you a one-tap restore; without it, change the system
+        language once and iOS regenerates the tones.
 
         ---
 
@@ -514,8 +516,8 @@ enum BackupArchive {
         aircard_pairing.plist  Airlift 访问系统卷所用的配对文件
         ToneZeroStatus.json     静音的应用时间与之后的检查记录
 
-        前两项都要保留。重装 ToneZero 会清空其 Documents 目录；若没有 OriginalTones，
-        只能通过更改一次系统语言让 iOS 重新生成原始提示音。
+        前两项都要保留。重装 ToneZero 会清空其 Documents 目录。有 OriginalTones
+        就能一键恢复；没有的话，更改一次系统语言，iOS 会重新生成原始提示音。
         """
     }
 }

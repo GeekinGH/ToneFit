@@ -286,7 +286,7 @@
 "Save log to disk" = "Save log to disk";
 "Off by default: recent events stay in memory so you can still export them, but nothing is written to disk. A failed operation automatically saves the recent events for troubleshooting." = "Off by default: recent events stay in memory so you can still export them, but nothing is written to disk. A failed operation automatically saves the recent events for troubleshooting.";
 "About & License" = "About & License";
-"ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change 2026-11-28, latest changes 2026-12-01." = "ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change 2026-11-28, latest changes 2026-12-01.";
+"ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change %@, latest changes %@." = "ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change %@, latest changes %@.";
 "This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence." = "This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence.";
 "Read the GPL-3.0 licence" = "Read the GPL-3.0 licence";
 "Dynamic, on-device silence generation follows ios-calltone-silence: it reads this device's original tone and makes a matching silent one." = "Dynamic, on-device silence generation follows ios-calltone-silence: it reads this device's original tone and makes a matching silent one.";
@@ -333,7 +333,6 @@
 "Backup already exists" = "Backup already exists";
 "Retry backup" = "Retry backup";
 "Retry silence" = "Retry silence";
-"Backup incomplete. Retry, or tap Skip and continue from the home screen. Nothing has been changed." = "Backup incomplete. Retry, or tap Skip and continue from the home screen. Nothing has been changed.";
 "Silence was not applied. Retry, or tap Skip and handle it from the home screen. Nothing was changed by a failed attempt." = "Silence was not applied. Retry, or tap Skip and handle it from the home screen. Nothing was changed by a failed attempt.";
 "The tone no longer matches its backup. Skip this step and choose what to do on the home screen." = "The tone no longer matches its backup. Skip this step and choose what to do on the home screen.";
 "Check again, or tap Skip and use Check on the home screen." = "Check again, or tap Skip and use Check on the home screen.";
@@ -346,3 +345,27 @@
 "Make a short test call to confirm by ear that the beeps are gone and that call recording still works. If the phone restarts later, iOS may restore the tones — just open ToneZero and apply the silence again." = "Make a short test call to confirm by ear that the beeps are gone and that call recording still works. If the phone restarts later, iOS may restore the tones — just open ToneZero and apply the silence again.";
 "Replay setup guide" = "Replay setup guide";
 "Walk through pairing, backup, silencing and check again, step by step." = "Walk through pairing, backup, silencing and check again, step by step.";
+"Import a backup" = "Import a backup";
+"Import a Backup" = "Import a Backup";
+"The backup is complete. Nothing else is needed here." = "The backup is complete. Nothing else is needed here.";
+"Imported, but still missing: %@." = "Imported, but still missing: %@.";
+"There is no original left to back up" = "There is no original left to back up";
+"The originals could not be read" = "The originals could not be read";
+"No usable backup" = "No usable backup";
+"The tones on this iPhone are already silent, so there is nothing to copy. Check, preview and restore all need a real original, so they stay unavailable until one is back. This can happen after a reinstall, or if another tool silenced the tones." = "The tones on this iPhone are already silent, so there is nothing to copy. Check, preview and restore all need a real original, so they stay unavailable until one is back. This can happen after a reinstall, or if another tool silenced the tones.";
+"At least one required tone could not be read, so the backup is incomplete. Nothing was written. Retrying after reconnecting can work; importing a copy you kept works too." = "At least one required tone could not be read, so the backup is incomplete. Nothing was written. Retrying after reconnecting can work; importing a copy you kept works too.";
+"Still missing: %@." = "Still missing: %@.";
+"Check the folder again" = "Check the folder again";
+"These must be named StartDisclosureWithTone.m4a, StartDisclosure.caf and StopDisclosure.caf, and must contain sound — a silent file cannot stand in for an original." = "These must be named StartDisclosureWithTone.m4a, StartDisclosure.caf and StopDisclosure.caf, and must contain sound — a silent file cannot stand in for an original.";
+"No copy at all? Change the system language once (Settings › General › Language & Region) and iOS rebuilds the tones itself. Come back, back them up, and only then silence them." = "No copy at all? Change the system language once (Settings › General › Language & Region) and iOS rebuilds the tones itself. Come back, back them up, and only then silence them.";
+"Silence anyway, without a backup" = "Silence anyway, without a backup";
+"This writes silence with no copy of the originals, so getting them back later needs a system language change. Offered once; the next attempt asks again." = "This writes silence with no copy of the originals, so getting them back later needs a system language change. Offered once; the next attempt asks again.";
+"Nothing was selected." = "Nothing was selected.";
+"ToneZero restores from exactly three names: StartDisclosureWithTone.m4a, StartDisclosure.caf and StopDisclosure.caf. This file is not one of them." = "ToneZero restores from exactly three names: StartDisclosureWithTone.m4a, StartDisclosure.caf and StopDisclosure.caf. This file is not one of them.";
+"The file could not be opened." = "The file could not be opened.";
+"%@ could not be decoded as audio. A file with the right name but a different container cannot be restored from." = "%@ could not be decoded as audio. A file with the right name but a different container cannot be restored from.";
+"%@ is silence, so it cannot stand in for the original." = "%@ is silence, so it cannot stand in for the original.";
+"Retrying cannot help here — there is no original left on this device. Import a copy you kept, or let iOS rebuild the tones, then come back to this step." = "Retrying cannot help here — there is no original left on this device. Import a copy you kept, or let iOS rebuild the tones, then come back to this step.";
+"Nothing has been changed. Reconnect and retry, or import a copy you kept." = "Nothing has been changed. Reconnect and retry, or import a copy you kept.";
+"Restores a copy you kept: pick the files, or a folder holding them. A silent file is rejected — it cannot stand in for an original. A ZIP exported from here has to be unzipped first; iOS cannot read it in place. Inside a container-based loader this picker is the only way in, because the app does not appear in Files." = "Restores a copy you kept: pick the files, or a folder holding them. A silent file is rejected — it cannot stand in for an original. A ZIP exported from here has to be unzipped first; iOS cannot read it in place. Inside a container-based loader this picker is the only way in, because the app does not appear in Files.";
+

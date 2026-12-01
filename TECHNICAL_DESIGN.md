@@ -213,6 +213,37 @@ A read is two round trips — move out, read, write back. If iOS suspends the ap
 
 `KeepAlive` is a shared, reference-counted singleton (`begin()` / `end()`), because pairing and a device operation can overlap and two independent engines would fight over the one audio session — the first `setActive(false)` would end it for the other holder. Pairing finishes with `stopAll()`, which clears every holder.
 
+### 6.5 When a backup is usable
+
+"Present" is not "usable as an original". A backup counts only when every required slot holds a copy that exists, decodes, and is **not silence** (peak ≤ −60 dBFS, the same threshold `ToneLoudnessMeter` uses).
+
+The waveform condition is there because an earlier build filed silence away as the "original" — it compared bytes against its own generated silence instead of measuring. Such a backup would be called complete, restored later, and reported as success while the call tones stayed silent. It is now rejected in `hasUsableBackup()`, and `readWithoutBackupRefusal()` no longer treats it as a safety net.
+
+The cost is explicit: a file that cannot be decoded also counts as unusable. A valid backup in an unusual container is refused, the panel names the file, and the user can import it again.
+
+### 6.6 Two kinds of "no originals", two kinds of advice
+
+`ToneBackupGap` separates them because the way out differs:
+
+| State | Meaning | Advice | May write anyway |
+|---|---|---|---|
+| `.deviceSilentWithoutOriginals` | the device already holds silence, nothing to copy | import an old copy, or change the system language once | no |
+| `.unreadableRequiredTone` | a required tone could not be read; the original may still exist | reconnect and retry; import a copy too | yes, once |
+
+The first used to report "already silent" as a success — true and useless, because Check, preview and Restore all need a backup. It is a refusal now, and it brings up the recovery panel.
+
+The second refuses by default, because writing is a one-way door. The refusal sets `offersUnbackedWrite`, which shows a single "Silence anyway, without a backup" action. The flag is cleared by that attempt, by a successful backup, or by a new launch, and is never persisted: what it buys is an irreversible write, so it must not be remembered.
+
+### 6.7 Importing a backup
+
+The backup folder is `Documents/ToneZeroBackups/` with three fixed names. `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace` make it visible in Files, so "drop the old files back in" works on a normal install.
+
+It does not work inside a container-based loader (LiveContainer and similar): the app never appears in Files, and `UIApplication.open(folderURL)` has no reliable "open this folder in Files" meaning anyway. Import is therefore the primary route and the folder is the secondary one.
+
+`importBackupFiles(from:)` is local only, never touching the device: it expands a picked folder, maps names to slots, decodes, measures, rejects silence and undecodable files with a reason each, and writes the rest atomically. A failure changes nothing that was already there.
+
+Limit: a ZIP exported from this app cannot be imported directly — iOS has no built-in zip reader, so it has to be unzipped first.
+
 <a id="verification-and-state"></a>
 
 ## 7. Verification and state

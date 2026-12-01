@@ -218,6 +218,12 @@ struct ToneZeroRootView: View {
         // left outside its folder is the most urgent thing on this screen and
         // must stay visible while an operation runs.
         repairCard
+        // Also outside the switch: without a usable original there is nothing
+        // left to check, preview or restore from, and that is not a transport
+        // problem the network cards would explain.
+        if service.backupGap != .none, !service.backupReady {
+            ToneZeroBackupRecovery(showsDismiss: true, allowsUnbackedWrite: true)
+        }
     }
 
     /// The one verdict that is a gate rather than a warning.

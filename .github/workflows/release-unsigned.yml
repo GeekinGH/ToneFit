@@ -112,37 +112,40 @@ jobs:
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            v2.0.6 stops touching the device on iOS 27.2 and later, where Apple
-            closed the file channel this app needs.
+            v2.0.7 makes a usable copy of the originals a precondition, not a
+            side effect — and fixes a licence notice that v2.0.6 left in English
+            in the Chinese interface.
 
-            Writing a tone was never a file write. It is a symlink staged inside
-            Media, then two AirTraffic moves that carry the payload out of
-            Media and back for reading. iOS 27.2 sealed both halves: a symlink
-            must now resolve inside the extraction root, and a destination that
-            resolves outside Media returns without moving anything and without
-            an error. Reads break too, because a read moves the real file out
-            first and writes it back through that same channel.
+            Every later action reads the backup: Check compares against it,
+            Restore writes it back, and the repair card puts a lost file back
+            from it. So "no backup" is not a warning, it is a stopped state.
 
-            - iOS 27.2 and later are now blocked outright, reads included. The
-              home screen shows a red card with no "continue anyway", and every
-              step in the wizard is disabled. Nothing is written, nothing is
-              moved. The tone files stay exactly as they are.
-            - The reason reads are blocked as well: on a patched release a read
-              can move a tone out of its folder and have no way to put it back,
-              while the write reports success because AirTraffic carries no
-              per-asset result. One tap would cost a tone.
-            - The one recovery path left is built into the message: change the
-              system language once and iOS rebuilds the tone files itself. That
-              path uses no exploit, so it still works on a patched release.
-            - Every device operation now holds a silent-audio keep-alive. A read
-              is move-out, read, write-back, and an app suspended in between
-              never writes back — which is how a tone was getting lost in the
-              first place.
-            - The build number (kern.osversion, e.g. 24B119) is now shown next
-              to the version. 27.2 beta 2, 27.2 final and 27.2.1 all report
-              27.2.0, so only the build tells a working device from a patched
-              one.
-            - The verified range is now iOS/iPadOS 18.0 – 27.1.
+            - A backup now has to be audible, not merely present. An earlier
+              build could file silence away as the "original" because it
+              compared bytes instead of measuring the waveform; such a backup
+              was called complete, then restored and reported as success while
+              the call tones stayed silent. It is rejected on sight now.
+            - "Already silent" no longer reports success when there is no
+              backup. It was true and useless: nothing could be checked,
+              previewed or restored afterwards, and the silence usually came
+              from somewhere else. The screen now says what happened and offers
+              the only two ways out.
+            - Silencing without a complete backup was already refused; what is
+              new is that the refusal distinguishes why. If a required tone
+              could not be read, the original may still exist, so one explicit
+              "Silence anyway, without a backup" is offered — once, cleared by
+              that attempt or a new launch, never remembered.
+            - New "Import a backup" on the Backup Files screen. It takes the
+              three files or a folder holding them, checks each for name,
+              decodability and silence, and reports what it rejected and why.
+              It is local only; nothing touches the device.
+            - The setup wizard's backup step switches to that recovery panel in
+              place when there is no original, instead of offering a retry that
+              could never work.
+            - The licence notice is translated again. Its localisation key had
+              the release date baked into it, so changing the date stopped the
+              lookup matching and iOS fell back to the English literal. The
+              dates are arguments now, not part of the key.
 
             Upgrading from v2.0.0 keeps your backup and settings — the bundle ID
             is unchanged. Migrating from ToneFit still needs the one-time

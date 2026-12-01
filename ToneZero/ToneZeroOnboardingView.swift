@@ -289,11 +289,23 @@ struct ToneZeroOnboardingView: View {
             if let message = backupMessage {
                 Text(message).font(.footnote).foregroundStyle(.green)
             }
-            if let error = backupError {
+            // Hidden once a usable backup appears: an import can fix the state
+            // without this step running again, and a stale error would then sit
+            // above a green "backup already exists".
+            if let error = backupError, !service.backupReady {
                 Text(error).font(.footnote).foregroundStyle(.orange)
-                Text("Backup incomplete. Retry, or tap Skip and continue from the home screen. Nothing has been changed.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                // The advice has to match the reason. "Retry" is a lie when
+                // the device holds silence: no retry can produce an original.
+                Text(
+                    service.backupGap == .deviceSilentWithoutOriginals
+                        ? String(localized: "Retrying cannot help here — there is no original left on this device. Import a copy you kept, or let iOS rebuild the tones, then come back to this step.")
+                        : String(localized: "Nothing has been changed. Reconnect and retry, or import a copy you kept.")
+                )
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            }
+            if service.backupGap != .none, !service.backupReady {
+                ToneZeroBackupRecovery()
             }
             Button {
                 backupMessage = nil
@@ -365,6 +377,21 @@ struct ToneZeroOnboardingView: View {
             .tint(.orange)
             .controlSize(.large)
             .disabled(service.isBusy || service.isSystemPatched)
+
+            if service.backupGap != .none, !service.backupReady {
+                ToneZeroBackupRecovery(
+                    allowsUnbackedWrite: true,
+                    onUnbackedWrite: {
+                        silenceMessage = nil
+                        silenceError = nil
+                        Task {
+                            await service.applySilentToneWithoutBackup()
+                            silenceMessage = service.successMessage
+                            silenceError = service.lastError
+                        }
+                    }
+                )
+            }
         }
     }
 

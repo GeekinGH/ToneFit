@@ -286,7 +286,7 @@
 "Save log to disk" = "保存日志到磁盘";
 "Off by default: recent events stay in memory so you can still export them, but nothing is written to disk. A failed operation automatically saves the recent events for troubleshooting." = "默认关闭：最近事件保留在内存中，仍可导出，但不会写入磁盘。操作失败时会自动保存最近事件，便于排查。";
 "About & License" = "关于与许可";
-"ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change 2026-11-28, latest changes 2026-12-01." = "ToneZero 是基于 AirBeep（GPL-3.0）二次开发的版本。原作版权归 AirBeep 作者所有；ToneZero 修改部分版权归 2026 ToneZero 贡献者所有。首次修改日期 2026-11-28，最近修改 2026-12-01。";
+"ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change %@, latest changes %@." = "ToneZero 是基于 AirBeep（GPL-3.0）二次开发的版本。原作版权归 AirBeep 作者所有；ToneZero 修改部分版权归 2026 ToneZero 贡献者所有。首次修改日期 %@，最近修改 %@。";
 "This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence." = "本程序不提供任何担保。它是依据 GNU 通用公共许可证第 3 版（GPLv3）发布的自由软件，你可以按同一许可证再分发。";
 "Read the GPL-3.0 licence" = "查看 GPL-3.0 许可证";
 "Dynamic, on-device silence generation follows ios-calltone-silence: it reads this device's original tone and makes a matching silent one." = "本机动态生成静音件参考自 ios-calltone-silence：读取本机原始提示音并生成规格匹配的静音件。";
@@ -333,7 +333,6 @@
 "Backup already exists" = "备份已存在";
 "Retry backup" = "重试备份";
 "Retry silence" = "重试静音";
-"Backup incomplete. Retry, or tap Skip and continue from the home screen. Nothing has been changed." = "备份未完成。可以重试，或点“跳过”后回到首页继续。当前没有改动任何提示音。";
 "Silence was not applied. Retry, or tap Skip and handle it from the home screen. Nothing was changed by a failed attempt." = "本次未能静音。可以重试，或点“跳过”后回首页处理。失败的尝试没有改动任何内容。";
 "The tone no longer matches its backup. Skip this step and choose what to do on the home screen." = "当前提示音与备份不一致。请跳过本步，回首页选择处理方式。";
 "Check again, or tap Skip and use Check on the home screen." = "可以重新检查，或点“跳过”后在首页检查。";
@@ -346,3 +345,27 @@
 "Make a short test call to confirm by ear that the beeps are gone and that call recording still works. If the phone restarts later, iOS may restore the tones — just open ToneZero and apply the silence again." = "打一通简短的测试电话，用耳朵确认提示音消失且通话录音正常。若之后手机重启，iOS 可能会恢复提示音——只需打开 ToneZero 再写一次静音即可。";
 "Replay setup guide" = "重新查看设置向导";
 "Walk through pairing, backup, silencing and check again, step by step." = "一步一步重新走一遍配对、备份、静音和检查。";
+"Import a backup" = "导入备份";
+"Import a Backup" = "导入备份";
+"The backup is complete. Nothing else is needed here." = "备份已完整，这里不需要再做别的。";
+"Imported, but still missing: %@." = "已导入，但仍缺：%@。";
+"There is no original left to back up" = "已经没有原件可备份";
+"The originals could not be read" = "原件读取失败";
+"No usable backup" = "没有可用的备份";
+"The tones on this iPhone are already silent, so there is nothing to copy. Check, preview and restore all need a real original, so they stay unavailable until one is back. This can happen after a reinstall, or if another tool silenced the tones." = "这台 iPhone 上的提示音已经是静音的，没有东西可以复制。检查、试听和恢复原音都需要一份真正的原件，所以在原件回来之前这三项都不可用。重装 App、或用别的工具静音过，都会变成这种状态。";
+"At least one required tone could not be read, so the backup is incomplete. Nothing was written. Retrying after reconnecting can work; importing a copy you kept works too." = "至少有一个必需提示音没能读取，因此备份不完整。没有写入任何内容。重新连接后重试可能成功；导入一份你留存的副本同样可以。";
+"Still missing: %@." = "仍缺：%@。";
+"Check the folder again" = "重新检查备份文件夹";
+"These must be named StartDisclosureWithTone.m4a, StartDisclosure.caf and StopDisclosure.caf, and must contain sound — a silent file cannot stand in for an original." = "文件名必须是 StartDisclosureWithTone.m4a、StartDisclosure.caf、StopDisclosure.caf，并且必须包含声音——静音件不能当原件使用。";
+"No copy at all? Change the system language once (Settings › General › Language & Region) and iOS rebuilds the tones itself. Come back, back them up, and only then silence them." = "一份副本都没有？到「设置 › 通用 › 语言与地区」改一次系统语言，iOS 会自己重建这些提示音。回来先把它们备份好，再去静音。";
+"Silence anyway, without a backup" = "仍然应用静音（没有备份）";
+"This writes silence with no copy of the originals, so getting them back later needs a system language change. Offered once; the next attempt asks again." = "这会写入静音，而原件没有任何副本，之后想取回只能改一次系统语言。只提供这一次，下次操作会重新询问。";
+"Nothing was selected." = "没有选择任何文件。";
+"ToneZero restores from exactly three names: StartDisclosureWithTone.m4a, StartDisclosure.caf and StopDisclosure.caf. This file is not one of them." = "ToneZero 只从三个固定文件名恢复：StartDisclosureWithTone.m4a、StartDisclosure.caf、StopDisclosure.caf。这个文件不在其中。";
+"The file could not be opened." = "这个文件打不开。";
+"%@ could not be decoded as audio. A file with the right name but a different container cannot be restored from." = "%@ 无法按音频解码。名字对但封装格式不同的文件不能用来恢复。";
+"%@ is silence, so it cannot stand in for the original." = "%@ 是静音件，不能当作原件使用。";
+"Retrying cannot help here — there is no original left on this device. Import a copy you kept, or let iOS rebuild the tones, then come back to this step." = "这里重试没有意义——本机已经没有原件了。请导入你留存的副本，或让 iOS 重建提示音，然后再回到这一步。";
+"Nothing has been changed. Reconnect and retry, or import a copy you kept." = "没有写入任何内容。重新连接后重试，或导入你留存的副本。";
+"Restores a copy you kept: pick the files, or a folder holding them. A silent file is rejected — it cannot stand in for an original. A ZIP exported from here has to be unzipped first; iOS cannot read it in place. Inside a container-based loader this picker is the only way in, because the app does not appear in Files." = "恢复你留存的副本：选择文件，或选择包含它们的文件夹。静音件会被拒绝——它不能当原件。从这里导出的 ZIP 必须先解压，iOS 不能直接读。在容器类侧载器里，这个选择器是唯一入口，因为本 App 不会出现在「文件」中。";
+

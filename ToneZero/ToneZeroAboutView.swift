@@ -19,6 +19,15 @@ struct ToneZeroAboutView: View {
     private let licenseURL = "https://github.com/GeekinGH/ToneZero/blob/main/LICENSE"
     private let referenceURL = "https://github.com/jiutinglifeng/ios-calltone-silence"
 
+    /// GPL-3.0 §5(a) asks a modified version to state that it was modified and
+    /// to give a relevant date. Those dates belong to the build, not to the
+    /// translation, so they are passed into the localised sentence instead of
+    /// being baked into its key.
+    private enum Revision {
+        static let firstChange = "2026-11-28"
+        static let latestChange = "2026-12-01"
+    }
+
     /// Green inside the verified range, red where the channel is closed, orange
     /// for anything else — the same three states the home card uses.
     private var supportColor: Color {
@@ -141,7 +150,16 @@ struct ToneZeroAboutView: View {
                 // two addresses have to live inside the app itself.
                 Section("About & License") {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change 2026-11-28, latest changes 2026-11-30.")
+                        // The dates are arguments, never part of the key. A key
+                        // that changes with every release stops matching the
+                        // translation and SwiftUI falls back to showing the
+                        // English literal — which is exactly how v2.0.6
+                        // shipped an untranslated licence notice.
+                        Text(String(
+                            format: String(localized: "ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change %@, latest changes %@."),
+                            Revision.firstChange,
+                            Revision.latestChange
+                        ))
                         Text("This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence.")
                         Text("Dynamic, on-device silence generation follows ios-calltone-silence: it reads this device's original tone and makes a matching silent one.")
                         if let url = URL(string: referenceURL) {

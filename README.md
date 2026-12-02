@@ -4,7 +4,7 @@
 
 ToneZero silences iPhone/iPad call-recording disclosure tones with silence generated **from the device's own originals** — same format first, and a same-spec fallback when that codec cannot be rebuilt. It is a GPL-3.0 rework of [AirBeep](https://github.com/LinkPass888/AirBeep), keeping the pairing / tunnel / container-access pipeline while replacing fixed bundled silence with the dynamic approach from [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence).
 
-> **Status: v2.0.1** — pairing, silencing and normal call recording verified together on a real device. Get the unsigned IPA from [Releases](https://github.com/GeekinGH/ToneZero/releases) or add the [source](#install) in your signing tool.
+> **Status** — pairing, silencing and normal call recording verified together on a real device. Get the unsigned IPA from [Releases](https://github.com/GeekinGH/ToneZero/releases) or add the [source](#install) in your signing tool.
 
 ## Features
 
@@ -12,7 +12,7 @@ ToneZero silences iPhone/iPad call-recording disclosure tones with silence gener
 - **Originals stay recoverable.** Silence is generated from the tone on the device, so its format and length stay compatible with call recording. A backup is optional: save one for one-tap restore, or change the system language once and iOS rebuilds the originals.
 - **Waveform-based check.** Check decodes the files and measures the peak level, so silence from another tool or an earlier install is recognized too.
 - **Optional backup and restore.** The originals can be copied into the app's Documents directory and written back with one tap. Nothing is blocked when that copy is missing.
-- **Siri, Shortcuts and automation.** Check / silence / restore can be called from Siri or Shortcuts, including charging and scheduled auto-silence, plus a `tonezero://check|silence|restore` URL scheme. The pairing PIN is posted as a local notification. See the [user guide](USER_GUIDE.md#siri-shortcuts-and-url-scheme).
+- **Siri, Shortcuts and automation.** Check / silence / restore can be called from Siri or Shortcuts, including charging and scheduled auto-silence, plus a `tonezero://check|silence|restore` URL scheme. The pairing PIN is posted as a local notification. These entry points need a system-level install (SideStore / AltStore); inside LiveContainer the app is never registered with iOS, so Shortcuts, Siri and the URL scheme cannot reach it — use the in-app buttons there. See the [user guide](USER_GUIDE.md#siri-shortcuts-and-url-scheme).
 - **First-run wizard.** A short setup guide walks through environment, pairing and silencing, with an optional check at the end.
 - **In-app legal and license notice.** The disclaimer, GPLv3 attribution, repository and source URLs stay with the app even when the IPA is forwarded.
 

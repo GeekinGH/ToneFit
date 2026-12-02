@@ -22,12 +22,20 @@ struct ToneZeroAboutView: View {
     private let automationLicenseURL = "https://github.com/YiHoooong/AirliftSilence-iOS/blob/main/LICENSE"
 
     /// GPL-3.0 §5(a) asks a modified version to state that it was modified and
-    /// to give a relevant date. Those dates belong to the build, not to the
-    /// translation, so they are passed into the localised sentence instead of
-    /// being baked into its key.
+    /// to give a relevant date. Only the first change needs to be a hand-written
+    /// constant — it never changes. "Latest change" used to be hard-coded too,
+    /// and it drifted out of date on every release, so the current build's
+    /// version is read from the bundle instead: it moves by itself and tells the
+    /// reader more than a date they cannot check.
     private enum Revision {
         static let firstChange = "2026-11-28"
-        static let latestChange = "2026-12-01"
+
+        static var current: String {
+            let info = Bundle.main.infoDictionary
+            let version = info?["CFBundleShortVersionString"] as? String ?? "—"
+            let build = info?["CFBundleVersion"] as? String ?? "—"
+            return "\(version) (\(build))"
+        }
     }
 
     /// Green inside the verified range, red where the channel is closed, orange
@@ -158,9 +166,9 @@ struct ToneZeroAboutView: View {
                         // English literal — which is exactly how v2.0.6
                         // shipped an untranslated licence notice.
                         Text(String(
-                            format: String(localized: "ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change %@, latest changes %@."),
+                            format: String(localized: "ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change %@; this build is version %@."),
                             Revision.firstChange,
-                            Revision.latestChange
+                            Revision.current
                         ))
                         Text("This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence.")
                         Text("Dynamic, on-device silence generation draws on the approach from ios-calltone-silence: it reads this device's original tone and makes a matching silent one.")

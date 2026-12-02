@@ -11,29 +11,6 @@
 import AppIntents
 import Foundation
 
-// MARK: - Action parameter
-
-/// Makes the action a pickable menu in Shortcuts instead of a typed string.
-/// `nonisolated` is required because this project defaults to MainActor
-/// isolation, while AppIntents requires a non-isolated conformance for its
-/// `Sendable` requirements. `CaseIterable.allCases` is synthesised in the
-/// enum's own file (see `CallRecordingToneService.swift`).
-extension ToneZeroIntentAction: nonisolated AppEnum {
-    public static var typeDisplayRepresentation: TypeDisplayRepresentation {
-        TypeDisplayRepresentation(
-            name: LocalizedStringResource("Intent action")
-        )
-    }
-
-    public static var caseDisplayRepresentations: [ToneZeroIntentAction: DisplayRepresentation] {
-        [
-            .check: DisplayRepresentation(title: "Check"),
-            .silence: DisplayRepresentation(title: "Silence"),
-            .restore: DisplayRepresentation(title: "Restore"),
-        ]
-    }
-}
-
 // MARK: - Shared runner
 
 /// Every intent goes through the service's queue rather than the engine, so a
@@ -47,33 +24,30 @@ private enum IntentRunner {
 
 // MARK: - Intents
 
-/// One action with a menu, so a Shortcut can pick check / silence / restore
-/// per run and the app's actions appear in the Shortcuts app.
-struct ToneZeroAnnouncementIntent: AppIntent {
+/// A run is a tens-of-seconds device session. A background intent gets killed
+/// after a few seconds and tears the tunnel down mid-transfer, so the app must
+/// come to the foreground. (`openAppWhenRun` is deprecated in iOS 26 in favour
+/// of `supportedModes`, which the iOS 18 floor lacks.) All three intents below
+/// share that requirement.
+///
+/// Each action gets its own intent instead of one intent with an action menu:
+/// Shortcuts and Siri list intents by title, and a menu intent can only be
+/// titled with a noun, which read as "Recording announcement" and looked like a
+/// status item next to the two verb-shaped ones.
+struct ToneZeroCheckIntent: AppIntent {
 
-    static var title: LocalizedStringResource { "Recording announcement" }
+    static var title: LocalizedStringResource { "Check call-recording announcement" }
 
     static var description: IntentDescription? {
         IntentDescription(
-            "Checks, silences or restores the call-recording announcement. Needs the loopback tunnel connected and a pairing file imported."
+            "Reads the call-recording tones back and reports whether they are silent. Needs the loopback tunnel connected and a pairing file imported."
         )
     }
 
-    /// A run is a tens-of-seconds device session. A background intent gets
-    /// killed after a few seconds and tears the tunnel down mid-transfer, so
-    /// the app must come to the foreground. (`openAppWhenRun` is deprecated in
-    /// iOS 26 in favour of `supportedModes`, which the iOS 18 floor lacks.)
     static var openAppWhenRun: Bool { true }
 
-    @Parameter(title: "Action", default: .check)
-    var action: ToneZeroIntentAction
-
-    static var parameterSummary: some ParameterSummary {
-        Summary("\(\.$action) for call recording")
-    }
-
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
-        let outcome = await IntentRunner.run(action)
+        let outcome = await IntentRunner.run(.check)
         return .result(value: outcome.summary, dialog: "\(outcome.summary)")
     }
 }
@@ -122,12 +96,12 @@ struct ToneZeroRestoreIntent: AppIntent {
 struct ToneZeroShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
-            intent: ToneZeroAnnouncementIntent(),
+            intent: ToneZeroCheckIntent(),
             phrases: [
                 "\(.applicationName) 检查录音提示音",
                 "Check the call-recording announcement in \(.applicationName)",
             ],
-            shortTitle: "Recording announcement",
+            shortTitle: "Check announcement",
             systemImageName: "waveform.badge.magnifyingglass"
         )
         AppShortcut(

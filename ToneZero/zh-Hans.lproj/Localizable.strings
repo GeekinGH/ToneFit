@@ -270,7 +270,7 @@
 "Save log to disk" = "保存日志到磁盘";
 "Off by default: recent events stay in memory so you can still export them, but nothing is written to disk. A failed operation automatically saves the recent events for troubleshooting." = "默认关闭：最近事件保留在内存中，仍可导出，但不会写入磁盘。操作失败时会自动保存最近事件，便于排查。";
 "About & License" = "关于与许可";
-"ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change %@, latest changes %@." = "ToneZero 是基于 AirBeep（GPL-3.0）二次开发的版本。原作版权归 AirBeep 作者所有；ToneZero 修改部分版权归 2026 ToneZero 贡献者所有。首次修改日期 %@，最近修改 %@。";
+"ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change %@; this build is version %@." = "ToneZero 是基于 AirBeep（GPL-3.0）二次开发的版本。原作版权归 AirBeep 作者所有；ToneZero 修改部分版权归 2026 ToneZero 贡献者所有。首次修改日期 %@，当前版本 %@。";
 "This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence." = "本程序不提供任何担保。它是依据 GNU 通用公共许可证第 3 版（GPLv3）发布的自由软件，你可以按同一许可证再分发。";
 "Read the GPL-3.0 licence" = "查看 GPL-3.0 许可证";
 "Dynamic, on-device silence generation draws on the approach from ios-calltone-silence: it reads this device's original tone and makes a matching silent one." = "本机动态生成静音件参考自 ios-calltone-silence：读取本机原始提示音并生成规格匹配的静音件。";
@@ -331,14 +331,14 @@
 "This writes silent tone files into the system recording-tone folder and overwrites what is there now. If you saved a backup you can restore with one tap; otherwise iOS rebuilds the originals after a system language change." = "此操作会写入静音文件，覆盖系统录音提示音目录里的现有文件。如果保存过备份，可以一键恢复；否则更改一次系统语言，iOS 会重建原件。";
 "ToneZero silences the two beeps iOS plays when a call recording starts and ends. Recording itself keeps working. Saving a backup is optional: it gives you a one-tap restore, but changing the system language once also brings the originals back." = "ToneZero 会关闭通话录音开始和结束时的两声提示音，录音功能本身不受影响。保存备份是可选的：存了就能一键恢复，但更改一次系统语言也能让原件回来。";
 "ToneZero writes silent files matched to the originals' format and length. A backup is optional — it gives you a one-tap restore. Without one, change the system language once to get the originals back." = "ToneZero 会按原件的格式和时长写入对应的静音文件。备份是可选的：存了就能一键恢复；没有的话，更改一次系统语言即可找回原件。";
-"Intent action" = "操作";
-"Recording announcement" = "录音提示音";
-"Checks, silences or restores the call-recording announcement. Needs the loopback tunnel connected and a pairing file imported." = "检查、静音或恢复通话录音提示音。需要连接回环隧道并已导入配对文件。";
+"Check call-recording announcement" = "检查通话录音提示音";
+"Reads the call-recording tones back and reports whether they are silent. Needs the loopback tunnel connected and a pairing file imported." = "读回通话录音提示音并报告是否已静音。需要连接回环隧道并已导入配对文件。";
 "Silence call-recording announcement" = "静音通话录音提示音";
 "Generates a silent copy of each recording tone from the original and writes it to the device." = "按原件生成各提示音的静音副本并写入设备。";
 "Restore call-recording announcement" = "恢复通话录音提示音";
 "Restores the original recording tones from the app's backup." = "从 App 的备份恢复原始录音提示音。";
 "The action completed." = "操作已完成。";
+"Check announcement" = "检查提示音";
 "Silence announcement" = "静音提示音";
 "Restore announcement" = "恢复提示音";
 "Pairing code %@" = "配对码 %@";

@@ -137,24 +137,24 @@ jobs:
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            v2.0.11 adds Siri, Shortcuts and URL automation on top of the
-            serial operation queue from v2.0.10. No change to the silence
-            logic, backup policy or wizard — the tone behaviour is unchanged.
+            v2.0.12 fixes the three Shortcuts actions so each one is a single
+            named action. No change to the silence logic, backup policy or
+            wizard — the tone behaviour is unchanged.
 
-            - Three AppIntents (Check / Silence / Restore) with Chinese and
-              English Siri phrases. They run through the same queue and the
-              same preflight as the on-screen buttons, and bring the app to
-              the foreground because a background run is killed mid-transfer.
-            - `tonezero://check`, `://silence` and `://restore` for launchers
-              and hand-written Shortcuts.
-            - The pairing PIN is now posted as a local notification, since
-              the user is inside Settings entering it and cannot see the app.
-              Denying notification permission does not affect pairing.
-            - AppIntents, Siri, URL scheme and notification pattern are adapted
-              from AirliftSilence-iOS (MIT); full notice in
-              Vendor/AirliftSilence-iOS/LICENSE and credited in the app.
-            - The user guide explains how to set up charging / scheduled
-              auto-silence and what prerequisites must be ready.
+            - Shortcuts and Siri now list **Check**, **Silence** and
+              **Restore** call-recording announcement as three separate
+              actions. Previously one action carried a Check / Silence /
+              Restore menu, so its title had no verb and showed up as the bare
+              noun "Recording announcement"; that action is gone, so anything
+              you built on it needs to be pointed at the specific action.
+            - `tonezero://check|silence|restore` is unchanged.
+            - Automation needs a system-level install (SideStore, AltStore).
+              Inside LiveContainer the actions are not registered with iOS,
+              so Shortcuts, Siri and the URL scheme are unavailable there —
+              use the in-app buttons instead.
+            - Settings › About & License no longer prints a hand-written
+              "latest change" date; it shows the running version and build
+              number instead, so it cannot drift again.
 
             Upgrading from v2.0.0 keeps your backup and settings — the bundle ID
             is unchanged. Migrating from ToneFit still needs the one-time

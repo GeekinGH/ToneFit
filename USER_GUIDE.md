@@ -202,7 +202,7 @@ ToneZero exposes three device actions to Siri, Shortcuts and URLs. They run thro
 **Adding them in Shortcuts**
 
 1. Open **Shortcuts** → **+** → search for **ToneZero** or **recording announcement**.
-2. Pick **Silence call-recording announcement** (no parameters, best for automations) or **Recording announcement** (a Check / Silence / Restore menu, best for manual use).
+2. Every action is its own entry: **Check**, **Silence** and **Restore call-recording announcement**. **Silence** is the one to use in automations.
 3. The action returns its result as text, so a Shortcut can branch on it or send a notification.
 
 **Charging / scheduled auto-silence**
@@ -219,8 +219,9 @@ tonezero://silence
 tonezero://restore
 ```
 
-**Two things to know up front**
+**Three things to know up front**
 
+- **A system-level install is required.** Intents, Siri phrases and the `tonezero://` scheme are registered with iOS when the app is installed. Inside LiveContainer the app runs as a guest of the host and is never registered, so Shortcuts and Siri cannot see the three actions and the URL scheme will not open it — use the in-app buttons there.
 - These actions bring ToneZero **to the foreground**. A run is a tens-of-seconds device session; a background intent is killed after a few seconds and tears the tunnel down mid-transfer, so foreground is required — silent background silencing is not possible.
 - Wi-Fi, the **LocalDevVPN** loopback tunnel and an imported pairing file must be ready before the trigger. An automation can connect the VPN first.
 - During pairing the PIN is also posted as a **local notification**: you are inside Settings typing it, so the app screen is not visible. The first time asks for notification permission; denying it does not break pairing — the PIN still shows in the app.

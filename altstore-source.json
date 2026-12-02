@@ -21,6 +21,15 @@
       "category": "utilities",
       "versions": [
         {
+          "version": "2.0.10",
+          "buildVersion": "27",
+          "date": "2026-12-02T14:04:21Z",
+          "localizedDescription": "Unsigned build — sign it with your own certificate.\n\nRelease notes: https://github.com/GeekinGH/ToneZero/releases/tag/v2.0.10",
+          "downloadURL": "https://github.com/GeekinGH/ToneZero/releases/download/v2.0.10/ToneZero-v2.0.10-unsigned.ipa",
+          "size": 10272282,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "2.0.9",
           "buildVersion": "26",
           "date": "2026-12-02T12:40:51Z",

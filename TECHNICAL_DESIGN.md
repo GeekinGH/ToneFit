@@ -145,11 +145,11 @@ On iOS 26.4 and later, legacy Lockdown loopback connections also depend on the p
 
 <a id="patched-releases"></a>
 
-### 5.5 iOS 27.2 and later: Apple closed the channel
+### 5.5 iOS 27.2 beta 3 and later: Apple closed the channel
 
 Airlift can write outside Media because of three chained moves: a **relative symlink** goes into the archive, the first Book move lands it under Media (where the same relative path now points at the real directory), the second move sends the payload through that link to a place outside Media, and the third brings the file back for AFC to read. The destination check only compares the string prefix `/var/mobile/Media/`; it does not resolve what a link points at.
 
-From iOS 27.2 (build 24B119) both halves are closed, independently:
+**iOS 27.2 beta 1 (24B5084k) and beta 2 (24B5089g) still work.** From beta 3 (24B5099f) on, both halves are closed, independently. Final 27.2 (24B119) and 27.2.1 (24B156) are affected too:
 
 - `com.apple.streaming_zip_conduit` requires a link to **resolve inside the extraction root**: `../../../var/mobile/...` is materialised as a plain directory, absolute targets are rejected outright, and a root-level entry gets no parent traversal at all. `MAKE_LINK` returns not-supported on both `afc` and `house_arrest`, so a link cannot be created directly either.
 - The destination is standardised and then prefix-checked, and anything resolving outside Media **returns without moving and without an error**.
@@ -159,9 +159,9 @@ Both halves hurt us:
 - **Writes**: silence, restore, and the write-back that follows a read all use that link channel. Worse, `ATHostConnectionSendAssetCompleted` carries no per-asset result, so a caller that only checks for errors is told the write succeeded. The failure is silent.
 - **Reads**: a read is move-out, read, write-back. The move out uses a different gap (the source path accepts `..`). If that still works the file is left sitting in Media with the write-back impossible; if it no longer works, a failure partway through can still leave a moved file behind. Either way a tone is at risk.
 
-So ToneZero **refuses every device operation on these releases, reads included**: `SystemCompatibility.support` returns `.patched`, `prepareForOperation()` and the preview read return before any network check, the home screen shows a red card with no "continue anyway", and the wizard disables its step buttons.
+So ToneZero **refuses every device operation on these releases, reads included**: `SystemCompatibility.support` returns `.patched`, `prepareForOperation()` and the preview read return before any network check, the home screen shows a red card with no "continue anyway", and the wizard disables its step buttons. 27.2 beta 2 is exempt — all operations work there.
 
-The version is the only signal available: 27.2 beta 3, 27.2 final and 27.2.1 all report `27.2.0` to `ProcessInfo`. The build (`kern.osversion`, e.g. 24B119) is recorded once at launch for diagnostics and bug reports only.
+The version number cannot tell these releases apart: 27.2 beta 1, beta 2, beta 3, final and 27.2.1 all report `27.2.0` to `ProcessInfo`. The decision uses the build (`kern.osversion`) instead: only an exact match of `24B5084k` (beta 1) or `24B5089g` (beta 2) returns `.supported`; every other 27.2 build is `.patched`. The build is also recorded once at launch for logs and bug reports.
 
 **The only recovery path left**: change the system language once (Settings › General › Language & Region). iOS rebuilds the tone files itself, and that path goes through no exploit, so it still works on a patched release.
 

@@ -21,13 +21,27 @@ enum SystemSupport: Equatable {
 }
 
 /// Supported system range follows the airlift AirTraffic sandbox escape:
-/// iOS/iPadOS 18.0 through 27.1. From 27.2 the escape is closed.
+/// iOS/iPadOS 18.0 through 27.2 beta 2. Apple closed the escape in 27.2
+/// beta 3 and every release after it.
 enum SystemCompatibility {
+    /// The 27.2 builds where the escape still works — beta 1 and beta 2, the
+    /// range the upstream compatibility tables call "27.2 B2". All of them
+    /// report the same 27.2.0 version number as beta 3, RC and final, so the
+    /// build string is the only signal that separates them. Exact match on
+    /// purpose: beta 3 (24B5099f), beta 4 (24B5110a), RC (24B115), final
+    /// (24B119) and 27.2.1 (24B156) stay blocked.
+    private static let working27_2Builds: Set<String> = ["24B5084k", "24B5089g"]
+
     static var support: SystemSupport {
         let version = ProcessInfo.processInfo.operatingSystemVersion
         if version.majorVersion < 18 { return .knownUnsupported }
         if version.majorVersion > 27 { return .patched }
-        if version.majorVersion == 27, version.minorVersion >= 2 { return .patched }
+        if version.majorVersion == 27, version.minorVersion >= 2 {
+            if version.minorVersion == 2, let build = currentBuild, working27_2Builds.contains(build) {
+                return .supported
+            }
+            return .patched
+        }
         return .supported
     }
 
@@ -36,9 +50,10 @@ enum SystemCompatibility {
     /// is the one that refuses.
     static var isSupported: Bool { support == .supported }
 
-    /// Whether every device operation has to be refused. Version is the only
-    /// signal available: 27.2 beta 3, 27.2 final and 27.2.1 all report 27.2.0
-    /// to `ProcessInfo`, and all three are closed.
+    /// Whether every device operation has to be refused. The version number
+    /// alone cannot answer this: 27.2 beta 1/2 (open) and beta 3 / final /
+    /// 27.2.1 (closed) all report 27.2.0 to `ProcessInfo`, so `support`
+    /// compares the build as well.
     static var blocksOperations: Bool { support == .patched }
 
     /// On-device pairing (Settings › Developer Mode › Pair with ToneZero) is
@@ -48,10 +63,10 @@ enum SystemCompatibility {
         ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
     }
 
-    /// The OS build string, e.g. "24B119". Two releases inside one
-    /// major.minor are indistinguishable by version number — 27.2 beta 2 works
-    /// and 27.2 beta 3 does not — so the build is the only field that can
-    /// separate them in a bug report.
+    /// The OS build string, e.g. "24B119" or "24B5089g". Releases inside one
+    /// major.minor are indistinguishable by version number — 27.2 beta 1/2
+    /// work and beta 3 does not — so the build both drives `support` and is
+    /// the field a bug report needs.
     static var currentBuild: String? {
         var size = 0
         guard sysctlbyname("kern.osversion", nil, &size, nil, 0) == 0, size > 0 else {
@@ -77,7 +92,7 @@ enum SystemCompatibility {
     }
 
     static var supportedRangeDescription: String {
-        String(localized: "iOS/iPadOS 18.0–27.1")
+        String(localized: "iOS/iPadOS 18.0–27.2 beta 2")
     }
 
     /// Short status line shown in Settings next to the current version.

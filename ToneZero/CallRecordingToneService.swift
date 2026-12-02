@@ -159,6 +159,13 @@ private enum SilenceFingerprintCache {
 final class CallRecordingToneService: ObservableObject {
     static let shared = CallRecordingToneService()
 
+    /// Every device operation goes through this queue. A UI tap and a future
+    /// AppIntent can arrive together; each one moves the three tone files out
+    /// of their system folder and back, so two at once could move the same
+    /// file twice. Serializing them here keeps the single-writer invariant
+    /// without changing what any operation does once it starts.
+    private let operations = ToneOperationQueue()
+
     /// One tone read off the device for the preview screen. The bytes are kept
     /// so the caller can both measure and play the same copy — re-reading for
     /// playback would move the file out of place a second time.
@@ -653,6 +660,10 @@ final class CallRecordingToneService: ObservableObject {
     /// Keeping this action simply means the user can restore with one tap
     /// instead of going through Settings.
     func backupOriginalTones() async {
+        await operations.enqueue { await self.backupOriginalTonesBody() }
+    }
+
+    private func backupOriginalTonesBody() async {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
@@ -697,6 +708,10 @@ final class CallRecordingToneService: ObservableObject {
     }
 
     func applySilentTone() async {
+        await operations.enqueue { await self.applySilentToneBody() }
+    }
+
+    private func applySilentToneBody() async {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
@@ -817,6 +832,10 @@ final class CallRecordingToneService: ObservableObject {
     /// Still a manual action: the read channel moves each file out of place and
     /// back, so it must never run automatically or gate an operation.
     func verifyToneStatus() async {
+        await operations.enqueue { await self.verifyToneStatusBody() }
+    }
+
+    private func verifyToneStatusBody() async {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
@@ -940,6 +959,10 @@ final class CallRecordingToneService: ObservableObject {
     /// and refuses up front — with the reason — instead of running a read that
     /// cannot succeed when the network or the pairing is missing.
     func readTonesForPreview() async -> ToneReadout {
+        await operations.enqueue { await self.readTonesForPreviewBody() }
+    }
+
+    private func readTonesForPreviewBody() async -> ToneReadout {
         guard !isBusy else {
             return ToneReadout(
                 samples: [],
@@ -997,6 +1020,10 @@ final class CallRecordingToneService: ObservableObject {
     }
 
     func restoreSystemTone() async {
+        await operations.enqueue { await self.restoreSystemToneBody() }
+    }
+
+    private func restoreSystemToneBody() async {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
@@ -1375,6 +1402,10 @@ final class CallRecordingToneService: ObservableObject {
     /// read could not write (usually the tunnel dropped). It works entirely
     /// through the write channel: no read, so no further file is moved.
     func repairTonesFromBackup() async {
+        await operations.enqueue { await self.repairTonesFromBackupBody() }
+    }
+
+    private func repairTonesFromBackupBody() async {
         guard let notice = repairNotice else { return }
         guard !isBusy else { return }
         isBusy = true

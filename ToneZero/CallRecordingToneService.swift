@@ -788,7 +788,7 @@ final class CallRecordingToneService: ObservableObject {
                     )
                     do {
                         try await self.writeTones(current, using: backend)
-                    } catch rollbackError {
+                    } catch let rollbackError {
                         // Never swallow a failed rollback: the device may be
                         // left with a partially applied change, and reporting
                         // only the original error would hide that.
@@ -1083,7 +1083,7 @@ final class CallRecordingToneService: ObservableObject {
                     )
                     do {
                         try await self.writeTones(current, using: backend)
-                    } catch rollbackError {
+                    } catch let rollbackError {
                         // Never swallow a failed rollback: the device may be
                         // left with a partially applied change, and reporting
                         // only the original error would hide that.

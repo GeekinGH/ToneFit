@@ -149,6 +149,13 @@ enum ToneLoudnessMeter {
 
     // MARK: - AVAssetReader
 
+    /// Swift rejects a direct `as?` to a CoreFoundation type as "always
+    /// succeeds"; routing the cast through a generic keeps it conditional and
+    /// safe across both the macOS and iOS SDKs.
+    private static func safeCast<T>(_ value: Any) -> T? {
+        value as? T
+    }
+
     private static func readWithAssetReader(url: URL) -> ToneLoudness? {
         let asset = AVURLAsset(url: url)
         guard let track = asset.tracks(withMediaType: .audio).first,
@@ -209,8 +216,9 @@ enum ToneLoudnessMeter {
         // the timeline's time scale as the fallback rather than crash the
         // whole loudness measurement on an unexpected description.
         if let description = track.formatDescriptions.first,
-           let audio = description as? CMAudioFormatDescription,
-           let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(audio)?.pointee,
+           let format: CMFormatDescription = Self.safeCast(description),
+           CMFormatDescriptionGetMediaType(format) == kCMMediaType_Audio,
+           let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(format)?.pointee,
            asbd.mSampleRate > 0 {
             sampleRate = asbd.mSampleRate
         }

@@ -21,6 +21,15 @@
       "category": "utilities",
       "versions": [
         {
+          "version": "2.0.11",
+          "buildVersion": "28",
+          "date": "2026-12-02T16:10:25Z",
+          "localizedDescription": "Unsigned build — sign it with your own certificate.\n\nRelease notes: https://github.com/GeekinGH/ToneZero/releases/tag/v2.0.11",
+          "downloadURL": "https://github.com/GeekinGH/ToneZero/releases/download/v2.0.11/ToneZero-v2.0.11-unsigned.ipa",
+          "size": 10293922,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "2.0.10",
           "buildVersion": "27",
           "date": "2026-12-02T14:04:21Z",
@@ -189,15 +198,6 @@
           "localizedDescription": "Unsigned build — sign it with your own certificate.\n\nRelease notes: https://github.com/GeekinGH/ToneFit/releases/tag/v1.1.7",
           "downloadURL": "https://github.com/GeekinGH/ToneFit/releases/download/v1.1.7/ToneFit-v1.1.7-unsigned.ipa",
           "size": 13698850,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.1.6",
-          "buildVersion": "8",
-          "date": "2026-11-28T14:28:44Z",
-          "localizedDescription": "Corrects the pairing story. On-device pairing does work: the six-dot screen asks for the device unlock passcode, and only after that does the pairing code appear inside ToneFit. Also drops the stock orange glyph from the home screen and states what the app does in the title.\n\nUnsigned build — sign it with your own certificate.\n\nRelease notes: https://github.com/GeekinGH/ToneFit/releases/tag/v1.1.6",
-          "downloadURL": "https://github.com/GeekinGH/ToneFit/releases/download/v1.1.6/ToneFit-v1.1.6-unsigned.ipa",
-          "size": 13688142,
           "minOSVersion": "18.0"
         }
       ]

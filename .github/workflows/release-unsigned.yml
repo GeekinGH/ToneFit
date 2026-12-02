@@ -4,12 +4,14 @@ on:
   push:
     branches:
       - main
-    # The source file and the docs folder are excluded for a different reason:
-    # the release job rewrites altstore-source.json and commits it back, so a
-    # push of that file must never start another release.
-    #
-    # Documentation is excluded so that editing a README does not publish a
-    # release for a version that did not change.
+    # Publishing is gated on a v* tag below, not on this branch push. A push
+    # to main only builds, verifies and uploads an IPA artifact for private
+    # testing; it never creates a release or touches the AltStore source.
+    tags:
+      - "v*"
+    # Path filters are ignored for tag pushes by GitHub. These apply only to
+    # branch pushes, so editing docs or the generated source still runs the
+    # verification build without producing a release.
     paths-ignore:
       - "altstore-source.json"
       - "docs/**"
@@ -108,7 +110,24 @@ jobs:
           path: ${{ runner.temp }}/${{ steps.package.outputs.name }}.ipa
           retention-days: 30
 
+      # A tag named v2.0.9 must ship a binary whose version is 2.0.9. Without
+      # this check, a stale version in the project would publish under the
+      # wrong tag and overwrite an unrelated release — the exact failure this
+      # gate is meant to prevent.
+      - name: Verify tag matches packaged version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          APP_VERSION="${{ steps.package.outputs.version }}"
+          if [ "$TAG_VERSION" != "$APP_VERSION" ]; then
+            echo "tag is v$TAG_VERSION but the app is $APP_VERSION; refusing to publish" >&2
+            exit 1
+          fi
+          echo "tag v$TAG_VERSION matches app version $APP_VERSION"
+
       - name: Publish unsigned IPA to Releases
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.package.outputs.version }}
@@ -117,26 +136,20 @@ jobs:
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            v2.0.8 removes the backup gates added in v2.0.7. Repeated testing
-            showed that changing the system language once makes iOS regenerate
-            the original tones reliably, so a local copy is a convenience
-            rather than a precondition.
+            v2.0.9 is a maintenance release. No change to the silence logic,
+            backup policy or wizard — the tone behaviour is the same as v2.0.8.
 
-            - Check and preview no longer refuse to read just because there is
-              no backup. Nothing is blocked by a missing copy any more.
-            - The two "no originals" states, the one-time "silence anyway"
-              write and the backup import picker are gone. Inside container
-              loaders such as LiveContainer the picker's Open action never
-              completed, and no remaining operation depends on an import.
-            - Silence is still generated from each required original's exact
-              codec, rate, channels and duration. An unreadable required tone
-              still stops a write, and a language change is the documented way
-              to bring it back. The one-tap restore button stays on the home
-              screen for anyone who did save a backup.
-            - The setup wizard is five steps now: welcome, environment, pairing,
-              silence, finish. Check is an optional button on the finish page —
-              which was unreachable in the previous build, so its advice about
-              restarts had never actually been shown.
+            - Removed the last force cast in audio loudness measurement; an
+              unexpected track format now falls back to the timeline scale
+              instead of crashing.
+            - Backup migration and failed write rollbacks no longer fail
+              silently. A rollback that cannot restore the tones reports a
+              distinct error instead of being mistaken for the original one.
+            - The "already silent" result is now worded clearly as a no-op:
+              when the tones are already silent nothing is written and the
+              device is left untouched.
+            - Added localization and SwiftUI literal checks to CI so a missing
+              or mismatched translation fails the build before it ships.
 
             Upgrading from v2.0.0 keeps your backup and settings — the bundle ID
             is unchanged. Migrating from ToneFit still needs the one-time
@@ -154,10 +167,11 @@ jobs:
           fail_on_unmatched_files: true
 
       # Runs after the release so the download URL in the source already points
-      # at a published asset. The commit carries [skip ci] and the file sits in
-      # paths-ignore, so this cannot start another release.
+      # at a published asset. Both publishing steps are gated on a v* tag, so a
+      # plain push to main never reaches this step. The commit carries [skip ci]
+      # and the file sits in paths-ignore as a second line of defence.
       - name: Publish the AltStore source
-        if: success()
+        if: success() && startsWith(github.ref, 'refs/tags/v')
         run: |
           set -euo pipefail
 

@@ -86,7 +86,7 @@ architecture diagram above and is not repeated here.
 
 | | AirBeep | ToneZero |
 |---|---|---|
-| Silence source | Fixed files in app bundle (`*.caf` / `*.m4a`) | Generated on the device from the original tone, following ios-calltone-silence |
+| Silence source | Fixed files in app bundle (`*.caf` / `*.m4a`) | Generated on the device from the original tone, following the approach validated by ios-calltone-silence |
 | Format detection | None | Detects codec, sample rate, channels, frames at runtime |
 | Duration | Fixed by the bundled file | Matched to the original's duration / frames |
 | Languages / OS versions | Needs a silence file for each known asset | Same format first; same-spec fallback when that codec cannot be rebuilt |
@@ -299,8 +299,8 @@ The bundle ID is `com.tonezero.app`, separate from the old `com.tonefit.app`. Th
 
 ## 10. License and attribution
 
-Derived from [AirBeep](https://github.com/LinkPass888/AirBeep) (GPL-3.0). The original `LICENSE` is preserved. Credit to AirBeep, AirCard, AirliftSilence and Placard contributors for the pairing, tunnel, sandbox file-access work and the original disclosure-tone research. Dynamic on-device, spec-matched silence generation is based on [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence).
+Derived from [AirBeep](https://github.com/LinkPass888/AirBeep) (GPL-3.0). The original `LICENSE` is preserved. Credit to AirBeep, AirCard, AirliftSilence and Placard contributors for the pairing, tunnel, sandbox file-access work and the original disclosure-tone research. Dynamic on-device, spec-matched silence generation draws on the approach validated by [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence). Siri phrases, AppIntents, the URL scheme and the pairing-code notification are adapted from [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS) (MIT; full notice in `Vendor/AirliftSilence-iOS/LICENSE`).
 
 ToneZero's change is dynamic, spec-matched silence generation with an optional backup; iOS itself remains the ultimate source of the originals. Licensed under GPL-3.0 — see [LICENSE](LICENSE).
 
-Because the IPA gets forwarded, **Settings › About & License** inside the app also carries the AirBeep GPL attribution, the modification dates (first 2026-11-28, latest 2026-11-30), the no-warranty notice, the licence link, the GitHub repository / AltStore-SideStore source URLs, and a tappable note that on-device silence generation follows ios-calltone-silence. The full credit list and the issue 2 evidence are documented here.
+Because the IPA gets forwarded, **Settings › About & License** inside the app also carries the AirBeep GPL attribution, the modification dates (first 2026-11-28, latest 2026-11-30), the no-warranty notice, the licence link, the GitHub repository / AltStore-SideStore source URLs, a tappable note that on-device silence generation draws on the approach from ios-calltone-silence, and that the automation entry points are adapted from AirliftSilence-iOS (MIT) with a link to its licence. The full credit list and the issue 2 evidence are documented here.

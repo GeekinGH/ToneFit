@@ -58,6 +58,9 @@ struct ToneZeroRootView: View {
                 }
             }
         }
+        .onOpenURL { url in
+            handleIncomingURL(url)
+        }
         .onAppear {
             service.refresh()
             // First install opens the guided setup. It is skippable and never
@@ -353,6 +356,23 @@ struct ToneZeroRootView: View {
                 in: .rect(cornerRadius: 16)
             )
         }
+    }
+
+    /// Handles `tonezero://check`, `://silence`, and `://restore` from a hand-
+    /// written Shortcut, launcher or bookmark. Parsing is adapted from
+    /// AirliftSilence-iOS (`ContentView.handle`, MIT; full notice in
+    /// `Vendor/AirliftSilence-iOS/LICENSE`). Runs through the same service
+    /// bridge as the AppIntents, so it shares the serialization queue and the
+    /// app's preflight rules. Unknown actions are logged and ignored.
+    private func handleIncomingURL(_ url: URL) {
+        guard url.scheme?.lowercased() == "tonezero" else { return }
+        let name = (url.host ?? url.path.replacingOccurrences(of: "/", with: "")).lowercased()
+        guard let action = ToneZeroIntentAction(rawValue: name) else {
+            ToneZeroLog.shared.append("url: unknown action \(url.absoluteString)")
+            return
+        }
+        ToneZeroLog.shared.append("url: \(action.rawValue)")
+        Task { await service.runIntentAction(action) }
     }
 
     private func repairTitle(_ outcome: ToneRepairOutcome) -> LocalizedStringKey {

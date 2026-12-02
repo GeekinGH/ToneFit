@@ -12,12 +12,13 @@ ToneZero 用**根据设备本机原始提示音生成**的静音文件，静音 
 - **原件始终有退路**：静音件按设备上的原件规格生成，不会破坏通话录音。备份是可选的：存了就能一键恢复；没存也能改一次系统语言，让 iOS 重新生成原件。
 - **按波形检查**：检查时把文件解码成波形、测峰值，因此别的工具写的静音、重装前写的静音同样会被认出来。
 - **可选备份与恢复**：原件可复制到 App 的 Documents 目录，点一下写回。没有这份副本时，任何操作都不会被拦住。
+- **Siri、快捷指令与自动化**：检查／静音／恢复三个动作可从 Siri、快捷指令调用，也可配充电、定时自动复静；另有 `tonezero://check|silence|restore` URL Scheme。配对码会以本地通知显示。详见[使用指南](USER_GUIDE_zh-CN.md#siri-快捷指令与-url-scheme)。
 - **首次使用向导**：分步引导完成环境检查、配对、静音，最后可以选做一次检查。
 - **App 内法律与许可提示**：免责声明、GPLv3 署名、仓库与源地址随 App 一起分发，IPA 被转发也不会丢。
 
 ## 系统要求
 
-- **iPhone 或 iPad**，已验证范围为 **iOS/iPadOS 18.0 – 27.1**。从 **iOS 27.2** 起，Apple 关掉了本 App 依赖的 AirTraffic 文件通道：写向 Media 之外的操作会被静默跳过，符号链接也无法再暂存，因此 ToneZero 在该版本上拒绝所有设备操作。范围内未验证的版本仍只显示软警告，可点一次仅本次会话放行。
+- **iPhone 或 iPad**，支持范围为 **iOS/iPadOS 18.0 – 27.2 beta 2**。27.2 beta 1（`24B5084k`）与 beta 2（`24B5089g`）按构建号精确放行；从 beta 3（`24B5099f`）起，包括正式版 `24B119` 与 27.2.1 `24B156`，Apple 关掉了本 App 依赖的 AirTraffic 文件通道：写向 Media 之外的操作会被静默跳过，符号链接也无法再暂存，因此 ToneZero 在这些版本上拒绝所有设备操作。范围内未验证的更早版本仍只显示软警告，可点一次仅本次会话放行。
 - 每次提示音操作都需要 **Wi-Fi** 和已连接的**回环隧道（LocalDevVPN）**，不只是首次设置；LocalDevVPN 无法在蜂窝网络下工作。
 - 与 App **配对**：iOS 27+ 可在机上配对（设置 › 开发者模式）；否则用 [iloader](https://github.com/nab138/iloader) 或 [idevice_pair](https://github.com/jkcoxson/idevice_pair) 生成配对文件后导入。
 - 用自有证书侧载 **unsigned IPA**（SideStore、LiveContainer 等）。
@@ -50,7 +51,7 @@ ToneZero 用了新的 bundle id，iOS 会把它当成新 App。一次性交接�
 
 - **只静音开始与结束提示音**，长通话中途的周期性提示无法消除；可行办法是把单次录音控制在 4 分钟以内。[技术原因](TECHNICAL_DESIGN_zh-CN.md#系统卷与用户域)。
 - **重启手机或切换系统语言会恢复原件。** 重启后点检查并重新应用静音；ToneZero 会自己发现重启并在首页说明。
-- **更高版本的 iOS 可能关闭文件访问通道。** App 只警告、不硬禁用，能否读写由实际操作决定。
+- **更高版本的 iOS 可能关闭文件访问通道。** 从 iOS 27.2 beta 3 起通道已关闭，ToneZero 会硬拦所有设备操作；范围内未验证的更早版本只显示软警告，可点一次仅本次会话放行。
 - **法律提示。** 静音提示音后，对方将不再被告知通话正在录音。仅在法律允许且获得必要同意的前提下使用。这段提示也固定在 App 首页。
 
 ## 进一步阅读
@@ -62,4 +63,4 @@ ToneZero 用了新的 bundle id，iOS 会把它当成新 App。一次性交接�
 
 ## 许可与致谢
 
-本工程衍生自 [AirBeep](https://github.com/LinkPass888/AirBeep)（GPL-3.0），保留原始 `LICENSE`。动态生成本机同规格静音件参考自 [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence)。对 AirBeep、AirCard、AirliftSilence 与 Placard 贡献者的完整致谢见[技术设计](TECHNICAL_DESIGN_zh-CN.md#许可与致谢)及 App 内 **设置 › 关于与许可**。ToneZero 采用 GPL-3.0 许可，见 [LICENSE](LICENSE)。
+本工程衍生自 [AirBeep](https://github.com/LinkPass888/AirBeep)（GPL-3.0），保留原始 `LICENSE`。动态生成本机同规格静音件参考自 [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence)。Siri 短语、AppIntents、`tonezero://` URL Scheme 与配对码通知的实现改编自 [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS)（MIT；完整声明见 [Vendor/AirliftSilence-iOS/LICENSE](Vendor/AirliftSilence-iOS/LICENSE)）。对 AirBeep、AirCard、AirliftSilence 与 Placard 贡献者的完整致谢见[技术设计](TECHNICAL_DESIGN_zh-CN.md#许可与致谢)及 App 内 **设置 › 关于与许可**。ToneZero 采用 GPL-3.0 许可，见 [LICENSE](LICENSE)。

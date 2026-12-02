@@ -178,3 +178,51 @@ ToneZero uses a new bundle ID (`com.tonezero.app`), so iOS treats it as a new ap
 | Tapping Check twice does not read twice | A complete read is reused for ten minutes, and dropped by any write or when the app is reopened, so repeated checks and the preview do not move the files again for the same answer. |
 | Lost backups | Change the system language once (Settings › General › Language & Region). iOS regenerates the originals; back them up afterwards if you want one-tap restore. |
 | The periodic chime still sounds in a long call | That is expected. See [Technical Design](TECHNICAL_DESIGN.md#system-volume-vs-user-domain); record in segments under four minutes. |
+
+<a id="siri-shortcuts-and-url-scheme"></a>
+
+## 10. Siri, Shortcuts and the URL Scheme
+
+ToneZero exposes three device actions to Siri, Shortcuts and URLs. They run through the same queue and the same preflight as the on-screen buttons (Wi-Fi, loopback tunnel, pairing, system version), so a Shortcut can never collide with a screen tap.
+
+**The three actions**
+
+| Action | What it does | When to use it |
+|---|---|---|
+| **Check recording announcement** | Reads the tones back and measures the waveform; reports silent, audible or unreadable | Ask Siri for the current status |
+| **Silence call-recording announcement** | Generates a silent copy from each original and writes it | The action to call from an automation |
+| **Restore call-recording announcement** | Puts the originals back from the app's backup | When you want them back; with no backup it reports the originals are already in place |
+
+**Siri phrases** (both languages are registered; say either)
+
+- "Check the call-recording announcement in ToneZero" / "ToneZero 检查录音提示音"
+- "Silence the call-recording announcement in ToneZero" / "ToneZero 去掉录音提示音"
+- "Restore the call-recording announcement in ToneZero" / "ToneZero 恢复录音提示音"
+
+**Adding them in Shortcuts**
+
+1. Open **Shortcuts** → **+** → search for **ToneZero** or **recording announcement**.
+2. Pick **Silence call-recording announcement** (no parameters, best for automations) or **Recording announcement** (a Check / Silence / Restore menu, best for manual use).
+3. The action returns its result as text, so a Shortcut can branch on it or send a notification.
+
+**Charging / scheduled auto-silence**
+
+1. Shortcuts → **Automation** → **+** → choose **Charger** or **Time of Day** (e.g. 4 AM) → set **Run Immediately** and turn off **Ask Before Running**.
+2. Set the action to **ToneZero › Silence call-recording announcement**.
+3. Done — tones restored by the system get re-silenced on the next trigger.
+
+**URL scheme** (for "Open URL" launchers, bookmarks and similar)
+
+```
+tonezero://check
+tonezero://silence
+tonezero://restore
+```
+
+**Two things to know up front**
+
+- These actions bring ToneZero **to the foreground**. A run is a tens-of-seconds device session; a background intent is killed after a few seconds and tears the tunnel down mid-transfer, so foreground is required — silent background silencing is not possible.
+- Wi-Fi, the **LocalDevVPN** loopback tunnel and an imported pairing file must be ready before the trigger. An automation can connect the VPN first.
+- During pairing the PIN is also posted as a **local notification**: you are inside Settings typing it, so the app screen is not visible. The first time asks for notification permission; denying it does not break pairing — the PIN still shows in the app.
+
+The AppIntents, Siri phrases, URL scheme and pairing-code notification are adapted from [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS) (MIT; full notice in [Vendor/AirliftSilence-iOS/LICENSE](Vendor/AirliftSilence-iOS/LICENSE)).

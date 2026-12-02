@@ -135,6 +135,7 @@ final class PairingController: ObservableObject {
     func softCancel() {
         stopAdvertising()
         KeepAlive.shared.stopAll()
+        ToneZeroPinNotifier.clear()
         running = false
         pairingPIN = nil
         pairingStatus = "Cancelled"
@@ -150,6 +151,8 @@ final class PairingController: ObservableObject {
     func start() {
         stopAdvertising()
         KeepAlive.shared.stopAll()
+        ToneZeroPinNotifier.clear()
+        ToneZeroPinNotifier.requestAuthorization()
         running = true
         pairingPIN = nil
         pairingStatus = "Starting local host…"
@@ -237,6 +240,7 @@ final class PairingController: ObservableObject {
     private func finish(_ outcome: Outcome) {
         ToneZeroLog.shared.append("pairing: finished, restoring idle state")
         stopAdvertising()
+        ToneZeroPinNotifier.clear()
         // Keep background alive for 5s so iOS doesn't kill the app before user returns from Settings
         DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) { [weak self] in
             KeepAlive.shared.stopAll()
@@ -285,6 +289,10 @@ final class PairingController: ObservableObject {
     fileprivate func presentPin(_ pin: String) {
         pairingPIN = pin
         pairingStatus = "Enter PIN \(pin) in Settings › Privacy & Security › Developer Mode › Pair with ToneZero"
+        // The user is in Settings entering this code, so the app screen is not
+        // visible. Surface the PIN there too (regardless of notification
+        // authorization, which may have been denied).
+        ToneZeroPinNotifier.post(pin: pin)
         ToneZeroLog.shared.append(
             "pairing: PIN GENERATED (value withheld) — a client connected and the handshake reached the PIN stage"
         )

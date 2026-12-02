@@ -136,21 +136,24 @@ jobs:
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            v2.0.10 adds a serialization layer for device operations and
-            widens iOS 27.2 support. No change to the silence logic, backup
-            policy or wizard — the tone behaviour is the same as v2.0.9.
+            v2.0.11 adds Siri, Shortcuts and URL automation on top of the
+            serial operation queue from v2.0.10. No change to the silence
+            logic, backup policy or wizard — the tone behaviour is unchanged.
 
-            - Device operations (backup, silence, check, preview read, restore,
-              repair) now run through one serial queue, so a UI tap and a
-              future automation request can never collide. Each operation's
-              behaviour is unchanged.
-            - iOS 27.2 beta 1 (24B5084k) and beta 2 (24B5089g) are now
-              supported. Beta 3, RC, final 27.2 and 27.2.1 remain refused —
-              the decision uses the exact OS build, since both open and closed
-              releases report 27.2.0.
-            - Documentation and the supported-range wording were updated to
-              match. Localization and SwiftUI literal checks from v2.0.9 still
-              guard the build.
+            - Three AppIntents (Check / Silence / Restore) with Chinese and
+              English Siri phrases. They run through the same queue and the
+              same preflight as the on-screen buttons, and bring the app to
+              the foreground because a background run is killed mid-transfer.
+            - `tonezero://check`, `://silence` and `://restore` for launchers
+              and hand-written Shortcuts.
+            - The pairing PIN is now posted as a local notification, since
+              the user is inside Settings entering it and cannot see the app.
+              Denying notification permission does not affect pairing.
+            - AppIntents, Siri, URL scheme and notification pattern are adapted
+              from AirliftSilence-iOS (MIT); full notice in
+              Vendor/AirliftSilence-iOS/LICENSE and credited in the app.
+            - The user guide explains how to set up charging / scheduled
+              auto-silence and what prerequisites must be ready.
 
             Upgrading from v2.0.0 keeps your backup and settings — the bundle ID
             is unchanged. Migrating from ToneFit still needs the one-time

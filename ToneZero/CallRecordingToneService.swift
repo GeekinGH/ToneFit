@@ -155,6 +155,19 @@ private enum SilenceFingerprintCache {
     }
 }
 
+/// The three device actions that Siri, Shortcuts and `tonezero://` can invoke.
+/// Kept framework-free so the service does not import AppIntents.
+enum ToneZeroIntentAction: String, Sendable {
+    case check, silence, restore
+}
+
+/// What one intent run reports back to the caller. `summary` is a single line
+/// suitable for Siri's spoken dialog and a Shortcut's text result.
+struct ToneZeroIntentOutcome: Sendable {
+    let ok: Bool
+    let summary: String
+}
+
 @MainActor
 final class CallRecordingToneService: ObservableObject {
     static let shared = CallRecordingToneService()
@@ -709,6 +722,34 @@ final class CallRecordingToneService: ObservableObject {
 
     func applySilentTone() async {
         await operations.enqueue { await self.applySilentToneBody() }
+    }
+
+    /// Single entry point for AppIntents and `tonezero://`.
+    ///
+    /// The public operations are fire-and-forget: they write their result into
+    /// `@Published` state for the UI. An intent instead needs one line back to
+    /// speak, so this clears the sticky feedback, runs the same body, and reads
+    /// the result — all inside one queue slot. It deliberately calls the
+    /// `*Body` methods directly rather than the public wrappers: nesting
+    /// `enqueue` inside `enqueue` would deadlock the chain. The body's own
+    /// `isBusy` guard, preflight and rollback are untouched.
+    func runIntentAction(_ action: ToneZeroIntentAction) async -> ToneZeroIntentOutcome {
+        await operations.enqueue {
+            self.lastError = nil
+            self.successMessage = nil
+            self.verificationMessage = nil
+            switch action {
+            case .check: await self.verifyToneStatusBody()
+            case .silence: await self.applySilentToneBody()
+            case .restore: await self.restoreSystemToneBody()
+            }
+            if let error = self.lastError {
+                return ToneZeroIntentOutcome(ok: false, summary: error)
+            }
+            let message = self.successMessage ?? self.verificationMessage
+                ?? String(localized: "The action completed.")
+            return ToneZeroIntentOutcome(ok: true, summary: message)
+        }
     }
 
     private func applySilentToneBody() async {

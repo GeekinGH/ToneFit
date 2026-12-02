@@ -273,7 +273,7 @@
 "ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change %@, latest changes %@." = "ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change %@, latest changes %@.";
 "This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence." = "This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence.";
 "Read the GPL-3.0 licence" = "Read the GPL-3.0 licence";
-"Dynamic, on-device silence generation follows ios-calltone-silence: it reads this device's original tone and makes a matching silent one." = "Dynamic, on-device silence generation follows ios-calltone-silence: it reads this device's original tone and makes a matching silent one.";
+"Dynamic, on-device silence generation draws on the approach from ios-calltone-silence: it reads this device's original tone and makes a matching silent one." = "Dynamic, on-device silence generation draws on the approach from ios-calltone-silence: it reads this device's original tone and makes a matching silent one.";
 "ios-calltone-silence reference" = "ios-calltone-silence reference";
 "GitHub repository" = "GitHub repository";
 "Source code and releases. If you received this IPA from someone else, this is where updates come from." = "Source code and releases. If you received this IPA from someone else, this is where updates come from.";
@@ -331,3 +331,18 @@
 "This writes silent tone files into the system recording-tone folder and overwrites what is there now. If you saved a backup you can restore with one tap; otherwise iOS rebuilds the originals after a system language change." = "This writes silent tone files into the system recording-tone folder and overwrites what is there now. If you saved a backup you can restore with one tap; otherwise iOS rebuilds the originals after a system language change.";
 "ToneZero silences the two beeps iOS plays when a call recording starts and ends. Recording itself keeps working. Saving a backup is optional: it gives you a one-tap restore, but changing the system language once also brings the originals back." = "ToneZero silences the two beeps iOS plays when a call recording starts and ends. Recording itself keeps working. Saving a backup is optional: it gives you a one-tap restore, but changing the system language once also brings the originals back.";
 "ToneZero writes silent files matched to the originals' format and length. A backup is optional — it gives you a one-tap restore. Without one, change the system language once to get the originals back." = "ToneZero writes silent files matched to the originals' format and length. A backup is optional — it gives you a one-tap restore. Without one, change the system language once to get the originals back.";
+"Intent action" = "Intent action";
+"Recording announcement" = "Recording announcement";
+"Checks, silences or restores the call-recording announcement. Needs the loopback tunnel connected and a pairing file imported." = "Checks, silences or restores the call-recording announcement. Needs the loopback tunnel connected and a pairing file imported.";
+"Silence call-recording announcement" = "Silence call-recording announcement";
+"Generates a silent copy of each recording tone from the original and writes it to the device." = "Generates a silent copy of each recording tone from the original and writes it to the device.";
+"Restore call-recording announcement" = "Restore call-recording announcement";
+"Restores the original recording tones from the app's backup." = "Restores the original recording tones from the app's backup.";
+"The action completed." = "The action completed.";
+"Silence announcement" = "Silence announcement";
+"Restore announcement" = "Restore announcement";
+"Pairing code %@" = "Pairing code %@";
+"Enter it in Settings › Privacy & Security › Developer Mode › Pair with ToneZero" = "Enter it in Settings › Privacy & Security › Developer Mode › Pair with ToneZero";
+"Siri phrases, AppIntents, the tonezero URL scheme and the pairing-code notification are adapted from AirliftSilence-iOS (MIT)." = "Siri phrases, AppIntents, the tonezero URL scheme and the pairing-code notification are adapted from AirliftSilence-iOS (MIT).";
+"AirliftSilence-iOS reference" = "AirliftSilence-iOS reference";
+"AirliftSilence-iOS MIT license" = "AirliftSilence-iOS MIT license";

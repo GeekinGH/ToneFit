@@ -18,6 +18,8 @@ struct ToneZeroAboutView: View {
     private let sourceURL = "https://raw.githubusercontent.com/GeekinGH/ToneZero/main/altstore-source.json"
     private let licenseURL = "https://github.com/GeekinGH/ToneZero/blob/main/LICENSE"
     private let referenceURL = "https://github.com/jiutinglifeng/ios-calltone-silence"
+    private let automationReferenceURL = "https://github.com/YiHoooong/AirliftSilence-iOS"
+    private let automationLicenseURL = "https://github.com/YiHoooong/AirliftSilence-iOS/blob/main/LICENSE"
 
     /// GPL-3.0 §5(a) asks a modified version to state that it was modified and
     /// to give a relevant date. Those dates belong to the build, not to the
@@ -161,9 +163,16 @@ struct ToneZeroAboutView: View {
                             Revision.latestChange
                         ))
                         Text("This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence.")
-                        Text("Dynamic, on-device silence generation follows ios-calltone-silence: it reads this device's original tone and makes a matching silent one.")
+                        Text("Dynamic, on-device silence generation draws on the approach from ios-calltone-silence: it reads this device's original tone and makes a matching silent one.")
                         if let url = URL(string: referenceURL) {
                             Link("ios-calltone-silence reference", destination: url)
+                        }
+                        Text("Siri phrases, AppIntents, the tonezero URL scheme and the pairing-code notification are adapted from AirliftSilence-iOS (MIT).")
+                        if let url = URL(string: automationReferenceURL) {
+                            Link("AirliftSilence-iOS reference", destination: url)
+                        }
+                        if let url = URL(string: automationLicenseURL) {
+                            Link("AirliftSilence-iOS MIT license", destination: url)
                         }
                         if let url = URL(string: licenseURL) {
                             Link("Read the GPL-3.0 licence", destination: url)

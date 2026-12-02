@@ -178,3 +178,51 @@ ToneZero 用了新的 bundle id（`com.tonezero.app`），iOS 会把它当成新
 | 连续点两次检查不会读两次 | 完整的读取结果会复用十分钟，任何写入或每次重新打开 App 都会立即作废，所以重复检查和试听不会为同一个答案再搬一遍文件。 |
 | 备份丢失 | 改一次系统语言（设置 › 通用 › 语言与地区），iOS 会重新生成原件。想一键恢复的话，回来后再备份一次。 |
 | 长通话中周期性提示仍响 | 这是预期行为，见[技术设计](TECHNICAL_DESIGN_zh-CN.md#系统卷与用户域)；把单次录音控制在 4 分钟以内。 |
+
+<a id="siri-快捷指令与-url-scheme"></a>
+
+## 10. Siri、快捷指令与 URL Scheme
+
+ToneZero 提供三个设备动作，可以从 Siri、快捷指令或 URL 触发。它们和界面上的按钮走同一条队列与同一套前置检查（Wi-Fi、回环隧道、配对、系统版本），不会并发改同一批文件。
+
+**三个动作**
+
+| 动作 | 作用 | 什么时候用 |
+|---|---|---|
+| **检查录音提示音** | 读回并测量波形，报告是静音、有声还是无法读取 | Siri 问一句当前状态 |
+| **静音通话录音提示音** | 按原件规格动态生成静音件并写入 | 自动化里调用这个 |
+| **恢复通话录音提示音** | 从 App 备份放回原件 | 想恢复时；没有备份会提示原件已在位 |
+
+**Siri 短语**（中英都已注册，说其中一句即可）
+
+- “ToneZero 检查录音提示音” / “Check the call-recording announcement in ToneZero”
+- “ToneZero 去掉录音提示音” / “Silence the call-recording announcement in ToneZero”
+- “ToneZero 恢复录音提示音” / “Restore the call-recording announcement in ToneZero”
+
+**在快捷指令里添加**
+
+1. 打开 **快捷指令** App → 右上角 **+** → 搜索动作 **ToneZero** 或 **录音提示音**。
+2. 选 **静音通话录音提示音**（无参数，适合自动化）或 **录音提示音**（带 Check / Silence / Restore 菜单，适合手动）。
+3. 动作会把结果作为文字返回，可据此分支或发通知。
+
+**充电 / 定时自动复静**
+
+1. 快捷指令 → **自动化** → **+** → 选 **充电器** 或 **特定时间**（如凌晨 4 点）→ 设为 **立即运行**，关闭 **运行前询问**。
+2. 动作选 **ToneZero › 静音通话录音提示音**。
+3. 完成后：被系统还原的提示音会在触发时自动补静。
+
+**URL Scheme**（给只能“打开 URL”的场景，如启动器、书签）
+
+```
+tonezero://check
+tonezero://silence
+tonezero://restore
+```
+
+**两点要提前知道**
+
+- 这三个动作运行时会把 ToneZero **切到前台**。一次操作是几十秒的设备会话，后台运行会被系统掐断、隧道断在半路，所以前台是必须的——不能“无感”后台静音。
+- 触发前需已连接 Wi-Fi 与 **LocalDevVPN** 回环隧道，并已导入配对文件。自动化里可在动作前加一步打开 VPN（Siri/快捷指令自动化里可安排）。
+- 配对时配对码会以**本地通知**显示：你当时正在“设置”里输码，看不到 App 屏幕。首次会询问通知权限；拒绝也不影响配对，配对码仍显示在 App 内。
+
+自动化入口的 AppIntents / Siri / URL Scheme / 配对码通知实现改编自 [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS)（MIT；完整声明见 [Vendor/AirliftSilence-iOS/LICENSE](Vendor/AirliftSilence-iOS/LICENSE)）。

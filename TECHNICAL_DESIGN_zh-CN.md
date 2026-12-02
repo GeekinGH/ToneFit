@@ -297,8 +297,8 @@ bundle id 为 `com.tonezero.app`，与旧的 `com.tonefit.app` 不同。构建�
 
 ## 10. 许可与致谢
 
-本工程衍生自 [AirBeep](https://github.com/LinkPass888/AirBeep)（GPL-3.0），保留原始 `LICENSE`。感谢 AirBeep、AirCard、AirliftSilence 与 Placard 贡献者在配对、隧道、沙盒文件访问以及录音提示音研究方面的工作。动态生成本机同规格静音件参考自 [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence)。
+本工程衍生自 [AirBeep](https://github.com/LinkPass888/AirBeep)（GPL-3.0），保留原始 `LICENSE`。感谢 AirBeep、AirCard、AirliftSilence 与 Placard 贡献者在配对、隧道、沙盒文件访问以及录音提示音研究方面的工作。动态生成本机同规格静音件参考自 [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence)。Siri 短语、AppIntents、URL Scheme 与配对码通知的实现改编自 [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS)（MIT；完整声明见 `Vendor/AirliftSilence-iOS/LICENSE`）。
 
 ToneZero 的改动是动态的同规格静音生成加一份可选备份；原件最终仍由 iOS 自己提供。项目采用 GPL-3.0 许可，见 [LICENSE](LICENSE)。
 
-由于 IPA 会被转发，App 内 **设置 › 关于与许可** 也写明了基于 AirBeep 的 GPL 署名、修改日期（首次 2026-11-28，最近 2026-11-30）、无担保声明、许可证链接、GitHub 仓库与 AltStore/SideStore 源地址，以及“本机动态静音件参考自 ios-calltone-silence”的可点链接。完整致谢与 issue 2 的验证细节仍以本页为准。
+由于 IPA 会被转发，App 内 **设置 › 关于与许可** 也写明了基于 AirBeep 的 GPL 署名、修改日期（首次 2026-11-28，最近 2026-11-30）、无担保声明、许可证链接、GitHub 仓库与 AltStore/SideStore 源地址、“本机动态静音件参考自 ios-calltone-silence”的可点链接，以及自动化入口改编自 AirliftSilence-iOS（MIT）并附其许可链接的说明。完整致谢与 issue 2 的验证细节仍以本页为准。

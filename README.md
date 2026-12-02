@@ -12,12 +12,13 @@ ToneZero silences iPhone/iPad call-recording disclosure tones with silence gener
 - **Originals stay recoverable.** Silence is generated from the tone on the device, so its format and length stay compatible with call recording. A backup is optional: save one for one-tap restore, or change the system language once and iOS rebuilds the originals.
 - **Waveform-based check.** Check decodes the files and measures the peak level, so silence from another tool or an earlier install is recognized too.
 - **Optional backup and restore.** The originals can be copied into the app's Documents directory and written back with one tap. Nothing is blocked when that copy is missing.
+- **Siri, Shortcuts and automation.** Check / silence / restore can be called from Siri or Shortcuts, including charging and scheduled auto-silence, plus a `tonezero://check|silence|restore` URL scheme. The pairing PIN is posted as a local notification. See the [user guide](USER_GUIDE.md#siri-shortcuts-and-url-scheme).
 - **First-run wizard.** A short setup guide walks through environment, pairing and silencing, with an optional check at the end.
 - **In-app legal and license notice.** The disclaimer, GPLv3 attribution, repository and source URLs stay with the app even when the IPA is forwarded.
 
 ## Requirements
 
-- **iPhone or iPad**; verified range is **iOS/iPadOS 18.0 – 27.1**. From **iOS 27.2** Apple closed the AirTraffic file boundary this app depends on: writes outside Media are silently skipped and a symlink can no longer be staged, so ToneZero refuses every device operation there. Releases it has not tested below that range still only show a soft warning you can dismiss for the session.
+- **iPhone or iPad**; supported range is **iOS/iPadOS 18.0 – 27.2 beta 2**. iOS 27.2 beta 1 (`24B5084k`) and beta 2 (`24B5089g`) are allowed by exact build match. From beta 3 (`24B5099f`) on — including the final `24B119` and 27.2.1 `24B156` — Apple closed the AirTraffic file boundary this app depends on: writes outside Media are silently skipped and a symlink can no longer be staged, so ToneZero refuses every device operation there. Other releases below beta 3 that it has not tested still only show a soft warning you can dismiss for the session.
 - **Wi-Fi** and a connected **loopback tunnel (LocalDevVPN)** for every tone operation, not just setup. LocalDevVPN does not work over cellular.
 - **Pairing** with the app. On iOS 27+ you can pair on the device (Settings › Developer Mode); otherwise import a pairing file generated with [iloader](https://github.com/nab138/iloader) or [idevice_pair](https://github.com/jkcoxson/idevice_pair).
 - An **unsigned IPA** sideloaded with your own certificate (SideStore, LiveContainer, etc.).
@@ -50,7 +51,7 @@ ToneZero uses a new bundle ID, so iOS treats it as a new app. See [Migrating fro
 
 - **Only the start and stop tones are silenced.** The periodic reminder during long calls cannot be removed; the practical workaround is to record in segments shorter than four minutes. [Technical detail](TECHNICAL_DESIGN.md#system-volume-vs-user-domain).
 - **Reboots and language changes restore the originals.** After a reboot, check and reapply the silence. ToneZero detects the restart and says so on the home screen.
-- **Newer iOS versions may close the file-access path.** The app warns but does not hard-block them; real operations decide whether the tones are reachable.
+- **Newer iOS versions may close the file-access path.** From iOS 27.2 beta 3 onward the path is closed and ToneZero hard-blocks every device operation; on untested earlier releases it only warns and lets you continue for the session.
 - **Legal notice.** Removing the disclosure tone means the other party is no longer notified that the call is being recorded. Use only where permitted by law and with the required consent. The same notice is fixed on the app's home screen.
 
 ## Learn more
@@ -61,4 +62,4 @@ ToneZero uses a new bundle ID, so iOS treats it as a new app. See [Migrating fro
 
 ## License and attribution
 
-Derived from [AirBeep](https://github.com/LinkPass888/AirBeep) (GPL-3.0). The original `LICENSE` is preserved. Dynamic on-device, spec-matched silence generation is based on [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence). Full credit to AirBeep, AirCard, AirliftSilence and Placard contributors is in [Technical Design](TECHNICAL_DESIGN.md#license-and-attribution) and in **Settings › About & License** inside the app. ToneZero is licensed under GPL-3.0 — see [LICENSE](LICENSE).
+Derived from [AirBeep](https://github.com/LinkPass888/AirBeep) (GPL-3.0). The original `LICENSE` is preserved. Dynamic on-device, spec-matched silence generation draws on the approach validated by [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence). Siri phrases, AppIntents, the `tonezero://` URL scheme and the pairing-code notification are adapted from [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS) (MIT; full notice in [Vendor/AirliftSilence-iOS/LICENSE](Vendor/AirliftSilence-iOS/LICENSE)). Full credit to AirBeep, AirCard, AirliftSilence and Placard contributors is in [Technical Design](TECHNICAL_DESIGN.md#license-and-attribution) and in **Settings › About & License** inside the app. ToneZero is licensed under GPL-3.0 — see [LICENSE](LICENSE).

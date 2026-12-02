@@ -14,9 +14,11 @@ import Foundation
 // MARK: - Action parameter
 
 /// Makes the action a pickable menu in Shortcuts instead of a typed string.
-/// The cases mirror `ToneZeroIntentAction` in the service; the two enums are
-/// kept separate so the service does not import AppIntents.
-extension ToneZeroIntentAction: AppEnum {
+/// `nonisolated` is required because this project defaults to MainActor
+/// isolation, while AppIntents requires a non-isolated conformance for its
+/// `Sendable` requirements. `CaseIterable.allCases` is synthesised in the
+/// enum's own file (see `CallRecordingToneService.swift`).
+extension ToneZeroIntentAction: nonisolated AppEnum {
     public static var typeDisplayRepresentation: TypeDisplayRepresentation {
         TypeDisplayRepresentation(
             name: LocalizedStringResource("Intent action")

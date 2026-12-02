@@ -156,8 +156,11 @@ private enum SilenceFingerprintCache {
 }
 
 /// The three device actions that Siri, Shortcuts and `tonezero://` can invoke.
-/// Kept framework-free so the service does not import AppIntents.
-enum ToneZeroIntentAction: String, Sendable {
+/// `CaseIterable` is declared here, in the enum's own file, so Swift synthesises
+/// `allCases` locally — the `AppEnum` conformance lives in another file, where
+/// automatic synthesis is not allowed. Kept framework-free so the service does
+/// not import AppIntents.
+enum ToneZeroIntentAction: String, CaseIterable, Sendable {
     case check, silence, restore
 }
 

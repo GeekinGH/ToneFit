@@ -33,6 +33,7 @@
 "This build is missing AirLift file access support." = "This build is missing AirLift file access support.";
 "AirLift operation failed: %@" = "AirLift operation failed: %@";
 "Could not read %@: %@" = "Could not read %@: %@";
+"The change failed, and ToneZero could not put the tones it had just read back: %@. Check tone status; if a tone is missing, change the system language once so iOS regenerates the originals." = "The change failed, and ToneZero could not put the tones it had just read back: %@. Check tone status; if a tone is missing, change the system language once so iOS regenerates the originals.";
 "The bundled silent tones are missing." = "The bundled silent tones are missing.";
 "Could not verify %@ after writing." = "Could not verify %@ after writing.";
 "Airlift Setup" = "Airlift Setup";
@@ -90,7 +91,7 @@
 "Restore original tone" = "Restore original tone";
 "Backing up original call recording tones" = "Backing up original tones. Do not exit the app.";
 "The original recording tones were backed up. You can silence them now." = "The original recording tones were backed up. You can silence them now.";
-"The recording tones are already silent." = "The recording tones are already silent.";
+"The recording tones are already silent." = "No change was made: the recording tones are already silent, so nothing was written to the device.";
 "The recording tones were silenced." = "The recording tones were silenced.";
 "The original recording tones are already in place." = "The original recording tones are already in place.";
 "The original recording tones were restored." = "The original recording tones were restored.";

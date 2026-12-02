@@ -40,6 +40,10 @@ enum CallRecordingToneError: LocalizedError {
     case unsupportedTone(String, String)
     /// A read moved the tone out of its system folder and did not put it back.
     case toneLeftInMedia(String, ToneRepairOutcome)
+    /// A write failed and putting the tones we had just read back failed too.
+    /// Different from `toneLeftInMedia`: that repair card describes a read
+    /// problem and offers a backup write-back, which would be misleading here.
+    case rollbackFailed(String)
 
     var errorDescription: String? {
         switch self {
@@ -70,6 +74,8 @@ enum CallRecordingToneError: LocalizedError {
             case .writeBackFailed:
                 String(format: String(localized: "Reading %@ left it outside its system folder, and putting the backup copy back failed as well. Connect LocalDevVPN and try the repair again, or change the system language once to have iOS regenerate the tones."), name)
             }
+        case .rollbackFailed(let reason):
+            String(format: String(localized: "The change failed, and ToneZero could not put the tones it had just read back: %@. Check tone status; if a tone is missing, change the system language once so iOS regenerates the originals."), reason)
         }
     }
 }
@@ -331,21 +337,39 @@ final class CallRecordingToneService: ObservableObject {
         guard fm.fileExists(atPath: legacy.path) else { return }
 
         if !fm.fileExists(atPath: current.path) {
-            try? fm.moveItem(at: legacy, to: current)
-            if fm.fileExists(atPath: current.path) {
+            do {
+                try fm.moveItem(at: legacy, to: current)
                 ToneZeroLog.shared.append("backup: migrated legacy backup folder to ToneZeroBackups")
+            } catch {
+                ToneZeroLog.shared.append(
+                    "backup: legacy folder migration failed — \(error.localizedDescription)"
+                )
             }
             return
         }
 
         // Both folders exist: fill only missing names, never overwrite a
         // newer backup that ToneZero already wrote.
-        try? fm.createDirectory(at: current, withIntermediateDirectories: true)
+        do {
+            try fm.createDirectory(at: current, withIntermediateDirectories: true)
+        } catch {
+            ToneZeroLog.shared.append(
+                "backup: could not open backup folder — \(error.localizedDescription)"
+            )
+            return
+        }
         for name in ["StartDisclosureWithTone.m4a", "StartDisclosure.caf", "StopDisclosure.caf"] {
             let from = legacy.appending(path: name)
             let to = current.appending(path: name)
             guard fm.fileExists(atPath: from.path), !fm.fileExists(atPath: to.path) else { continue }
-            try? fm.copyItem(at: from, to: to)
+            do {
+                try fm.copyItem(at: from, to: to)
+                ToneZeroLog.shared.append("backup: migrated legacy \(name)")
+            } catch {
+                ToneZeroLog.shared.append(
+                    "backup: could not migrate legacy \(name) — \(error.localizedDescription)"
+                )
+            }
         }
     }()
 
@@ -759,7 +783,19 @@ final class CallRecordingToneService: ObservableObject {
                     }
                     ToneZeroLog.shared.append("applySilentTone: success")
                 } catch {
-                    try? await self.writeTones(current, using: backend)
+                    ToneZeroLog.shared.append(
+                        "operation failed, rolling back: \(error.localizedDescription)"
+                    )
+                    do {
+                        try await self.writeTones(current, using: backend)
+                    } catch rollbackError {
+                        // Never swallow a failed rollback: the device may be
+                        // left with a partially applied change, and reporting
+                        // only the original error would hide that.
+                        let reason = rollbackError.localizedDescription
+                        ToneZeroLog.shared.append("rollback failed: \(reason)")
+                        throw CallRecordingToneError.rollbackFailed(reason)
+                    }
                     throw error
                 }
             } catch {
@@ -1042,7 +1078,19 @@ final class CallRecordingToneService: ObservableObject {
                     )
                     ToneZeroLog.shared.append("restoreSystemTone: success")
                 } catch {
-                    try? await self.writeTones(current, using: backend)
+                    ToneZeroLog.shared.append(
+                        "operation failed, rolling back: \(error.localizedDescription)"
+                    )
+                    do {
+                        try await self.writeTones(current, using: backend)
+                    } catch rollbackError {
+                        // Never swallow a failed rollback: the device may be
+                        // left with a partially applied change, and reporting
+                        // only the original error would hide that.
+                        let reason = rollbackError.localizedDescription
+                        ToneZeroLog.shared.append("rollback failed: \(reason)")
+                        throw CallRecordingToneError.rollbackFailed(reason)
+                    }
                     throw error
                 }
             } catch {
@@ -1158,7 +1206,7 @@ final class CallRecordingToneService: ObservableObject {
         // tone left outside its folder: the repair card says what to do.
         case .toneReadFailed, .missingTone, .invalidToneBundle,
              .verificationFailed, .languageRestoreRequired,
-             .unsupportedTone, .toneLeftInMedia:
+             .unsupportedTone, .toneLeftInMedia, .rollbackFailed:
             return false
         }
     }

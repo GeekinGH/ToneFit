@@ -33,6 +33,7 @@
 "This build is missing AirLift file access support." = "当前版本缺少 AirLift 文件访问支持。";
 "AirLift operation failed: %@" = "AirLift 操作失败：%@";
 "Could not read %@: %@" = "无法读取 %@：%@";
+"The change failed, and ToneZero could not put the tones it had just read back: %@. Check tone status; if a tone is missing, change the system language once so iOS regenerates the originals." = "修改失败，且 ToneZero 无法把刚读出的提示音写回：%@。请检查提示音状态；若有文件缺失，更改一次系统语言让 iOS 重新生成原件。";
 "The bundled silent tones are missing." = "应用内置的静音文件缺失。";
 "Could not verify %@ after writing." = "写入后无法校验 %@。";
 "Airlift Setup" = "Airlift 设置";
@@ -90,7 +91,7 @@
 "Restore original tone" = "恢复原始提示音";
 "Backing up original call recording tones" = "正在备份原始提示音，请不要退出软件";
 "The original recording tones were backed up. You can silence them now." = "原始录音提示音已备份，现在可以将它们静音。";
-"The recording tones are already silent." = "录音提示音当前已是静音。";
+"The recording tones are already silent." = "本次没有写入：系统里的录音提示音本来就已经是静音，设备未被改动。";
 "The recording tones were silenced." = "录音提示音已静音。";
 "The original recording tones are already in place." = "当前已是原始录音提示音。";
 "The original recording tones were restored." = "原始录音提示音已恢复。";

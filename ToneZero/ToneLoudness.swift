@@ -204,12 +204,15 @@ enum ToneLoudnessMeter {
         guard count > 0 else { return nil }
 
         var sampleRate = Double(track.naturalTimeScale)
-        if let description = track.formatDescriptions.first {
-            let audio = description as! CMAudioFormatDescription
-            if let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(audio)?.pointee,
-               asbd.mSampleRate > 0 {
-                sampleRate = asbd.mSampleRate
-            }
+        // A track's format descriptions are not guaranteed to be audio — a
+        // video or caption track on the same asset would also land here. Keep
+        // the timeline's time scale as the fallback rather than crash the
+        // whole loudness measurement on an unexpected description.
+        if let description = track.formatDescriptions.first,
+           let audio = description as? CMAudioFormatDescription,
+           let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(audio)?.pointee,
+           asbd.mSampleRate > 0 {
+            sampleRate = asbd.mSampleRate
         }
 
         var seconds = CMTimeGetSeconds(asset.duration)

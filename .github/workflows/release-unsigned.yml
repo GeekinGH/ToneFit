@@ -53,6 +53,11 @@ jobs:
       - name: Verify Airlift artifacts
         run: bash scripts/verify-airlift.sh
 
+      - name: Verify localization catalogs
+        run: |
+          python3 scripts/check-localization.py
+          python3 scripts/check-swift-strings.py
+
       - name: Build unsigned archive
         run: |
           xcodebuild archive \

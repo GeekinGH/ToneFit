@@ -295,8 +295,15 @@ final class ToneZeroStatusStore: ObservableObject {
     }
 
     private func save() {
-        guard let data = try? Self.encoder.encode(record) else { return }
-        try? data.write(to: Self.fileURL, options: .atomic)
+        // A failed journal write silently disabled restart detection and the
+        // event history. Keep the in-memory state either way, but leave a
+        // trace so a broken Documents folder is visible in the exported log.
+        do {
+            let data = try Self.encoder.encode(record)
+            try data.write(to: Self.fileURL, options: .atomic)
+        } catch {
+            ToneZeroLog.shared.append("status: could not save journal — \(error.localizedDescription)")
+        }
     }
 
     private static let encoder: JSONEncoder = {

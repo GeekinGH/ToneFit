@@ -1,21 +1,19 @@
 name: Build unsigned IPA
 
 on:
+  # Exactly one build per release: only a pushed v* tag runs this workflow, and
+  # that single run both compiles the archive and publishes it. Pushing to main
+  # intentionally triggers nothing here, so the same commit is never compiled
+  # twice (previously main + tag each ran the full 15-minute archive).
+  #
+  # Pre-tag checks are run locally instead: scripts/check-localization.py,
+  # scripts/check-swift-strings.py and swiftc -parse on the changed files.
+  # Project-level compilation still needs Xcode and remains CI-only.
   push:
-    branches:
-      - main
-    # Publishing is gated on a v* tag below, not on this branch push. A push
-    # to main only builds, verifies and uploads an IPA artifact for private
-    # testing; it never creates a release or touches the AltStore source.
     tags:
       - "v*"
-    # Path filters are ignored for tag pushes by GitHub. These apply only to
-    # branch pushes, so editing docs or the generated source still runs the
-    # verification build without producing a release.
-    paths-ignore:
-      - "altstore-source.json"
-      - "docs/**"
-      - "**/*.md"
+  # Manual runs build and upload a testing IPA but do not publish, because all
+  # publish steps are gated on refs/tags/v* below.
   workflow_dispatch:
 
 permissions:
@@ -108,7 +106,10 @@ jobs:
         with:
           name: ${{ steps.package.outputs.name }}
           path: ${{ runner.temp }}/${{ steps.package.outputs.name }}.ipa
-          retention-days: 30
+          # The published IPA also lives on the Release, so this copy is only a
+          # short-lived build record. Keeping 30 days of every main + tag run
+          # pushed artifact storage past the account's 500 MB allowance.
+          retention-days: 7
 
       # A tag named v2.0.9 must ship a binary whose version is 2.0.9. Without
       # this check, a stale version in the project would publish under the
@@ -171,9 +172,10 @@ jobs:
           fail_on_unmatched_files: true
 
       # Runs after the release so the download URL in the source already points
-      # at a published asset. Both publishing steps are gated on a v* tag, so a
-      # plain push to main never reaches this step. The commit carries [skip ci]
-      # and the file sits in paths-ignore as a second line of defence.
+      # at a published asset. Both publishing steps are gated on a v* tag. This
+      # step pushes a commit back to main, which no longer triggers the workflow
+      # at all; [skip ci] is kept as a belt-and-braces guard in case branch
+      # triggers are ever added back.
       - name: Publish the AltStore source
         if: success() && startsWith(github.ref, 'refs/tags/v')
         run: |

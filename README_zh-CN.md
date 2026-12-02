@@ -12,7 +12,7 @@ ToneZero 用**根据设备本机原始提示音生成**的静音文件，静音 
 - **原件始终有退路**：静音件按设备上的原件规格生成，不会破坏通话录音。备份是可选的：存了就能一键恢复；没存也能改一次系统语言，让 iOS 重新生成原件。
 - **按波形检查**：检查时把文件解码成波形、测峰值，因此别的工具写的静音、重装前写的静音同样会被认出来。
 - **可选备份与恢复**：原件可复制到 App 的 Documents 目录，点一下写回。没有这份副本时，任何操作都不会被拦住。
-- **Siri、快捷指令与自动化**：检查／静音／恢复三个动作可从 Siri、快捷指令调用，也可配充电、定时自动复静；另有 `tonezero://check|silence|restore` URL Scheme。配对码会以本地通知显示。这些入口需要**系统级安装**（SideStore / AltStore）；装进 LiveContainer 时 App 不会向 iOS 注册，快捷指令、Siri 与 URL Scheme 都找不到它，只能用 App 内按钮。详见[使用指南](USER_GUIDE_zh-CN.md#siri-快捷指令与-url-scheme)。
+- **Siri、快捷指令与自动化**：检查／静音／恢复三个动作可从 Siri、快捷指令调用，也可配充电、定时自动复静；另有 `tonezero://check|silence|restore` URL Scheme。每个动作用一段两行文本返回 **成功／失败** 加说明。自动化要先打开 **LocalDevVPN** 再跑 ToneZero，且锁屏状态下无法执行。配对码会以本地通知显示。这些入口需要**系统级安装**（SideStore / AltStore）；装进 LiveContainer 时 App 不会向 iOS 注册，快捷指令与 Siri 都看不到这三个动作，只能用 App 内按钮，或指南里给的容器 launch 链接。详见[使用指南](USER_GUIDE_zh-CN.md#siri-快捷指令与-url-scheme)。
 - **首次使用向导**：分步引导完成环境检查、配对、静音，最后可以选做一次检查。
 - **App 内法律与许可提示**：免责声明、GPLv3 署名、仓库与源地址随 App 一起分发，IPA 被转发也不会丢。
 

@@ -42,6 +42,16 @@ flowchart TB
     B -. restore if saved .-> J["Write originals back"]
 ```
 
+### 2.1 Automation entry points
+
+Siri, Shortcuts, Spotlight and `tonezero://` share one layer: three separate intents (check, silence, restore) with no parameters, all entering `CallRecordingToneService.runIntentAction` and therefore the same serial queue as the on-screen buttons. An automation and a screen tap can never touch the same files at once, and the preflight (Wi-Fi, tunnel, pairing, system version) exists only once.
+
+Three constraints that shaped the design:
+
+- **Foreground only.** A run is a tens-of-seconds device session; backgrounded, it gets suspended and the tunnel dies mid-transfer, so all three intents are `openAppWhenRun`. Silent background silencing is not achievable.
+- **Failure is a return value, not a throw.** The value is two lines: `Success` / `Failed`, then the detail. Siri reads the detail only; a Shortcut can post the whole thing, or split on the newline and branch on the status. Throwing would abort the calling Shortcut before its notification, which is usually the entire point of the automation.
+- **No intents inside the container.** A LiveContainer guest is not registered with iOS and only receives forwarded URLs, so inside it the entry point is `livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=<Base64>` and no return value comes back — the result stays in the app. A locked screen cannot launch a foreground app either, and no API gets around that.
+
 ## 3. Audio processing
 
 ### 3.1 Why the format matters
@@ -192,11 +202,7 @@ A silent file in the wrong format can disable call recording, which is why all r
 
 ### 6.3 Restore and recovery
 
-Restore writes the backed-up originals back when a copy exists. If there is no usable backup, and the device tones are still silent, ToneZero says so and points at **Settings › General › Language & Region**: changing the system language once makes iOS regenerate the originals. Nothing is read or written by that advice.
-
-### 6.3 Restore and recovery
-
-Restore writes the backed-up originals back. If backups were lost, changing the system language once makes iOS regenerate the originals; reopen ToneZero and back up again.
+Restore writes the backed-up originals back when a copy exists. If there is no usable backup and the device tones are still silent, ToneZero says so and points at **Settings › General › Language & Region**: changing the system language once makes iOS regenerate the originals, and that advice itself reads and writes nothing. Once the originals are back, reopen ToneZero and back up again to get a one-tap restore copy.
 
 ### 6.4 Keeping the process alive during an operation
 

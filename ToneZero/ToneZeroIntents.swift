@@ -20,6 +20,25 @@ private enum IntentRunner {
     static func run(_ action: ToneZeroIntentAction) async -> ToneZeroIntentOutcome {
         await CallRecordingToneService.shared.runIntentAction(action)
     }
+
+    /// A Shortcut can only read one value out of an action, so the status and
+    /// the detail travel in the same string on separate lines: the notification
+    /// shows both at once, and `Split Text` by newline hands the Shortcut a
+    /// status it can branch on. The dialog carries the detail only — Siri should
+    /// not read a status header out loud.
+    ///
+    /// A failure is reported as a value rather than thrown: the automation that
+    /// calls this usually posts a notification afterwards, and a thrown error
+    /// would stop the Shortcut before that notification is sent.
+    /// `nonisolated` because `AppIntent.perform()` is non-isolated: under the
+    /// project's `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` a plain static
+    /// would be main-actor bound and every call site would need `await`.
+    nonisolated static func report(_ outcome: ToneZeroIntentOutcome) -> (value: String, dialog: String) {
+        let status = outcome.ok
+            ? String(localized: "Success")
+            : String(localized: "Failed")
+        return ("\(status)\n\(outcome.summary)", outcome.summary)
+    }
 }
 
 // MARK: - Intents
@@ -47,8 +66,8 @@ struct ToneZeroCheckIntent: AppIntent {
     static var openAppWhenRun: Bool { true }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
-        let outcome = await IntentRunner.run(.check)
-        return .result(value: outcome.summary, dialog: "\(outcome.summary)")
+        let report = IntentRunner.report(await IntentRunner.run(.check))
+        return .result(value: report.value, dialog: "\(report.dialog)")
     }
 }
 
@@ -65,8 +84,8 @@ struct ToneZeroSilenceIntent: AppIntent {
     static var openAppWhenRun: Bool { true }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
-        let outcome = await IntentRunner.run(.silence)
-        return .result(value: outcome.summary, dialog: "\(outcome.summary)")
+        let report = IntentRunner.report(await IntentRunner.run(.silence))
+        return .result(value: report.value, dialog: "\(report.dialog)")
     }
 }
 
@@ -83,8 +102,8 @@ struct ToneZeroRestoreIntent: AppIntent {
     static var openAppWhenRun: Bool { true }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
-        let outcome = await IntentRunner.run(.restore)
-        return .result(value: outcome.summary, dialog: "\(outcome.summary)")
+        let report = IntentRunner.report(await IntentRunner.run(.restore))
+        return .result(value: report.value, dialog: "\(report.dialog)")
     }
 }
 

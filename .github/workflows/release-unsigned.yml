@@ -137,24 +137,33 @@ jobs:
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            v2.0.12 fixes the three Shortcuts actions so each one is a single
-            named action. No change to the silence logic, backup policy or
-            wizard — the tone behaviour is unchanged.
+            v2.0.13 changes what a Shortcuts action reports and documents how to
+            make an automation actually run. Silence, backup and wizard
+            behaviour is unchanged.
 
-            - Shortcuts and Siri now list **Check**, **Silence** and
-              **Restore** call-recording announcement as three separate
-              actions. Previously one action carried a Check / Silence /
-              Restore menu, so its title had no verb and showed up as the bare
-              noun "Recording announcement"; that action is gone, so anything
-              you built on it needs to be pointed at the specific action.
-            - `tonezero://check|silence|restore` is unchanged.
-            - Automation needs a system-level install (SideStore, AltStore).
-              Inside LiveContainer the actions are not registered with iOS,
-              so Shortcuts, Siri and the URL scheme are unavailable there —
-              use the in-app buttons instead.
-            - Settings › About & License no longer prints a hand-written
-              "latest change" date; it shows the running version and build
-              number instead, so it cannot drift again.
+            - Every action now returns **two lines of text**: `Success` or
+              `Failed`, then the same sentence the app shows. Post the value
+              into a notification to get the status and the reason together, or
+              `Split Text` on the newline to branch on the status. A failure is
+              returned rather than thrown, so the Shortcut is never interrupted
+              before it posts its notification.
+            - An automation needs **two steps**: open **LocalDevVPN** (the
+              tunnel is its job, not ToneZero's), wait a second, then run the
+              ToneZero action. A Shortcut with only the silence action fails
+              because the tunnel is not up.
+            - A **locked screen cannot run these actions** — iOS will not bring
+              an app to the foreground while locked, which is what
+              `The request to open "com.tonezero.app …" failed` means. Turn on
+              the automation's **Notify When Run** and tap it after unlocking,
+              or keep **Ask Before Running**.
+            - Docs add the container entry point:
+              `livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=<Base64>`
+              for check / silence / restore. Inside LiveContainer the action
+              runs, but the result stays in the app — a guest has no intent
+              return value, so no notification can be posted from there.
+            - Technical Design gains §2.1 on the automation layer (one serial
+              queue, foreground requirement, return-value contract) and the
+              duplicated "Restore and recovery" section is merged into one.
 
             Upgrading from v2.0.0 keeps your backup and settings — the bundle ID
             is unchanged. Migrating from ToneFit still needs the one-time

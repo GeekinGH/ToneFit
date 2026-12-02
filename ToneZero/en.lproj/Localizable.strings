@@ -346,3 +346,5 @@
 "Siri phrases, AppIntents, the tonezero URL scheme and the pairing-code notification are adapted from AirliftSilence-iOS (MIT)." = "Siri phrases, AppIntents, the tonezero URL scheme and the pairing-code notification are adapted from AirliftSilence-iOS (MIT).";
 "AirliftSilence-iOS reference" = "AirliftSilence-iOS reference";
 "AirliftSilence-iOS MIT license" = "AirliftSilence-iOS MIT license";
+"Success" = "Success";
+"Failed" = "Failed";

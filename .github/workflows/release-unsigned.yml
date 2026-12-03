@@ -150,8 +150,6 @@ jobs:
           name: ToneZero v${{ steps.package.outputs.version }} (unsigned)
           overwrite_files: true
           body_path: ${{ runner.temp }}/release-notes.md
-
-            These are unsigned builds — not notarized, not on the App Store.
           files: |
             ${{ runner.temp }}/${{ steps.package.outputs.name }}.ipa
           fail_on_unmatched_files: true

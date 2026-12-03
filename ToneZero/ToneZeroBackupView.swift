@@ -99,12 +99,6 @@ struct ToneZeroBackupView: View {
 
                 Section {
                     Button {
-                        openBackupFolder()
-                    } label: {
-                        Label("Open backup folder", systemImage: "folder")
-                    }
-
-                    Button {
                         exportArchive()
                     } label: {
                         Label("Export backup as ZIP", systemImage: "square.and.arrow.up")
@@ -116,6 +110,17 @@ struct ToneZeroBackupView: View {
                             .font(.footnote)
                             .foregroundStyle(.green)
                     }
+                } header: {
+                    Text("Backup Folder")
+                } footer: {
+                    // "Open backup folder" was removed: the backup lives in the
+                    // app's own Documents directory, which only appears in the
+                    // Files app when the binary declares file sharing. This one
+                    // does not, and a LiveContainer guest never could, so the
+                    // button only ever produced "this environment cannot open
+                    // the folder". Saying where it is beats a button that fails.
+                    Text("The backup is kept inside ToneZero's own storage. The Files app cannot show that folder and no install can open it, so use the ZIP to keep a copy somewhere else — uninstalling ToneZero deletes the original.")
+                        .font(.footnote)
                 }
 
                 Section {
@@ -133,13 +138,11 @@ struct ToneZeroBackupView: View {
                         .font(.footnote)
                 }
 
-                Section {
-                    Button {
-                        reload()
-                    } label: {
-                        Label("Refresh", systemImage: "arrow.clockwise")
-                    }
-                }
+                // No Refresh button: the list reloads every time the sheet
+                // opens, and nothing inside this screen can change what it
+                // lists — export and share do not touch the files. A button
+                // whose only possible outcome is "nothing happened" reads as
+                // broken, which is exactly how it was reported.
             }
             .navigationTitle("Backup Files")
             .navigationBarTitleDisplayMode(.inline)
@@ -312,23 +315,6 @@ struct ToneZeroBackupView: View {
             }
             systemError = readout.error
             isReadingSystem = false
-        }
-    }
-
-    private func openBackupFolder() {
-        let dir = CallRecordingToneService.backupDirectoryURL
-        guard FileManager.default.fileExists(atPath: dir.path) else {
-            errorTitle = String(localized: "Cannot Open Folder")
-            errorText = String(localized: "There is no backup folder yet. Back up the original tones first.")
-            return
-        }
-        // Opens the system Files app at this folder when the host makes the
-        // app's Documents visible; inside container-based loaders it usually
-        // cannot, so the export path below stays the reliable option.
-        UIApplication.shared.open(dir, options: [:]) { opened in
-            guard !opened else { return }
-            errorTitle = String(localized: "Cannot Open Folder")
-            errorText = String(localized: "This environment cannot open the folder directly. Use \"Export backup as ZIP\" instead.")
         }
     }
 

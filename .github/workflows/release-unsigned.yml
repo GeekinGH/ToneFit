@@ -137,40 +137,38 @@ jobs:
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            v2.1.0 makes the silence action run **in the background**, so a
-            Shortcut on a locked screen works, and adds what a phone needs to
-            show whether that is possible before trying.
+            v2.1.1 is a wording and layout release: shorter voice commands, a
+            cleaner home screen and settings page, and a user guide rewritten
+            for people who just want it to work.
 
-            - **Silence no longer opens the app.** A run writes the silence a
-              previous run already produced for this device — one write, no
-              read — in about 4 seconds instead of 21. `supportedModes =
-              .background` on iOS 26+, background by default on the iOS 18
-              floor.
-            - **The first run on a device still needs an unlocked screen.** The
-              cache is built by a full run and invalidated by a system update or
-              a language change. Until it exists the locked path refuses and
-              says why — it never falls back to reading.
-            - **A line under the status card says whether a locked run can
-              work**: cache time and file count, or the reason it cannot.
-            - **Manual silence uses the same cache** and says so: "silenced
-              from the cache, without reading them back". Use Check to confirm.
-            - **Check and restore still need the foreground.** Both read, and a
-              read that iOS suspends halfway can leave a tone outside its
-              folder.
-            - **The log can now be read on the phone**: View Log, copy, share,
-              clear. Exports are named `tonezero-log-<date>-<time>.txt` in your
-              time zone, and the header says whether the text came from memory
-              or from the disk mirror.
-            - **Settings › Loopback Settings gains a Silence Cache section**:
-              state, file count, cache time, folder, and Forget Cached Silence.
+            - **Siri phrases are two words now**: "ToneZero mute", "ToneZero
+              check", "ToneZero restore" (Chinese: "ToneZero 静音" etc.). A
+              longer form is registered too, so a mishear has a second option.
+              The Shortcuts actions were renamed to match.
+            - **The home screen leads with the app name** instead of repeating
+              "silence … tones" above a button that said the same thing.
+            - **Settings lost the introduction** and the licence page became
+              four short sections — version, licence, credits, repository —
+              with the device compatibility line kept as its own section.
+            - **"Open backup folder" is gone.** It could never work: the backup
+              lives in the app's own storage, which the Files app cannot show on
+              a system install or in a container. The screen now says where it is
+              and points at "Export backup as ZIP".
+            - **The Refresh button in Backup Files is gone** — the list reloads
+              on open, and nothing on that screen could change it.
+            - **The user guide was rewritten in plain language**: what it does,
+              how to install, first run, daily use, and step-by-step scheduled /
+              locked-screen silence. Siri phrases, container links and a
+              troubleshooting table are in there too.
 
             Known behaviour, not a bug: the first time-of-day automation after a
             reboot runs 1–5 minutes late — iOS defers the trigger until the
             device is next active. Set the automation a few minutes early, or
             add a second time as a backstop.
 
-            Upgrading from v2.0.x keeps your backup and settings; the first
-            silence after updating builds the cache.
+            No functional change to the silence path: it is still one write from
+            the per-device cache, about 4 seconds, and still runs in the
+            background.
 
             **Build info — use this to verify you have the latest file:**
 

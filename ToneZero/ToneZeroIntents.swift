@@ -63,7 +63,7 @@ private enum IntentRunner {
 /// status item next to the two verb-shaped ones.
 struct ToneZeroCheckIntent: AppIntent {
 
-    static var title: LocalizedStringResource { "Check call-recording announcement" }
+    static var title: LocalizedStringResource { "Check announcement" }
 
     static var description: IntentDescription? {
         IntentDescription(
@@ -91,7 +91,7 @@ struct ToneZeroCheckIntent: AppIntent {
 /// back to the reading path behind the user's back.
 struct ToneZeroSilenceIntent: AppIntent {
 
-    static var title: LocalizedStringResource { "Silence call-recording announcement" }
+    static var title: LocalizedStringResource { "Silence announcement" }
 
     static var description: IntentDescription? {
         IntentDescription(
@@ -115,7 +115,7 @@ struct ToneZeroSilenceIntent: AppIntent {
 /// tones, and the write itself is not the expensive part.
 struct ToneZeroRestoreIntent: AppIntent {
 
-    static var title: LocalizedStringResource { "Restore call-recording announcement" }
+    static var title: LocalizedStringResource { "Restore announcement" }
 
     static var description: IntentDescription? {
         IntentDescription("Restores the original recording tones from the app's backup.")
@@ -137,13 +137,22 @@ struct ToneZeroRestoreIntent: AppIntent {
 /// Registers the actions in Shortcuts and Spotlight without the user adding
 /// them first. Every phrase contains `\(.applicationName)`; AppIntents requires
 /// that token, and it resolves to the app's localized display name.
+///
+/// Two phrases per language on purpose. The first is the two-word form people
+/// actually say — "ToneZero 静音" — and the second repeats it with the object
+/// attached, so a mishear has somewhere to fall back to without going back to
+/// the eight-word sentence this used to be. Siri matches on the whole phrase,
+/// not on the app name alone, so the short form is not ambiguous with the
+/// system's own mute command.
 struct ToneZeroShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: ToneZeroCheckIntent(),
             phrases: [
-                "\(.applicationName) 检查录音提示音",
-                "Check the call-recording announcement in \(.applicationName)",
+                "\(.applicationName) 检查",
+                "\(.applicationName) 检查提示音",
+                "\(.applicationName) check",
+                "\(.applicationName) check tones",
             ],
             shortTitle: "Check announcement",
             systemImageName: "waveform.badge.magnifyingglass"
@@ -151,8 +160,10 @@ struct ToneZeroShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: ToneZeroSilenceIntent(),
             phrases: [
-                "\(.applicationName) 去掉录音提示音",
-                "Silence the call-recording announcement in \(.applicationName)",
+                "\(.applicationName) 静音",
+                "\(.applicationName) 静音提示音",
+                "\(.applicationName) mute",
+                "\(.applicationName) mute tones",
             ],
             shortTitle: "Silence announcement",
             systemImageName: "speaker.slash.fill"
@@ -160,8 +171,10 @@ struct ToneZeroShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: ToneZeroRestoreIntent(),
             phrases: [
-                "\(.applicationName) 恢复录音提示音",
-                "Restore the call-recording announcement in \(.applicationName)",
+                "\(.applicationName) 恢复",
+                "\(.applicationName) 恢复提示音",
+                "\(.applicationName) restore",
+                "\(.applicationName) restore tones",
             ],
             shortTitle: "Restore announcement",
             systemImageName: "arrow.uturn.backward"

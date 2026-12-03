@@ -55,6 +55,8 @@ Siri, Shortcuts, Spotlight and `tonezero://` share one layer: three separate int
 | Check | `openAppWhenRun` + `.foreground` | It reads; a suspended read leaves a tone outside its folder |
 | Restore | `openAppWhenRun` + `.foreground` | It reads the current tones before deciding what to write |
 
+Siri phrases are two words ("ToneZero mute"), with a second, object-bearing phrase ("ToneZero mute tones") registered as a fallback for a mishear. The three intent titles were shortened to match, because they are what the Shortcuts action list shows: a row of long sentences was hard to scan and used different words from the home screen.
+
 Two constraints survive from the earlier design:
 
 - **Failure is a return value, not a throw.** The value is two lines: `Success` / `Failed`, then the detail. Siri reads the detail only; a Shortcut can post the whole thing, or split on the newline and branch on the status. Throwing would abort the calling Shortcut before its notification, which is usually the entire point of the automation.

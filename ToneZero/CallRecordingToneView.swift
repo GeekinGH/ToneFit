@@ -45,7 +45,10 @@ struct ToneZeroRootView: View {
                     }
             }
             .background(Color(.systemGroupedBackground))
-            .navigationTitle("ToneZero")
+            // The name moved into the scrolling header: an inline "ToneZero"
+            // here plus a hero "ToneZero" below it showed the same word twice,
+            // one above the other.
+            .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -467,12 +470,15 @@ struct ToneZeroRootView: View {
 
     private var header: some View {
         VStack(spacing: 10) {
-            // No logo mark here: the app has no icon of its own, and a stock
-            // orange glyph read as branding. The title carries the meaning.
-            Text("Silence Call Recording Tones")
-                .font(.title2.bold())
+            // The app name is the headline. "Silence Call Recording Tones" as a
+            // title read like a menu item, repeated the primary button, and put
+            // "silence … tones" twice in the first two lines. The nav bar used
+            // to carry the name; with it empty now, this is where the app
+            // introduces itself.
+            Text(verbatim: "ToneZero")
+                .font(.largeTitle.bold())
                 .multilineTextAlignment(.center)
-            Text("Silence the disclosure tones. Saving a backup is optional: it gives you a one-tap restore, but changing the system language once also brings the originals back.")
+            Text("Replaces the two beeps at the start and end of a call recording with silence. Recording itself keeps working.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

@@ -12,7 +12,7 @@ ToneZero 用**根据设备本机原始提示音生成**的静音文件，静音 
 - **原件始终有退路**：静音件按设备上的原件规格生成，不会破坏通话录音。备份是可选的：存了就能一键恢复；没存也能改一次系统语言，让 iOS 重新生成原件。
 - **按波形检查**：检查时把文件解码成波形、测峰值，因此别的工具写的静音、重装前写的静音同样会被认出来。
 - **可选备份与恢复**：原件可复制到 App 的 Documents 目录，点一下写回。没有这份副本时，任何操作都不会被拦住。
-- **Siri、快捷指令与自动化**：检查／静音／恢复三个动作可从 Siri、快捷指令调用，也可配充电、定时自动复静；另有 `tonezero://check|silence|restore` URL Scheme。**静音现在跑在后台**：锁屏状态下由快捷指令触发也能成功，因为它只把本机缓存好的静音件一次写入，不读回原件。检查与恢复仍需前台，因为两者都要读。每个动作用一段两行文本返回 **成功／失败** 加说明。自动化依然要先打开 **LocalDevVPN** 并等一两秒，这一步没变。配对码会以本地通知显示。这些入口需要**系统级安装**（SideStore / AltStore）；装进 LiveContainer 时 App 不会向 iOS 注册，快捷指令与 Siri 都看不到这三个动作，只能用 App 内按钮，或指南里给的容器 launch 链接。详见[使用指南](USER_GUIDE_zh-CN.md#siri-快捷指令与-url-scheme)。
+- **Siri 与快捷指令**：说「ToneZero 静音」「ToneZero 检查」「ToneZero 恢复」就行。**静音跑在后台**，锁屏、充电、定时都能自动执行，约 4 秒；检查和恢复要读文件，仍需前台。拼法见[快捷指令](docs/SHORTCUTS_zh-CN.md)。装进 LiveContainer 时 App 不向 iOS 注册，Siri 与快捷指令看不到这些动作，只能用[容器链接](#容器里怎么用)。
 - **一行看清就绪状态**：首页直接告诉你此刻锁屏运行能不能成功——缓存何时生成、几个文件，或者不能用的原因。
 - **日志就在手机上**：可在 App 内查看、复制、分享、清空运行日志；默认不落盘，导出的文件名是 `tonezero-log-<日期>-<时间>.txt`。
 - **首次使用向导**：分步引导完成环境检查、配对、静音，最后可以选做一次检查。
@@ -49,6 +49,32 @@ https://raw.githubusercontent.com/GeekinGH/ToneZero/main/altstore-source.json
 
 ToneZero 用了新的 bundle id，iOS 会把它当成新 App。一次性交接步骤见[使用指南](USER_GUIDE_zh-CN.md#从-tonefit-迁移)。
 
+## 定时／锁屏自动静音
+
+重启或系统更新后回来的提示音，可以让快捷指令自己再静掉。三步：
+
+```
+① 打开 App   →  LocalDevVPN
+② 等待       →  2 秒
+③ 静音提示音 →  ToneZero
+```
+
+前提是先在 App 里解锁静音过一次（首页那行变绿才说明缓存建好了）。之后挂到「特定时间」或「充电器」自动化即可，勾「立即运行」，锁屏也会跑。
+
+详细步骤、几张截图和常见坑：[快捷指令](docs/SHORTCUTS_zh-CN.md)。
+
+### 容器里怎么用
+
+装进 LiveContainer 时 App 不向 iOS 注册，Siri 和快捷指令看不到那三个动作，改用链接直接叫它起来：
+
+```
+livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=dG9uZXplcm86Ly9zaWxlbmNl
+livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=dG9uZXplcm86Ly9jaGVjaw%3D%3D
+livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=dG9uZXplcm86Ly9yZXN0b3Jl
+```
+
+三条依次是**静音 / 检查 / 恢复**。链接一定会打开 App，所以只能解锁时用，锁屏下系统不会启动它；放进快捷指令的「打开 URL」可以挂充电自动化，也可以加进 Siri。
+
 ## 限制
 
 - **只静音开始与结束提示音**，长通话中途的周期性提示无法消除；可行办法是把单次录音控制在 4 分钟以内。[技术原因](TECHNICAL_DESIGN_zh-CN.md#系统卷与用户域)。
@@ -58,8 +84,9 @@ ToneZero 用了新的 bundle id，iOS 会把它当成新 App。一次性交接�
 
 ## 进一步阅读
 
-- [中文界面图文指引](docs/SCREENSHOTS_GUIDE_zh-CN.md) —— 15 张真机截图走完五步向导与日常操作。
-- [使用指南](USER_GUIDE_zh-CN.md) —— 配对、日常操作、恢复、设置与故障排查。
+- [中文界面图文指引](docs/SCREENSHOTS_GUIDE_zh-CN.md) —— 真机截图走完五步向导与日常操作。
+- [快捷指令](docs/SHORTCUTS_zh-CN.md) —— 定时／锁屏自动静音怎么拼，怎么确认它跑了。
+- [使用指南](USER_GUIDE_zh-CN.md) —— 安装、配对、日常操作、恢复、设置与故障排查。
 - [技术设计](TECHNICAL_DESIGN_zh-CN.md) —— 音频处理、文件访问、备份策略、验证机制、构建与发布。
 - [Releases](https://github.com/GeekinGH/ToneZero/releases) · [AltStore/SideStore 源](https://raw.githubusercontent.com/GeekinGH/ToneZero/main/altstore-source.json)
 

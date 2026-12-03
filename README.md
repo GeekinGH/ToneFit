@@ -12,7 +12,7 @@ ToneZero silences iPhone/iPad call-recording disclosure tones with silence gener
 - **Originals stay recoverable.** Silence is generated from the tone on the device, so its format and length stay compatible with call recording. A backup is optional: save one for one-tap restore, or change the system language once and iOS rebuilds the originals.
 - **Waveform-based check.** Check decodes the files and measures the peak level, so silence from another tool or an earlier install is recognized too.
 - **Optional backup and restore.** The originals can be copied into the app's Documents directory and written back with one tap. Nothing is blocked when that copy is missing.
-- **Siri, Shortcuts and automation.** Check / silence / restore can be called from Siri or Shortcuts, including charging and scheduled auto-silence, plus a `tonezero://check|silence|restore` URL scheme. **Silence now runs in the background**, so a Shortcut on a locked screen works: it writes a per-device silence cache in one round trip instead of reading the tones back. Check and restore still run in the foreground because both read. Each action returns `Success` / `Failed` plus a detail line. An automation still needs **LocalDevVPN** connected first (open it, wait a second, then run ToneZero) — that part is unchanged. These entry points need a system-level install (SideStore / AltStore); inside LiveContainer the app is never registered with iOS, so Shortcuts and Siri cannot see the actions — use the in-app buttons, or the container launch links in the guide. The pairing PIN is posted as a local notification. See the [user guide](USER_GUIDE.md#siri-shortcuts-and-url-scheme).
+- **Siri and Shortcuts.** Say "ToneZero mute", "ToneZero check" or "ToneZero restore". **Silence runs in the background**, so a Shortcut can apply it on a locked screen, when charging, or on a schedule — about four seconds. Check and restore read the tones, so they still need the foreground. See [how to build the Shortcut](docs/SHORTCUTS.md). Inside LiveContainer the app is never registered with iOS, so Siri and Shortcuts cannot see the actions — use the [container links](#inside-livecontainer).
 - **Readiness in one line.** The home screen says whether a locked-screen run can work right now — cache ready and how old it is, or the reason it is not.
 - **The log, on the phone.** View, copy, share and clear the runtime log inside the app. Saving it to disk stays off by default; exported files are named `tonezero-log-<date>-<time>.txt`.
 - **First-run wizard.** A short setup guide walks through environment, pairing and silencing, with an optional check at the end.
@@ -49,6 +49,32 @@ The build is **unsigned** — not notarized and not on the App Store. Your signi
 
 ToneZero uses a new bundle ID, so iOS treats it as a new app. See [Migrating from ToneFit](USER_GUIDE.md#migrating-from-tonefit) in the User Guide for the one-time hand-off.
 
+## Scheduled and locked-screen silence
+
+Tones that come back after a reboot or a system update can be re-silenced by a Shortcut. Three actions:
+
+```
+1  Open App              →  LocalDevVPN
+2  Wait                  →  2 seconds
+3  Silence announcement  →  ToneZero
+```
+
+The one prerequisite is a single unlocked silence run inside the app first — when the line under the status card turns green, the cache exists. Then attach it to a **Time of Day** or **Charger** automation with **Run Immediately**; a locked screen works.
+
+Steps, screenshots and the usual traps: [Shortcuts](docs/SHORTCUTS.md).
+
+### Inside LiveContainer<a id="inside-livecontainer"></a>
+
+A guest inside a container is not registered with iOS, so Siri and Shortcuts cannot see the three actions. Call it with a link instead:
+
+```
+livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=dG9uZXplcm86Ly9zaWxlbmNl
+livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=dG9uZXplcm86Ly9jaGVjaw%3D%3D
+livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=dG9uZXplcm86Ly9yZXN0b3Jl
+```
+
+Those are **silence / check / restore**. A link always opens the app, so it only works while unlocked — a locked screen never starts it. A Shortcut holding that URL can still run on charging, and can be added to Siri.
+
 ## Limits
 
 - **Only the start and stop tones are silenced.** The periodic reminder during long calls cannot be removed; the practical workaround is to record in segments shorter than four minutes. [Technical detail](TECHNICAL_DESIGN.md#system-volume-vs-user-domain).
@@ -58,7 +84,9 @@ ToneZero uses a new bundle ID, so iOS treats it as a new app. See [Migrating fro
 
 ## Learn more
 
-- [User Guide](USER_GUIDE.md) — pairing, daily operations, restore, settings and troubleshooting.
+- [Screenshot walkthrough](docs/SCREENSHOTS_GUIDE_zh-CN.md) — the wizard and daily use, screen by screen (Chinese captions).
+- [Shortcuts](docs/SHORTCUTS.md) — how to build scheduled / locked-screen silence, and how to confirm it ran.
+- [User Guide](USER_GUIDE.md) — install, pairing, daily operations, restore, settings and troubleshooting.
 - [Technical Design](TECHNICAL_DESIGN.md) — audio processing, file access, backup strategy, verification, build and release.
 - [Releases](https://github.com/GeekinGH/ToneZero/releases) · [AltStore/SideStore source](https://raw.githubusercontent.com/GeekinGH/ToneZero/main/altstore-source.json)
 

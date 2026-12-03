@@ -55,44 +55,13 @@ struct ToneZeroAboutView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Introduction") {
-                    VStack(alignment: .leading, spacing: 14) {
-                        Text("ToneZero silences the two beeps played at the start and end of a call recording. It saves the original sounds first, and you can restore them whenever you want. Recording itself keeps working.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-
-                        introPoint(
-                            "Made for this device",
-                            "Instead of writing a fixed silence file, ToneZero reads the original beep on this iPhone and makes a matching silent one, so recording does not break."
-                        )
-                        introPoint(
-                            "Checked before writing",
-                            "Before any change, ToneZero checks that the original still matches the backup. If it does not, nothing is written. A file that is already silent is never saved as an original."
-                        )
-                        introPoint(
-                            "Check means listen for sound",
-                            "Check opens the file and measures its loudest point. It counts as silent only when that point is quiet enough, even if another tool wrote the silence."
-                        )
-                        Text("The periodic tone during a long recording lives on a read-only system volume and cannot be changed.")
-                            .font(.footnote)
-                            .foregroundStyle(.tertiary)
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("This device: \(SystemCompatibility.currentVersionDescription)")
-                            Text(SystemCompatibility.supportDescription)
-                                .foregroundStyle(supportColor)
-                            Text("Verified range: \(SystemCompatibility.supportedRangeDescription)")
-                            if SystemCompatibility.blocksOperations {
-                                Text("Apple fixed the AirTraffic file channel in iOS 27.2. ToneZero will not touch the tone files on this release, because a read cannot be undone here.")
-                            } else {
-                                Text("An unverified version can still be tried from the home screen — the actual file read is the final test.")
-                            }
-                        }
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                    }
-                }
-
+                // Ordered by what a user comes here for: the two things that
+                // need doing, then the one-time setup, then transport, then
+                // diagnostics, then the legal text nobody reads twice. The
+                // "Introduction" section that used to sit on top repeated what
+                // the home screen and the setup wizard already say, so it is
+                // gone; the part of it that was actually useful — which system
+                // this is and whether it can work — became its own section.
                 Section("Pairing & Files") {
                     Button {
                         showingAirliftSetup = true
@@ -108,7 +77,7 @@ struct ToneZeroAboutView: View {
                     } label: {
                         Label("Backup Files", systemImage: "externaldrive")
                     }
-                    Text("Inspect the original-tone backup and the pairing file, play a copy to hear it, read the tones installed on the device now, open their folder, or export everything as a ZIP.")
+                    Text("Inspect the original-tone backup and the pairing file, play a copy to hear it, read the tones installed on the device now, or export everything as a ZIP.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -170,39 +139,69 @@ struct ToneZeroAboutView: View {
                     }
                 }
 
-                // A shared IPA carries no README, so the attribution and the
-                // two addresses have to live inside the app itself.
-                Section("About & License") {
-                    VStack(alignment: .leading, spacing: 6) {
-                        // The dates are arguments, never part of the key. A key
-                        // that changes with every release stops matching the
-                        // translation and SwiftUI falls back to showing the
-                        // English literal — which is exactly how v2.0.6
-                        // shipped an untranslated licence notice.
-                        Text(String(
-                            format: String(localized: "ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change %@; this build is version %@."),
-                            Revision.firstChange,
-                            Revision.current
-                        ))
-                        Text("This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence.")
-                        Text("Dynamic, on-device silence generation draws on the approach from ios-calltone-silence: it reads this device's original tone and makes a matching silent one.")
-                        if let url = URL(string: referenceURL) {
-                            Link("ios-calltone-silence reference", destination: url)
-                        }
-                        Text("Siri phrases, AppIntents, the tonezero URL scheme and the pairing-code notification are adapted from AirliftSilence-iOS (MIT).")
-                        if let url = URL(string: automationReferenceURL) {
-                            Link("AirliftSilence-iOS reference", destination: url)
-                        }
-                        if let url = URL(string: automationLicenseURL) {
-                            Link("AirliftSilence-iOS MIT license", destination: url)
-                        }
-                        if let url = URL(string: licenseURL) {
-                            Link("Read the GPL-3.0 licence", destination: url)
-                        }
+                Section("System compatibility") {
+                    LabeledContent("This device", value: SystemCompatibility.currentVersionDescription)
+                    LabeledContent("Status") {
+                        Text(SystemCompatibility.supportDescription)
+                            .foregroundStyle(supportColor)
                     }
+                    LabeledContent("Verified range", value: SystemCompatibility.supportedRangeDescription)
+                    Text(
+                        SystemCompatibility.blocksOperations
+                            ? "Apple fixed the AirTraffic file channel in iOS 27.2. ToneZero will not touch the tone files on this release, because a read cannot be undone here."
+                            : "An unverified version can still be tried from the home screen — the actual file read is the final test."
+                    )
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                }
+                .font(.footnote)
 
+                // A shared IPA carries no README, so the attribution and the
+                // two addresses have to live inside the app itself. Split into
+                // four sections because one VStack of eight paragraphs and four
+                // links read as a wall: version, then licence, then who is
+                // credited, then where updates come from.
+                Section("About & License") {
+                    LabeledContent("Version", value: Revision.current)
+                    // The dates are arguments, never part of the key. A key that
+                    // changes with every release stops matching the translation
+                    // and SwiftUI falls back to showing the English literal —
+                    // which is exactly how v2.0.6 shipped an untranslated
+                    // licence notice.
+                    Text(String(
+                        format: String(localized: "ToneZero is a modified version of AirBeep (GPL-3.0). Original work © the AirBeep authors; ToneZero modifications © 2026 ToneZero contributors. First ToneZero change %@; this build is version %@."),
+                        Revision.firstChange,
+                        Revision.current
+                    ))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                }
+
+                Section("License") {
+                    Text("This program comes with ABSOLUTELY NO WARRANTY. It is free software distributed under the GNU General Public License v3.0, and you may redistribute it under the same licence.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    if let url = URL(string: licenseURL) {
+                        Link("Read the GPL-3.0 licence", destination: url)
+                            .font(.footnote)
+                    }
+                }
+
+                Section("Credits") {
+                    creditRow(
+                        "Dynamic, on-device silence generation draws on the approach from ios-calltone-silence: it reads this device's original tone and makes a matching silent one.",
+                        links: [("ios-calltone-silence reference", referenceURL)]
+                    )
+                    creditRow(
+                        "Siri phrases, AppIntents, the tonezero URL scheme and the pairing-code notification are adapted from AirliftSilence-iOS (MIT).",
+                        links: [
+                            ("AirliftSilence-iOS reference", automationReferenceURL),
+                            ("AirliftSilence-iOS MIT license", automationLicenseURL),
+                        ]
+                    )
+                }
+
+                Section("Repository & Updates") {
                     if let url = URL(string: repositoryURL) {
                         Link(destination: url) {
                             Label("GitHub repository", systemImage: "chevron.left.forwardslash.chevron.right")
@@ -261,15 +260,29 @@ struct ToneZeroAboutView: View {
         }
     }
 
-    /// One introduction item: a short label plus a paragraph of detail. The
-    /// label stays in body text so the three design points can be skimmed.
-    private func introPoint(_ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-            Text(detail)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+    /// One credit: a bulleted sentence, then the link(s) that back it up.
+    ///
+    /// The links used to sit in the same flow as the prose, so eight paragraphs
+    /// and four links ran together with nothing marking where one point ended.
+    private func creditRow(
+        _ text: LocalizedStringKey,
+        links: [(title: LocalizedStringKey, url: String)]
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(verbatim: "•")
+                    .foregroundStyle(.tertiary)
+                Text(text)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(Array(links.enumerated()), id: \.offset) { _, link in
+                if let url = URL(string: link.url) {
+                    Link(link.title, destination: url)
+                        .font(.footnote)
+                        .padding(.leading, 16)
+                }
+            }
         }
     }
 }

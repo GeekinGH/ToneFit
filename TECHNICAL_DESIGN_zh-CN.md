@@ -290,6 +290,8 @@ GitHub Actions 工作流从源码构建 unsigned IPA：
 - 版本号从归档出的 `Info.plist` 读取，文件名、tag 与源里的版本不会各说各话；
 - 发布完成后自动重写 `altstore-source.json` 并提交回 main，签名工具里的更新不需要人工维护。
 
+用一个 tag 只构建一次是工作流的约定，但 GitHub 侧的事件可能迟到（2026-12-03 的 Actions 故障里，tag push 的事件晚了九分钟才投递）。所以在本地盯构建时用 `scripts/watch-release.sh <tag>`，而不是 `gh run watch <id>`：前者按 tag 列出全部 run，多于一个会单独报出来，因为两个 run 会先后写同一份 `altstore-source.json`，后发布的资产可能和前一个写下的字节数对不上。
+
 bundle id 为 `com.tonezero.app`，与旧的 `com.tonefit.app` 不同。构建为 unsigned，未经公证，也不在 App Store 上架；签名工具会用用户证书重新签名。
 
 ## 9. 限制与法律

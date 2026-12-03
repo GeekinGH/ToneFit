@@ -292,6 +292,8 @@ The GitHub Actions workflow builds an unsigned IPA from source:
 - The version is read from the archived `Info.plist`, so the file name, the tag and the source cannot drift apart.
 - After publishing, `altstore-source.json` is rewritten and committed back to main, so signing tools need no manual upkeep.
 
+One tag is meant to be built once, but GitHub can deliver the event late: in the 2026-12-03 Actions outage the tag push arrived nine minutes after the ref did. So watch a release with `scripts/watch-release.sh <tag>` rather than `gh run watch <id>`: it lists every run for the tag and calls out a second one, because two runs rewrite the same `altstore-source.json` and the later asset can disagree in byte count with the entry the first run wrote.
+
 The bundle ID is `com.tonezero.app`, separate from the old `com.tonefit.app`. The build is unsigned, not notarized and not on the App Store; the signing tool re-signs it with the user's certificate.
 
 ## 9. Limits and legal

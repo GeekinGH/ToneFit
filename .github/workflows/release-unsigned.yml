@@ -142,17 +142,35 @@ jobs:
           SHA256: ${{ steps.package.outputs.sha256 }}
         run: python3 scripts/compose-release-notes.py
 
+      # Publishing with the CLI instead of action-gh-release: when that action
+      # finds an existing release for the tag it takes a "reuse instead of
+      # duplicate draft" path that never applied the composed body, so v2.1.2
+      # went out with an empty page while the step still reported success.
+      # These three commands state exactly what happens in both cases.
       - name: Publish unsigned IPA to Releases
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ steps.package.outputs.version }}
-          name: ToneZero v${{ steps.package.outputs.version }} (unsigned)
-          overwrite_files: true
-          body_path: ${{ runner.temp }}/release-notes.md
-          files: |
-            ${{ runner.temp }}/${{ steps.package.outputs.name }}.ipa
-          fail_on_unmatched_files: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.package.outputs.version }}
+          NOTES: ${{ runner.temp }}/release-notes.md
+          IPA: ${{ runner.temp }}/${{ steps.package.outputs.name }}.ipa
+        run: |
+          set -euo pipefail
+          TITLE="ToneZero $TAG (unsigned)"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "updating the existing release for $TAG"
+            gh release edit "$TAG" --title "$TITLE" --notes-file "$NOTES"
+            gh release upload "$TAG" "$IPA" --clobber
+          else
+            echo "creating a release for $TAG"
+            gh release create "$TAG" "$IPA" --title "$TITLE" --notes-file "$NOTES"
+          fi
+          LEN=$(gh release view "$TAG" --json body --jq '.body | length')
+          if [ "$LEN" -lt 200 ]; then
+            echo "release body is only $LEN characters; refusing to report success" >&2
+            exit 1
+          fi
+          echo "published $TAG with a $LEN character body"
 
       # Runs after the release so the download URL in the source already points
       # at a published asset. Both publishing steps are gated on a v* tag. This

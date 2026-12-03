@@ -204,6 +204,12 @@ final class CallRecordingToneService: ObservableObject {
     /// Original Tones" when true. Refreshing it only reads the Documents folder
     /// — no airlift call — so it is cheap enough to do on every appearance.
     @Published private(set) var backupReady = false
+    /// Whether a background (locked-screen) run can work right now.
+    ///
+    /// Rebuilt from the cache manifest on every refresh: it answers the one
+    /// question the home screen could not previously answer without running
+    /// the action and reading a log the phone cannot show.
+    @Published private(set) var silenceCacheSummary: SilenceCacheSummary = .missing
     @Published private(set) var isBusy = false
     /// Set while the setup wizard is on screen. The wizard shows each result
     /// inline, so the home screen's global alerts must not steal its sheet.
@@ -431,6 +437,8 @@ final class CallRecordingToneService: ObservableObject {
         if readiness == .tunnelUnreachable { readiness = .unknown }
         updateNetworkState()
         refreshBackupState()
+        // Cheap: reads one small JSON file, no hashing, no device call.
+        silenceCacheSummary = SilenceCache.summary()
         // Records a restart or a system-environment change if either happened
         // since the last visit, then republishes the state line.
         ToneZeroStatusStore.shared.sync(backupReady: backupReady)
@@ -739,10 +747,34 @@ final class CallRecordingToneService: ObservableObject {
             self.lastError = nil
             self.successMessage = nil
             self.verificationMessage = nil
+            // Which caller this was, and where the app was at that moment.
+            // Without it a run cannot be told apart from a screen tap: both
+            // end up in the same `applySilentTone: start` line, and "the app
+            // silenced itself after a reboot" is exactly the kind of report
+            // this line settles. Read once, so the branch below cannot see a
+            // different answer than the one logged.
+            let onScreen = self.isOnScreen
+            ToneZeroLog.shared.append(
+                "intent: \(action.rawValue), onScreen=\(onScreen) at \(ToneZeroLog.stamp())"
+            )
             switch action {
-            case .check: await self.verifyToneStatusBody()
-            case .silence: await self.applySilentToneBody()
-            case .restore: await self.restoreSystemToneBody()
+            case .check:
+                await self.verifyToneStatusBody()
+            case .silence:
+                // Two paths, chosen by where the app is, not by what the caller
+                // wanted. On screen the full run can read the tones and verify
+                // the result — reads move a file out of its folder and back, so
+                // they are only safe while the process is guaranteed to stay
+                // alive. Behind a Shortcut (locked screen, automation) the app
+                // has a short background budget, so it writes the cached
+                // silence in one round trip and never reads.
+                if onScreen {
+                    await self.applySilentToneBody()
+                } else {
+                    await self.applyCachedSilenceBody()
+                }
+            case .restore:
+                await self.restoreSystemToneBody()
             }
             if let error = self.lastError {
                 return ToneZeroIntentOutcome(ok: false, summary: error)
@@ -753,11 +785,159 @@ final class CallRecordingToneService: ObservableObject {
         }
     }
 
+    /// Whether the app is actually on screen.
+    ///
+    /// A background intent reports `.background` (and briefly `.inactive`
+    /// while the scene settles), so anything other than `.active` is treated as
+    /// "cannot afford to read". Guessing wrong in that direction costs one
+    /// foreground run; guessing wrong the other way can leave a tone outside
+    /// its folder with no process left to put it back.
+    private var isOnScreen: Bool {
+        UIApplication.shared.applicationState == .active
+    }
+
+    /// The read-free silence path, used when the app cannot be brought forward.
+    ///
+    /// It writes the bytes a previous full run already produced for this exact
+    /// device, in one round trip, and skips the read-back check. Three gates
+    /// come before the write, all local:
+    ///
+    /// - a usable backup must exist, so restore stays possible;
+    /// - the cache must match this OS build, system language and generator;
+    /// - the cached bytes must still hash to what the manifest recorded.
+    ///
+    /// Any miss is a refusal, never a fallback to the full run: falling back
+    /// would perform reads in exactly the situation reads are unsafe in.
+    private func applyCachedSilenceBody() async {
+        guard !isBusy else { return }
+        isBusy = true
+        defer {
+            isBusy = false
+            busyMessage = nil
+        }
+
+        let timer = OperationTimer("silence-fast")
+        ToneZeroLog.shared.append("applyCachedSilence: start (background)")
+        setStage(String(localized: "Writing the cached silence…"))
+        // Deliberately no `KeepAlive` here: that keeps the app alive with an
+        // audio session, and this target has no audio background mode, so the
+        // session would be cut the moment the app leaves the screen. The intent
+        // itself holds a runtime assertion for the duration of `perform()`,
+        // which is what a single write needs.
+
+        if SystemCompatibility.blocksOperations {
+            lastError = systemWarningMessage
+            ToneZeroLog.shared.append("applyCachedSilence: refused — blocked on \(SystemCompatibility.currentVersionDescription)")
+            timer.mark("blocked")
+            return
+        }
+        if showsSystemWarning {
+            lastError = systemWarningMessage
+            ToneZeroLog.shared.append("applyCachedSilence: refused — system warning not acknowledged")
+            timer.mark("blocked")
+            return
+        }
+
+        // No tunnel probe here: the write is its own reachability test, and a
+        // probe would double the round trips this path exists to avoid. The
+        // write's error is mapped the same way a probe failure would be.
+        updateNetworkState()
+        guard !readiness.blocksOperations else {
+            refuseForNetwork(readiness)
+            timer.mark("blocked")
+            return
+        }
+
+        refreshBackupState()
+        guard backupReady else {
+            lastError = String(localized: "No usable original backup, so quick silence was skipped. Open ToneZero and silence once.")
+            ToneZeroLog.shared.append("applyCachedSilence: refused — no usable backup")
+            timer.mark("refused")
+            return
+        }
+
+        switch loadSilenceCache() {
+        case .unusable(let failure):
+            lastError = String(
+                format: String(localized: "The cached silence is not usable: %@. Open ToneZero and silence once to rebuild it."),
+                failure.message
+            )
+            ToneZeroLog.shared.append("applyCachedSilence: refused — cache \(failure)")
+            timer.mark("refused")
+        case .ready(let snapshot):
+            timer.mark("cache")
+            do {
+                NetworkStatus.syncTargetHostsToAirlift()
+                let backend = try accessBackend()
+                try await sendTones(snapshot.tones, using: backend)
+                timer.mark("write")
+                // No read-back: the write channel's return code is the source
+                // of truth, and a re-read here would defeat the whole point.
+                ToneZeroStatusStore.shared.noteApplied(readBack: false)
+                finishSuccess(String(localized: "The recording tones were silenced (quick mode)."))
+                ToneZeroLog.shared.append("applyCachedSilence: success")
+            } catch {
+                timer.mark("write failed")
+                reportOperationError(error)
+            }
+        }
+    }
+
+    /// Validates the on-disk cache against the tones this build manages.
+    ///
+    /// The required/allowed split is the same for both callers: a tone the app
+    /// cannot live without must be present, and a file an older build wrote
+    /// must never be pushed into the system folder by this one.
+    private func loadSilenceCache() -> SilenceCacheState {
+        SilenceCache.load(
+            requiredNames: files.filter { !$0.optional }.map(\.name),
+            allowedNames: Set(files.map(\.name))
+        )
+    }
+
+    /// Keeps the bytes a full run just wrote, so the next background run can
+    /// write them again without reading anything.
+    ///
+    /// These are exactly the bytes that went to the device, including the
+    /// bundled fallback for a slot whose original could not be read: caching
+    /// them reproduces what the full path already did rather than inventing a
+    /// different file. A slot with no silence at all aborts the whole save,
+    /// because a cache missing one tone is worse than no cache — the fast path
+    /// would then leave one announcement audible and call it success.
+    private func cacheSilence(originals: [Data?], silence: [Data?]) {
+        var tones: [(name: String, silence: Data, sourceHash: String?)] = []
+        for (index, file) in files.enumerated() {
+            guard let data = silence.indices.contains(index) ? silence[index] : nil else {
+                ToneZeroLog.shared.append(
+                    "cacheSilence: skipped — no silence for \(file.name)"
+                )
+                return
+            }
+            let original = originals.indices.contains(index) ? originals[index] : nil
+            tones.append((file.name, data, original.map { SilenceGenerator.sha256($0) }))
+        }
+        do {
+            try SilenceCache.save(tones: tones)
+            ToneZeroLog.shared.append("cacheSilence: saved \(tones.count) tones — \(SilenceCache.describe())")
+            // The home screen's "can a locked run work" line is derived from
+            // this, so it has to change the moment the cache does.
+            silenceCacheSummary = SilenceCache.summary()
+        } catch {
+            // The cache is an optimisation. Failing to write it must never fail
+            // a silence that already succeeded on the device.
+            ToneZeroLog.shared.append(
+                "cacheSilence: could not save — \(error.localizedDescription)"
+            )
+        }
+    }
+
     private func applySilentToneBody() async {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
+        let timer = OperationTimer("silence")
         guard await prepareForOperation() else { return }
+        timer.mark("prepare")
         ToneZeroLog.shared.append("applySilentTone: start")
 
         await withBusyScreen(String(localized: "Applying silence to call recording tones")) { [self] in
@@ -767,8 +947,47 @@ final class CallRecordingToneService: ObservableObject {
                 NetworkStatus.syncTargetHostsToAirlift()
 
                 let backend = try accessBackend()
+
+                // A usable cache turns the manual run into the same single
+                // write the background path uses. The bytes do not change
+                // between runs, so reading all three tones back — about seven
+                // seconds each over the tunnel — only re-derives what is
+                // already on disk.
+                //
+                // Two conditions keep it safe. A real original backup must
+                // exist: the read is what stops a silence from being recorded
+                // over the only copy of the originals. And the cache's
+                // environment key must still match, so a system update or a
+                // language change falls through to the full read, which is the
+                // only way to learn the format iOS rebuilt underneath us.
+                refreshBackupState()
+                if backupReady, case .ready(let snapshot) = loadSilenceCache() {
+                    setStage(String(localized: "Writing the cached silence…"))
+                    try await sendTones(snapshot.tones, using: backend)
+                    timer.mark("write(cached)")
+                    ToneZeroStatusStore.shared.noteApplied(readBack: false)
+                    finishSuccess(
+                        String(localized: "The recording tones were silenced from the cache, without reading them back. Use the Check action to confirm.")
+                    )
+                    ToneZeroLog.shared.append(
+                        "applySilentTone: cached write (\(snapshot.tones.count) tones), no read"
+                    )
+                    return
+                }
+
+                // Why the cache was not used, so a slow run explains itself.
+                switch silenceCacheSummary {
+                case .ready:
+                    break
+                case .missing:
+                    ToneZeroLog.shared.append("applySilentTone: no cache yet, reading")
+                case .stale(let reason):
+                    ToneZeroLog.shared.append("applySilentTone: cache stale (\(reason)), reading")
+                }
+
                 setStage(String(localized: "Reading the original tones…"))
                 let current = await readTonesTolerant(using: backend)
+                timer.mark("read")
 
                 // "Already silent" is a waveform decision. Generate a
                 // replacement only after that check fails, so a format the
@@ -777,6 +996,15 @@ final class CallRecordingToneService: ObservableObject {
                    zip(files, current).allSatisfy({ $0.1 != nil && toneIsSilent($0.1, file: $0.0) }) {
                     refreshBackupState()
                     ToneZeroStatusStore.shared.noteApplied(readBack: true)
+                    // A device that was already silent before this build has no
+                    // cache yet, and an automation would refuse every trigger
+                    // until the tones were restored and silenced again. What is
+                    // on the device right now is exactly what a background run
+                    // should write, so record it as the cache.
+                    cacheSilence(
+                        originals: [Data?](repeating: nil, count: files.count),
+                        silence: current
+                    )
                     finishSuccess(String(localized: "The recording tones are already silent."))
                     ToneZeroLog.shared.append("applySilentTone: already silent")
                     return
@@ -815,11 +1043,19 @@ final class CallRecordingToneService: ObservableObject {
                     )
                 }
                 let silent = try silentTones(for: current)
+                timer.mark("generate")
 
                 do {
                     setStage(String(localized: "Writing silence to the device…"))
                     let verified = try await writeTones(silent, using: backend)
+                    timer.mark(verified ? "write+verify" : "write")
                     ToneBackupStateCache.save(!haveBackup)
+                    // The bytes that just went to the device are also the ones a
+                    // background run will write later, so keep them. A failed
+                    // re-read does not disqualify them: the write channel
+                    // reported success, and the cache is only ever read back
+                    // when the environment still matches the one it was made in.
+                    cacheSilence(originals: current, silence: silent)
                     // `verified` means the write channel re-read the tones and
                     // they matched, which is a real confirmation, not a guess.
                     ToneZeroStatusStore.shared.noteApplied(readBack: verified)
@@ -881,7 +1117,9 @@ final class CallRecordingToneService: ObservableObject {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
+        let timer = OperationTimer("check")
         guard await prepareForOperation() else { return }
+        timer.mark("prepare")
         ToneZeroLog.shared.append("verifyToneStatus: start")
 
         await withBusyScreen(String(localized: "Checking the recording tone status")) { [self] in
@@ -891,6 +1129,7 @@ final class CallRecordingToneService: ObservableObject {
                 let backend = try accessBackend()
                 setStage(String(localized: "Reading the tone files…"))
                 let current = await readTonesTolerant(using: backend)
+                timer.mark("read")
 
                 // Reading is only half the wait: decoding three files and
                 // measuring their peaks takes a moment too, and without this
@@ -922,6 +1161,7 @@ final class CallRecordingToneService: ObservableObject {
                     )
                     measured.append((file, loudness))
                 }
+                timer.mark("measure")
 
                 guard !measured.isEmpty else {
                     verificationMessage = String(
@@ -1069,7 +1309,9 @@ final class CallRecordingToneService: ObservableObject {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
+        let timer = OperationTimer("restore")
         guard await prepareForOperation() else { return }
+        timer.mark("prepare")
         ToneZeroLog.shared.append("restoreSystemTone: start")
 
         await withBusyScreen(String(localized: "Restoring original call recording tones")) { [self] in
@@ -1094,6 +1336,7 @@ final class CallRecordingToneService: ObservableObject {
 
                 setStage(String(localized: "Reading the tone files…"))
                 let current = await readTonesTolerant(using: backend)
+                timer.mark("read")
 
                 guard let backups, self.isUsableBackup(backups) else {
                     // No usable backup. If we never silenced without one, the
@@ -1139,6 +1382,7 @@ final class CallRecordingToneService: ObservableObject {
                     ToneZeroLog.shared.append("restoreSystemTone: writing original from backup")
                     setStage(String(localized: "Writing the original tones back…"))
                     try await writeTones(backups, using: backend)
+                    timer.mark("write+verify")
                     ToneBackupStateCache.save(false)
                     self.refreshBackupState()
                     ToneZeroStatusStore.shared.noteRestored()

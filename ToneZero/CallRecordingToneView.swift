@@ -372,7 +372,20 @@ struct ToneZeroRootView: View {
             return
         }
         ToneZeroLog.shared.append("url: \(action.rawValue)")
-        Task { await service.runIntentAction(action) }
+        // A URL scheme always brings the app forward, so these run the full
+        // in-app paths rather than the intent router: the router picks the
+        // read-free path whenever the scene is not `.active`, and a cold launch
+        // is `.inactive` for a moment. Here the app is on screen by
+        // definition, and the full run can verify its own result.
+        // `onOpenURL` is synchronous; the service entry points are async and
+        // serialize themselves on the operation queue, so hand off and return.
+        Task {
+            switch action {
+            case .silence: await service.applySilentTone()
+            case .check: await service.verifyToneStatus()
+            case .restore: await service.restoreSystemTone()
+            }
+        }
     }
 
     private func repairTitle(_ outcome: ToneRepairOutcome) -> LocalizedStringKey {
@@ -658,10 +671,49 @@ struct ToneZeroRootView: View {
                 .font(.footnote)
                 .foregroundStyle(.orange)
             }
+
+            silenceCacheLine
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+    }
+
+    /// Whether a locked-screen run can work right now.
+    ///
+    /// Silence cannot be verified from the phone and the log is not visible
+    /// there, so without this line the only way to learn the answer is to run
+    /// the action and hope — which is exactly why a test run clicked Silence
+    /// twice to be sure. It is one short line, not a card: it is a precondition,
+    /// not a problem to act on until it goes stale.
+    private var silenceCacheLine: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: service.silenceCacheSummary.isReady ? "lock.open.fill" : "lock.fill")
+                .font(.caption)
+            Text(verbatim: silenceCacheText)
+                .font(.caption)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(service.silenceCacheSummary.isReady ? Color.green : Color.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var silenceCacheText: String {
+        switch service.silenceCacheSummary {
+        case .ready(let files, let createdAt):
+            return String(
+                format: String(localized: "Locked-screen silence ready · cached %1$@ · %2$d files"),
+                ToneZeroStamp.short(createdAt),
+                files
+            )
+        case .missing:
+            return String(localized: "Locked-screen silence not ready · tap Silence once with the screen unlocked")
+        case .stale(let reason):
+            return String(
+                format: String(localized: "Locked-screen silence not ready · %@"),
+                reason
+            )
+        }
     }
 
     /// A patched release disables every device action. Nothing on this screen

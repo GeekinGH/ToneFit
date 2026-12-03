@@ -16,9 +16,11 @@ import re
 import sys
 
 ENTRY = re.compile(r'"((?:[^"\\]|\\.)*)"\s*=\s*"((?:[^"\\]|\\.)*)"\s*;')
-# First string argument of Text(...), Label(...), Toggle(...), and String(localized: ...)
+# First string argument of Text(...), Label(...), Toggle(...), String(localized: ...)
+# and IntentDescription(...) — the last one is what Shortcuts shows, and it falls
+# back to English silently when its key does not match the catalog exactly.
 LITERAL_CALL = re.compile(
-    r'(?:\bText|\bLabel|\bToggle|String\(localized:)\s*\(\s*"((?:[^"\\]|\\.)*)"'
+    r'(?:\bText|\bLabel|\bToggle|\bIntentDescription|String\(localized:)\s*\(\s*"((?:[^"\\]|\\.)*)"'
 )
 INTERPOLATION = re.compile(r'\\\(')
 # Literals shown to the user that are proper nouns / brand names and must not be

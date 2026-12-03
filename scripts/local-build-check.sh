@@ -4,13 +4,16 @@
 # Runs the same xcodebuild archive invocation the release workflow uses, so a
 # compile error surfaces here instead of after a 9-10 minute CI round trip.
 #
-# Run this from a normal Terminal window. It cannot run from inside another
-# sandboxed process: macOS refuses to nest sandboxes, and both xcodebuild's
-# SwiftPM resolution and the SwiftUI macro plugin server apply their own, so
-# the build dies with "sandbox_exec: sandbox_apply: Operation not permitted".
+# Run this from a normal Terminal window. macOS refuses to nest sandboxes, and
+# both xcodebuild's SwiftPM manifest evaluation and the SwiftUI macro plugin
+# server apply their own, so a run started from inside another sandbox dies with
+# "sandbox-exec: sandbox_apply: Operation not permitted" before compiling
+# anything. When that is detected the script lifts those two inner sandboxes for
+# its own run only and restores the setting on exit — see step 2b.
 #
 # Usage:
 #   bash scripts/local-build-check.sh            # compile check
+#   bash scripts/local-build-check.sh --ipa      # also package an unsigned IPA
 #   EXPECTED_XCODE=27.0 bash scripts/...         # pin the toolchain (default)
 #
 # Exit code 0 means the archive built; 1 means it failed. The full log path is
@@ -51,6 +54,38 @@ else
   echo "[OK]   $XCFRAMEWORK present, reusing cached build"
 fi
 
+# --- 2b. Nested-sandbox workaround ---------------------------------------
+# Two inner sandboxes block a build started from inside another sandbox:
+#   * SwiftPM runs Package.swift inside sandbox-exec when resolving packages.
+#   * swiftc runs the macro plugin server inside sandbox-exec (SwiftUI's
+#     @State / #Preview live in a macro).
+# Neither can nest, so both fail with "Operation not permitted" before a single
+# line of app code is compiled. When this script itself is sandboxed, lift the
+# two and put the Xcode default back afterwards.
+SWIFT_SANDBOX_SETTINGS=()
+MANIFEST_SANDBOX_PREV=""
+MANIFEST_SANDBOX_TOUCHED=0
+
+restore_manifest_sandbox() {
+  [ "$MANIFEST_SANDBOX_TOUCHED" -eq 1 ] || return 0
+  if [ -n "$MANIFEST_SANDBOX_PREV" ]; then
+    defaults write com.apple.dt.Xcode IDEPackageSupportDisableManifestSandbox -bool "$MANIFEST_SANDBOX_PREV"
+  else
+    defaults delete com.apple.dt.Xcode IDEPackageSupportDisableManifestSandbox 2>/dev/null || true
+  fi
+}
+trap restore_manifest_sandbox EXIT
+
+if sandbox-exec -p '(version 1) (allow default)' /usr/bin/true >/dev/null 2>&1; then
+  echo "[OK]   no outer sandbox, every build sandbox stays on"
+else
+  echo "[..]   outer sandbox detected, lifting the SwiftPM manifest + macro plugin sandboxes"
+  MANIFEST_SANDBOX_PREV="$(defaults read com.apple.dt.Xcode IDEPackageSupportDisableManifestSandbox 2>/dev/null || true)"
+  defaults write com.apple.dt.Xcode IDEPackageSupportDisableManifestSandbox -bool YES
+  MANIFEST_SANDBOX_TOUCHED=1
+  SWIFT_SANDBOX_SETTINGS+=('OTHER_SWIFT_FLAGS=$(inherited) -Xfrontend -disable-sandbox')
+fi
+
 # --- 3. Archive with the exact CI settings --------------------------------
 echo "[..]   building archive, log: $LOG"
 rm -rf "$ARCHIVE"
@@ -62,7 +97,8 @@ xcodebuild archive \
   -archivePath "$ARCHIVE" \
   CODE_SIGN_IDENTITY="" \
   CODE_SIGNING_REQUIRED=NO \
-  CODE_SIGNING_ALLOWED=NO > "$LOG" 2>&1
+  CODE_SIGNING_ALLOWED=NO \
+  ${SWIFT_SANDBOX_SETTINGS[@]+"${SWIFT_SANDBOX_SETTINGS[@]}"} > "$LOG" 2>&1
 RC=$?
 
 # The build rewrites SHA256SUMS for the locally built library; keep the tree
@@ -103,3 +139,20 @@ fi
 
 echo
 echo "Local pre-check passed. Push the code, then push the v* tag to publish."
+
+# --- 5. Optional: unsigned IPA for a side-loading tool --------------------
+# The release workflow builds its own IPA; this one exists so a test build can
+# be installed without a CI round trip. It is byte-for-byte the archived app,
+# just wrapped in Payload/ the way every side-loading tool expects.
+if [ "${1:-}" = "--ipa" ] || [ "${MAKE_IPA:-0}" = "1" ]; then
+  IPA="${IPA_PATH:-/tmp/ToneZero-local.ipa}"
+  APP_BUNDLE="$(dirname "$APP")"
+  STAGE="$(mktemp -d)"
+  mkdir -p "$STAGE/Payload"
+  cp -R "$APP_BUNDLE" "$STAGE/Payload/"
+  rm -f "$IPA"
+  ( cd "$STAGE" && /usr/bin/zip -qry "$IPA" Payload )
+  rm -rf "$STAGE"
+  echo "[OK]   unsigned IPA: $IPA ($(du -h "$IPA" | cut -f1 | tr -d ' '))"
+  echo "       Install it with your side-loading tool; it is not signed."
+fi

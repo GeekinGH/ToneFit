@@ -3,9 +3,25 @@ import SwiftUI
 @main
 struct ToneZeroApp: App {
     init() {
+        // The very first line, so a log can prove it covers a whole process.
+        // Without it a buffer cleared mid-session looks exactly like one whose
+        // launch header never got written, and the two call for different
+        // investigations. The pid tells a resumed process from a fresh one.
+        ToneZeroLog.shared.append(
+            "log: process start pid=\(ProcessInfo.processInfo.processIdentifier)"
+                + " at \(ToneZeroLog.stamp())"
+        )
+
         // Install before any Airlift call so the Rust side can explain what the
         // pairing host is doing — or why it never saw a connection.
         ToneZeroRustLog.install()
+
+        // One line that identifies the build and the silence cache in an
+        // exported log. A background run's outcome depends on both, and a log
+        // without them cannot be diagnosed after the fact.
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
+        ToneZeroLog.shared.append("app: \(version) (\(build)) \(BuildChannel.name), \(SilenceCache.describe())")
     }
 
     var body: some Scene {

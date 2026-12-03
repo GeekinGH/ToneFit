@@ -22,12 +22,13 @@ Design goals:
 
 ToneZero keeps AirBeep's on-device pairing / tunnel / container-access pipeline (AirTraffic + Airlift) and replaces the tone core. The main pieces are:
 
-- **Onboarding / home UI** — five-step first-run wizard, status line, primary and secondary actions, change log.
+- **Onboarding / home UI** — five-step first-run wizard, status line, primary and secondary actions, change log, and a one-line "can a locked-screen run work" indicator.
 - **Readiness layer** — Wi-Fi and loopback tunnel checks, real tunnel probe, stage/progress reporting.
-- **Tone service** — backup, silence, restore and check.
+- **Tone service** — backup, silence, restore and check; two silence paths, chosen by where the app is.
+- **Silence cache** — the exact bytes a previous run wrote, kept in `Application Support/ToneZeroSilenceCache`, so a background run can write without reading.
 - **Audio engine** — spec detection, silence generation, waveform decode and peak measurement.
 - **Backup store** — `Documents/ToneZeroBackups`, migration from `AirBeepBackups`.
-- **Runtime log** — memory ring buffer, optional disk persistence, PIN redaction.
+- **Runtime log** — memory ring buffer, optional disk mirror, in-app viewer and export, PIN redaction.
 
 ```mermaid
 flowchart TB
@@ -46,11 +47,67 @@ flowchart TB
 
 Siri, Shortcuts, Spotlight and `tonezero://` share one layer: three separate intents (check, silence, restore) with no parameters, all entering `CallRecordingToneService.runIntentAction` and therefore the same serial queue as the on-screen buttons. An automation and a screen tap can never touch the same files at once, and the preflight (Wi-Fi, tunnel, pairing, system version) exists only once.
 
-Three constraints that shaped the design:
+`runIntentAction` reads `UIApplication.shared.applicationState` once and routes on it — not on what the caller asked for:
 
-- **Foreground only.** A run is a tens-of-seconds device session; backgrounded, it gets suspended and the tunnel dies mid-transfer, so all three intents are `openAppWhenRun`. Silent background silencing is not achievable.
+| Action | Where it runs | Why |
+|---|---|---|
+| Silence | `supportedModes = .background` (iOS 26+); background by default on the iOS 18 floor | With a cache it is one write and no read, so it fits a background budget |
+| Check | `openAppWhenRun` + `.foreground` | It reads; a suspended read leaves a tone outside its folder |
+| Restore | `openAppWhenRun` + `.foreground` | It reads the current tones before deciding what to write |
+
+Two constraints survive from the earlier design:
+
 - **Failure is a return value, not a throw.** The value is two lines: `Success` / `Failed`, then the detail. Siri reads the detail only; a Shortcut can post the whole thing, or split on the newline and branch on the status. Throwing would abort the calling Shortcut before its notification, which is usually the entire point of the automation.
-- **No intents inside the container.** A LiveContainer guest is not registered with iOS and only receives forwarded URLs, so inside it the entry point is `livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=<Base64>` and no return value comes back — the result stays in the app. A locked screen cannot launch a foreground app either, and no API gets around that.
+- **No intents inside the container.** A LiveContainer guest is not registered with iOS and only receives forwarded URLs, so inside it the entry point is `livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=<Base64>` and no return value comes back. A URL always opens the app, so this route cannot work on a locked screen either — verified on a device: the link does nothing while locked and no `url:` line reaches the log.
+
+**What a background run cannot do** is read. So it writes only what a previous run already produced, and refuses when that is unavailable — see 2.2.
+
+**Timing is not the app's.** A time-of-day automation is evaluated by the system's Shortcuts daemon, which is started lazily after a reboot: the first trigger after a reboot was measured arriving 1–5 minutes late, while ordinary days are punctual. The app is only launched when the trigger fires, and every log begins with `log: process start … at <utc>` followed immediately by `intent: …`, so the gap is provably outside the app.
+
+### 2.2 The silence cache and the fast path
+
+A full silence run is seven device round trips: one probe, three reads, one write, three read-backs. A read is the expensive one, because it is a move-out / read / move-back sequence — 21.1 s of a 21.3 s run on a test device, roughly 7 s per file.
+
+The bytes do not change between runs. `SilenceCache` keeps the three files a run wrote, so a later run can write them in **one** round trip:
+
+| Path | Round trips | Measured |
+|---|---|---|
+| Full (first run, or cache unusable) | 7 | 21.3 s (read 21.1 s) |
+| Cached write | 1 | 3.8–4.0 s (hash check 39–52 ms, write 3.7–4.0 s) |
+
+Two real problems shape the design:
+
+- **A fixed bundled silence cannot be used.** Silence has to match the original's codec, rate, channels and duration; a mismatched file can disable call recording. The cache is per device and derived from what this device accepted.
+- **A cache can go stale underneath the app.** iOS rebuilds the tones on a system update or a language change, and the rebuilt asset may differ in spec.
+
+The validity key is therefore `osBuild` (`kern.osversion`, e.g. `24A446`), the first preferred language, a `generatorVersion` maintained in code, and the manifest format version. The app's own version is deliberately **not** part of it: an ordinary update must not force a 21-second foreground run, and changes in the generator are covered by `generatorVersion`.
+
+```mermaid
+flowchart TB
+    A["Silence intent arrives"] --> B{"App on screen?"}
+    B -- yes --> C["Full path can read<br/>use the cache when it matches"]
+    C --> D{"Cache ready?"}
+    D -- yes --> E["One write · no read<br/>≈4 s"]
+    D -- no --> F["Read originals → generate → write → verify<br/>≈21 s, rebuilds the cache"]
+    B -- no --> G["Background: never reads"]
+    G --> H{"Usable backup?"}
+    H -- no --> I["Refuse: silence once in the app"]
+    H -- yes --> J{"Cache matches this<br/>OS build · language · generator?"}
+    J -- no --> K["Refuse: system updated / language changed"]
+    J -- yes --> L["One write · no read-back"]
+```
+
+Three gates come before a background write, all local and all free of device round trips:
+
+1. **A usable backup must exist.** The fast path does not read back, so the backup is the only way the originals can be recovered if the write is wrong. "Usable" means every required slot holds a copy that decodes and is *not* silence, because an earlier build once filed silence away as the original. No backup is a refusal, not a fallback to reading.
+2. **The environment key must match.** A mismatch means iOS may have rebuilt the tones; the old silence could be the wrong spec. The failure mode is asymmetrical on purpose: a false "needs a rebuild" costs one 21-second foreground run, a false "still fine" can break call recording.
+3. **The cached bytes must still hash to the manifest.** Guards against a truncated or edited cache.
+
+Any miss is a refusal with a sentence the Shortcut can carry. The one asymmetry worth stating: in the **foreground** a mismatch falls through to the full read (which is also the only way to learn the new format), while in the **background** it refuses — falling back would perform reads in exactly the situation reads are unsafe in.
+
+A cache write never fails a silence that already succeeded on the device: `cacheSilence` logs and returns. A slot without silence aborts the whole save instead of writing a partial cache, because a partial cache would leave one announcement audible and call it success.
+
+Note what the fast path deliberately does **not** verify: it does not read the result back, so it reports "written", not "confirmed". `ToneZeroStatusStore.noteApplied(readBack: false)` records that distinction, and the status line keeps showing *not confirmed* until a Check is run. This is also why the cache never stores or compares the original's hash at write time: `sourceHash` is diagnostic only, since comparing it would need a device read — the one thing a background run cannot do.
 
 ## 3. Audio processing
 
@@ -200,13 +257,17 @@ flowchart TB
 
 A silent file in the wrong format can disable call recording, which is why all required originals must be readable. A bundled file is only a fallback for optional slots — it is never a substitute for an unreadable required tone. Byte differences between an original and its backup are no longer compared at all: the backup is a convenience copy, not a gate.
 
+The cached write in 2.2 adds a gate rather than relaxing one: it requires a usable backup *and* a cache whose environment key still matches, because it cannot read the originals to check the first condition and cannot re-derive the format to check the second.
+
 ### 6.3 Restore and recovery
 
 Restore writes the backed-up originals back when a copy exists. If there is no usable backup and the device tones are still silent, ToneZero says so and points at **Settings › General › Language & Region**: changing the system language once makes iOS regenerate the originals, and that advice itself reads and writes nothing. Once the originals are back, reopen ToneZero and back up again to get a one-tap restore copy.
 
 ### 6.4 Keeping the process alive during an operation
 
-A read is two round trips — move out, read, write back. If iOS suspends the app between them, the write-back never happens and the tone stays in Media. So every device operation (back up, silence, restore, check, preview, repair) holds one silent-audio keep-alive inside `withBusyScreen`: `KeepAlive` loops an all-zero buffer with `.playback` and `.mixWithOthers`, which is enough to keep the process running, and releases it afterwards.
+A read is two round trips — move out, read, write back. If iOS suspends the app between them, the write-back never happens and the tone stays in Media. So every foreground device operation (back up, silence, restore, check, preview, repair) holds one silent-audio keep-alive inside `withBusyScreen`: `KeepAlive` loops an all-zero buffer with `.playback` and `.mixWithOthers`, which is enough to keep the process running, and releases it afterwards.
+
+The background silence path deliberately holds **no** keep-alive: this target has no audio background mode, so the session would be cut the moment the app is not on screen. What keeps that run alive is the AppIntent's own runtime assertion for the duration of `perform()`, which is what a single write needs — one of the reasons the fast path is a single round trip.
 
 `KeepAlive` is a shared, reference-counted singleton (`begin()` / `end()`), because pairing and a device operation can overlap and two independent engines would fight over the one audio session — the first `setActive(false)` would end it for the other holder. Pairing finishes with `stopAll()`, which clears every holder.
 
@@ -272,7 +333,15 @@ Newer iOS versions are not hard-blocked. The home screen shows a soft “System 
 
 ### 7.3 Logs and privacy
 
-The runtime log is a memory ring buffer by default. **Save log to disk** under Settings › Runtime Log is off by default; a failed operation automatically saves recent events for diagnosis. Exported logs redact pairing PINs.
+The runtime log is a memory ring buffer (1000 lines) by default. **Save log to disk** under Settings › Runtime Log is off by default; a failed operation automatically saves recent events for diagnosis, without changing the switch. Exported logs redact pairing PINs.
+
+Three details exist to make a log readable after the fact:
+
+- **The header names its source**: `mode: memory (saving off, this process only)` or `mode: disk file (saving on, spans launches)`, with a line count. The switch only gates the disk mirror — memory is always kept — so "I turned saving off and still got a log" is the intended behaviour, and the header says so before anyone has to ask.
+- **Each process starts with `log: process start pid=… at <utc>`**, and `intent:` lines carry a wall-clock stamp. `OperationTimer` answers "how long" with a monotonic clock; only these stamps answer "when", which is what a delayed background launch needs. Without them a deferred automation can only be dated by the Rust lines that happen to follow it.
+- **`clear()` leaves one `log: cleared from the About screen` line.** Otherwise an export that starts mid-run is indistinguishable from one whose launch header went missing.
+
+The same text is rendered in the app (`ToneZeroLogView`: selectable, copy, share, auto-scroll), and `exportFile()` writes it to a temporary file named `tonezero-log-<yyyy-MM-dd-HH-mm-ss>.txt` in local time. A bare string passed to `ShareLink` is exported under the system's generic plain-text name, which cannot tell two runs apart once the file reaches Files or a chat.
 
 The repository contains no personal data, device identifiers, device models, real names or local file paths. Diagnostic output is device-agnostic. The Airlift static library is built from upstream source in CI and is not committed.
 
@@ -299,7 +368,9 @@ The bundle ID is `com.tonezero.app`, separate from the old `com.tonefit.app`. Th
 ## 9. Limits and legal
 
 - Only start and stop tones are silenced; the periodic long-call reminder remains.
-- Reboots and language changes restore the originals. Reapply silence after either.
+- Reboots and language changes restore the originals. Reapply silence after either. A reboot leaves the cache valid (iOS swaps container metadata, not the audio spec), so a reapply is one write; a language change or iOS update invalidates it, and the next background run refuses until one foreground run rebuilds it.
+- A background silence cannot confirm its own result. It reports "written", and only Check — foreground, 21 seconds — can turn that into "confirmed".
+- After a reboot, the first time-of-day automation runs late (1–5 minutes in testing), because the Shortcuts daemon is started lazily and the missed trigger is flushed when the device next becomes active. No in-app scheduling can make it punctual.
 - Newer iOS versions may close the underlying file-access path; the app warns but does not hard-block them.
 - Removing the disclosure tone means the other party is no longer notified that the call is being recorded. Many jurisdictions require all parties to be informed. Use only where permitted by law and with the required consent. The same notice is fixed on the app's home screen, so a forwarded IPA still carries it.
 

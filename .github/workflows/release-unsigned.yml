@@ -137,37 +137,40 @@ jobs:
           body: |
             Unsigned IPA. Sideload with your own certificate.
 
-            v2.0.13 changes what a Shortcuts action reports and documents how to
-            make an automation actually run. Silence, backup and wizard
-            behaviour is unchanged.
+            v2.1.0 makes the silence action run **in the background**, so a
+            Shortcut on a locked screen works, and adds what a phone needs to
+            show whether that is possible before trying.
 
-            - Every action now returns **two lines of text**: `Success` or
-              `Failed`, then the same sentence the app shows. Post the value
-              into a notification to get the status and the reason together, or
-              `Split Text` on the newline to branch on the status. A failure is
-              returned rather than thrown, so the Shortcut is never interrupted
-              before it posts its notification.
-            - An automation needs **two steps**: open **LocalDevVPN** (the
-              tunnel is its job, not ToneZero's), wait a second, then run the
-              ToneZero action. A Shortcut with only the silence action fails
-              because the tunnel is not up.
-            - A **locked screen cannot run these actions** — iOS will not bring
-              an app to the foreground while locked, which is what
-              `The request to open "com.tonezero.app …" failed` means. Turn on
-              the automation's **Notify When Run** and tap it after unlocking,
-              or keep **Ask Before Running**.
-            - Docs add the container entry point:
-              `livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=<Base64>`
-              for check / silence / restore. Inside LiveContainer the action
-              runs, but the result stays in the app — a guest has no intent
-              return value, so no notification can be posted from there.
-            - Technical Design gains §2.1 on the automation layer (one serial
-              queue, foreground requirement, return-value contract) and the
-              duplicated "Restore and recovery" section is merged into one.
+            - **Silence no longer opens the app.** A run writes the silence a
+              previous run already produced for this device — one write, no
+              read — in about 4 seconds instead of 21. `supportedModes =
+              .background` on iOS 26+, background by default on the iOS 18
+              floor.
+            - **The first run on a device still needs an unlocked screen.** The
+              cache is built by a full run and invalidated by a system update or
+              a language change. Until it exists the locked path refuses and
+              says why — it never falls back to reading.
+            - **A line under the status card says whether a locked run can
+              work**: cache time and file count, or the reason it cannot.
+            - **Manual silence uses the same cache** and says so: "silenced
+              from the cache, without reading them back". Use Check to confirm.
+            - **Check and restore still need the foreground.** Both read, and a
+              read that iOS suspends halfway can leave a tone outside its
+              folder.
+            - **The log can now be read on the phone**: View Log, copy, share,
+              clear. Exports are named `tonezero-log-<date>-<time>.txt` in your
+              time zone, and the header says whether the text came from memory
+              or from the disk mirror.
+            - **Settings › Loopback Settings gains a Silence Cache section**:
+              state, file count, cache time, folder, and Forget Cached Silence.
 
-            Upgrading from v2.0.0 keeps your backup and settings — the bundle ID
-            is unchanged. Migrating from ToneFit still needs the one-time
-            hand-off described in the README.
+            Known behaviour, not a bug: the first time-of-day automation after a
+            reboot runs 1–5 minutes late — iOS defers the trigger until the
+            device is next active. Set the automation a few minutes early, or
+            add a second time as a backstop.
+
+            Upgrading from v2.0.x keeps your backup and settings; the first
+            silence after updating builds the cache.
 
             **Build info — use this to verify you have the latest file:**
 

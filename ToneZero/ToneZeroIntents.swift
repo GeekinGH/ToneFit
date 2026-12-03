@@ -43,11 +43,19 @@ private enum IntentRunner {
 
 // MARK: - Intents
 
-/// A run is a tens-of-seconds device session. A background intent gets killed
-/// after a few seconds and tears the tunnel down mid-transfer, so the app must
-/// come to the foreground. (`openAppWhenRun` is deprecated in iOS 26 in favour
-/// of `supportedModes`, which the iOS 18 floor lacks.) All three intents below
-/// share that requirement.
+/// Check and restore are foreground actions; silence has a background path.
+///
+/// A read is a move-and-restore: AirTraffic moves the tone out of its folder,
+/// the bytes are read in Media, and the file is written back. If iOS suspends
+/// the app in the middle of that, the file stays out — so anything that reads
+/// must keep the app on screen, and `openAppWhenRun` is how that is expressed
+/// on the iOS 18 floor (`supportedModes` replaces it on iOS 26).
+///
+/// Silence used to need the same treatment because a full run was seven device
+/// round trips. With `SilenceCache` it can write the same-spec silence a
+/// previous run already produced in a single write, without reading anything,
+/// so it no longer needs the foreground — and a locked device, which refuses to
+/// bring an app forward, can now run it.
 ///
 /// Each action gets its own intent instead of one intent with an action menu:
 /// Shortcuts and Siri list intents by title, and a menu intent can only be
@@ -65,6 +73,9 @@ struct ToneZeroCheckIntent: AppIntent {
 
     static var openAppWhenRun: Bool { true }
 
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { .foreground }
+
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
         let report = IntentRunner.report(await IntentRunner.run(.check))
         return .result(value: report.value, dialog: "\(report.dialog)")
@@ -73,15 +84,23 @@ struct ToneZeroCheckIntent: AppIntent {
 
 /// One-tap silencing, with no parameter menu to walk through. This is the
 /// action a charging / scheduled automation should call.
+///
+/// Runs in the background: with a valid cache it is one write and no read, so
+/// it completes inside the background budget whether or not the screen is on.
+/// Without a cache it refuses and says to open the app once — it never falls
+/// back to the reading path behind the user's back.
 struct ToneZeroSilenceIntent: AppIntent {
 
     static var title: LocalizedStringResource { "Silence call-recording announcement" }
 
     static var description: IntentDescription? {
-        IntentDescription("Generates a silent copy of each recording tone from the original and writes it to the device.")
+        IntentDescription(
+            "Writes the silent copy of each recording tone that a previous run generated for this device, in one write and without reading the originals. Requires one unlocked silence run first, and another after a system update."
+        )
     }
 
-    static var openAppWhenRun: Bool { true }
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { .background }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
         let report = IntentRunner.report(await IntentRunner.run(.silence))
@@ -91,6 +110,9 @@ struct ToneZeroSilenceIntent: AppIntent {
 
 /// Puts the user's saved originals back. Restore rules still apply: with no
 /// backup the app reports that the originals are already in place.
+///
+/// Stays in the foreground: deciding what to write needs a read of the current
+/// tones, and the write itself is not the expensive part.
 struct ToneZeroRestoreIntent: AppIntent {
 
     static var title: LocalizedStringResource { "Restore call-recording announcement" }
@@ -100,6 +122,9 @@ struct ToneZeroRestoreIntent: AppIntent {
     }
 
     static var openAppWhenRun: Bool { true }
+
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { .foreground }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
         let report = IntentRunner.report(await IntentRunner.run(.restore))

@@ -7,9 +7,13 @@ struct ToneZeroAboutView: View {
     @State private var showingAirliftSetup = false
     @State private var showingBackupFiles = false
     @State private var showingOnboarding = false
-    /// ShareLink takes its item when the view is built, so the text has to be
-    /// state that is refreshed after a clear — not a direct call to exportText().
-    @State private var exportedLog = ToneZeroLog.shared.exportText()
+    @State private var showingLog = false
+    /// ShareLink takes its item when the view is built, so the file has to be
+    /// state that is refreshed after a clear — not a direct call inside `body`.
+    /// A URL rather than the text itself: a bare string is exported under the
+    /// system's generic name for plain text ("文本.txt"), which cannot tell two
+    /// runs apart once it is in Files or a chat.
+    @State private var exportedLogURL = ToneZeroLog.shared.exportFile()
     @State private var logCleared = false
     @State private var diskLogging = ToneZeroLog.shared.diskLoggingEnabled
     @State private var sourceCopied = false
@@ -132,20 +136,30 @@ struct ToneZeroAboutView: View {
                 }
 
                 Section("Runtime Log") {
+                    Button {
+                        showingLog = true
+                    } label: {
+                        Label("View Log", systemImage: "text.alignleft")
+                    }
+                    Text("Read the log on the phone — no export, no other app. Each entry is a line; the newest one is at the bottom.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                     Toggle("Save log to disk", isOn: $diskLogging)
                         .onChange(of: diskLogging) { _, value in
                             ToneZeroLog.shared.diskLoggingEnabled = value
-                            exportedLog = ToneZeroLog.shared.exportText()
+                            exportedLogURL = ToneZeroLog.shared.exportFile()
                         }
                     Text("Off by default: recent events stay in memory so you can still export them, but nothing is written to disk. A failed operation automatically saves the recent events for troubleshooting.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                    ShareLink(item: exportedLog) {
-                        Label("Export Log", systemImage: "square.and.arrow.up")
+                    if let exportedLogURL {
+                        ShareLink(item: exportedLogURL) {
+                            Label("Export Log", systemImage: "square.and.arrow.up")
+                        }
                     }
                     Button("Clear Log", role: .destructive) {
                         ToneZeroLog.shared.clear()
-                        exportedLog = ToneZeroLog.shared.exportText()
+                        exportedLogURL = ToneZeroLog.shared.exportFile()
                         logCleared = true
                     }
                     .font(.footnote)
@@ -219,7 +233,7 @@ struct ToneZeroAboutView: View {
                     }
                 }
             }
-            .onAppear { exportedLog = ToneZeroLog.shared.exportText() }
+            .onAppear { exportedLogURL = ToneZeroLog.shared.exportFile() }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -240,6 +254,9 @@ struct ToneZeroAboutView: View {
             }
             .sheet(isPresented: $showingOnboarding) {
                 ToneZeroOnboardingView()
+            }
+            .sheet(isPresented: $showingLog) {
+                ToneZeroLogView()
             }
         }
     }

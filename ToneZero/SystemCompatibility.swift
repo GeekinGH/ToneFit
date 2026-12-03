@@ -109,3 +109,12 @@ enum SystemCompatibility {
         }
     }
 }
+
+/// Which channel this build belongs to.
+///
+/// It reaches the log only — never the UI — so an exported log can be tied to
+/// the exact binary that produced it. Flip this to `"release"` when the branch
+/// is prepared for a published version; nothing else depends on it.
+enum BuildChannel {
+    static let name = "release"
+}

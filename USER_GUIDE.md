@@ -18,6 +18,7 @@ This guide is for everyday use: pairing, backup, silencing, checking, restoring 
 | **Status line** | The last state ToneZero recorded — *Silenced · confirmed*, *Silenced · not confirmed after a restart*, *Silence is gone*, and so on. A small **Check** button sits on the right. |
 | **Primary button** | **Silence recording tone**. After silence is applied it becomes **Reapply silence**. If a check finds the originals back, it becomes **Silence failed — tap to fix**. |
 | **Second button** | **Back Up Original Tones**. Once a backup exists it becomes **Restore original tone**. |
+| **Locked-screen line** | One line under the status card: *Locked-screen silence ready · cached 09:14 · 3 files*, or *not ready* with the reason. It answers "will a Shortcut work while the phone is locked" before you try. Green means yes. |
 | **Change log** | A timestamped list of what happened: applied, restored, restarted, checked. |
 
 > **There is no Airlift entry in iOS Settings.** Airlift Setup appears as a card on ToneZero's home screen **after an operation fails because pairing is missing**. Connecting to Wi-Fi alone does not show it. The normal way in is to tap **Back Up Original Tones**; if the app has no pairing record, an **Airlift Setup Required** card appears. You can also open it deliberately from **Settings (gear icon) › Pairing & Files › Airlift Setup**.
@@ -88,7 +89,9 @@ Tap **Silence recording tone**. ToneZero will read the originals, detect their e
 - If a required tone cannot be read, nothing is written. Change the system language once (**Settings › General › Language & Region**) so iOS regenerates the originals, then retry.
 - If ToneZero cannot generate matching silence at all, nothing is written and the error names the spec it failed on.
 
-Keep the app open until the operation finishes.
+**Every run also keeps the bytes it wrote.** That copy is what makes a locked-screen run possible: the next time, ToneZero writes those three files in a single round trip instead of reading the originals back, so a silence that used to take about 21 seconds takes about 4. The first run on a device has no copy yet and does the full job; a run after a **language change or iOS update** does it again, because those events make iOS rebuild the tones and the old copy may no longer match.
+
+Keep the app open until the operation finishes. A run that reuses the copy says so — “silenced from the cache, without reading them back” — and that is not a downgrade: the bytes are the ones this device already accepted.
 
 ## 4. Check the result
 
@@ -129,14 +132,15 @@ The **System Tones Now** section on the same screen reads the three files curren
 
 ## 6. Reboots and language changes
 
-- **Reboot:** iOS re-installs the default greetings on boot. ToneZero detects the restart and says so on the home screen. Tap **Check**, then **Reapply silence** if needed. The backup is still valid; you do not need to back up again.
-- **Language change:** iOS regenerates the tones. Check and reapply as above.
+- **Reboot:** iOS re-installs the default greetings on boot. ToneZero detects the restart and says so on the home screen. Run silence again — from the app, or from a Shortcut, which now works on a locked screen. The cached copy survives a reboot (iOS swaps the file's container metadata, not its spec), so the reapply is a single write of about four seconds. The backup is still valid; you do not need to back up again.
+- **The first automation after a reboot can be late.** iOS defers a time-of-day trigger until the device is next active — in practice the first run after a reboot arrives one to five minutes after the time you set, while on an ordinary day it is punctual. Nothing in the app can change that. If punctuality matters, set the automation a few minutes early or add a second one as a backstop.
+- **Language change or iOS update:** iOS regenerates the tones, and the cached copy is no longer trusted. The next **locked-screen** run refuses with *the system was updated* / *the system language changed*; one unlocked run rebuilds it. This is deliberate — writing an old-format silence into a rebuilt slot can break call recording, and checking would need a read, which is the one thing a background run must not do.
 - **Long calls:** the periodic reminder during a call cannot be silenced. The practical workaround is to record in segments shorter than four minutes. [Why](TECHNICAL_DESIGN.md#system-volume-vs-user-domain).
 
 ## 7. Settings you may need
 
-- **Settings › Loopback Settings** — set a custom **Device IP** (default `10.7.0.1`) and inspect live network interfaces. Only change it if your LocalDevVPN uses a different address.
-- **Settings › Runtime Log** — export or clear the log. **Save log to disk** is off by default; recent events stay in memory and are still exportable. A failed operation saves recent events automatically. Exported logs redact pairing PINs.
+- **Settings › Loopback Settings** — set a custom **Device IP** (default `10.7.0.1`) and inspect live network interfaces. Only change it if your LocalDevVPN uses a different address. The same screen has a **Silence Cache** section: its state, the file count, when it was cached, the folder it lives in, and **Forget Cached Silence**. Forgetting it costs one full run: the next silence reads the tones again and rebuilds it.
+- **Settings › Runtime Log** — **View Log** shows the log on the phone, selectable, with **Copy** and **Share** in the toolbar; **Export Log** shares the same text as `tonezero-log-<date>-<time>.txt`, named in your own time zone. **Save log to disk** is off by default: events stay in memory (up to 1000 lines) and are still viewable and exportable, but nothing is written to disk. Turning it on appends across launches, which is what you want when diagnosing a reboot. **Clear Log** empties both copies and leaves a single `log: cleared from the About screen` line, so an export that starts mid-run is not mistaken for a missing one. A failed operation saves the recent events to disk automatically even when the switch is off. Exported logs redact pairing PINs, and the header says which source it came from: `mode: memory (saving off, this process only)` or `mode: disk file (saving on, spans launches)`.
 - **Settings › About & License** — GPLv3 attribution, modification dates, no-warranty notice, licence link, repository and source URLs with a copy button, and **Replay setup guide**.
 
 <a id="migrating-from-tonefit"></a>
@@ -163,7 +167,11 @@ ToneZero uses a new bundle ID (`com.tonezero.app`), so iOS treats it as a new ap
 | The system language is Chinese but the start tone is still English | ToneZero did not cause this. Use **Settings › Pairing & Files › Backup Files › System Tones Now** to read and play the files: on some iOS releases the Chinese voice pack only translated the stop tone, and both start-tone files are English recordings. The backup faithfully stores what is on the device, and silencing still works. A Chinese start tone can only arrive with a system voice-pack update. |
 | Cannot find Airlift Setup | It is not in iOS Settings. Use the home-screen card after a failed operation, or **Settings › Pairing & Files › Airlift Setup**. |
 | LocalDevVPN says Connected but ToneZero cannot connect | See the previous row. You can also tap **Check and enter** in Airlift Setup to verify the tunnel on its own. Reboot and retry if it persists. |
-| An automation fails while the phone is locked with `The request to open "com.tonezero.app …" failed` | iOS will not bring an app to the foreground while locked, and these actions need the foreground, so it is not a permission issue. Turn on the automation's **Notify When Run** and tap the notification after unlocking, or keep **Ask Before Running** and confirm once unlocked. See [chapter 10](#siri-shortcuts-and-url-scheme). |
+| An automation fails while locked with `The request to open "com.tonezero.app …" failed` | That is the **check** or **restore** action, or a Shortcut that opens the app: both read the tones, so iOS must bring ToneZero forward and will not do it on a locked screen. Use **Silence** instead — it runs in the background. See [chapter 10](#siri-shortcuts-and-url-scheme). |
+| A locked-screen silence says the cache is not usable | Either no unlocked run has happened yet, or the system was updated / the language changed since the last one. Unlock, open ToneZero, tap **Silence** once — about 21 seconds the first time — and the locked path works again. The home-screen line says which of the two it is. |
+| The automation ran a few minutes after the time I set (usually after a reboot) | iOS defers time-of-day triggers until the device is next active, so the first run after a reboot arrives late while ordinary days are punctual. Nothing in the app can pull it forward; set the automation a few minutes early, or add a second one as a backstop. |
+| Silence reports success but nothing was verified | A locked-screen run (and a manual run that reuses the cache) writes without reading back, so it can only report that the write succeeded. Run **Check** with the screen unlocked when you want confirmation — it is the only action that measures the result. |
+| A failed background run left nothing in the log | The log lives in memory unless **Save log to disk** is on, and a process the system ended takes its memory with it. Turn the switch on before testing a reboot or an automation, then export afterwards; the entry is written as it happens, not at the end. |
 | Backup fails with an English voice pack and the log says `Unsupported tone format: lpcm` | Older builds only knew how to re-encode Opus/AAC. Update to this build: backup, restore and check use the decoded waveform, so an LPCM CAF no longer blocks them. If silencing then reports that it cannot generate silence with the same spec, export the run log and report the issue — the message includes the original spec and why both attempts failed. No tone was written and your backup is untouched. |
 | Tones are audible again after a reboot | iOS re-installed the defaults. Tap **Check**, then reapply silence. The backup is still valid. |
 | Check says no tone file could be read | The tunnel was fine, but this iOS release did not expose the read channel. Retry later; if it persists, judge by a test call and confirm recording still works. |
@@ -188,11 +196,11 @@ ToneZero exposes three device actions to Siri, Shortcuts and URLs. They run thro
 
 **The three actions**
 
-| Action | What it does | When to use it |
+| Action | What it does | Foreground? |
 |---|---|---|
-| **Check call-recording announcement** | Reads the tones back and measures the waveform; reports silent, audible or unreadable | Ask Siri for the current status |
-| **Silence call-recording announcement** | Generates a silent copy from each original and writes it | The action to call from an automation |
-| **Restore call-recording announcement** | Puts the originals back from the app's backup | When you want them back; with no backup it reports the originals are already in place |
+| **Check call-recording announcement** | Reads the tones back and measures the waveform; reports silent, audible or unreadable | Yes — it reads |
+| **Silence call-recording announcement** | Writes the silence a previous run already generated for this device, in one write | **No** — runs on a locked screen |
+| **Restore call-recording announcement** | Puts the originals back from the app's backup | Yes — it reads first |
 
 **Siri phrases** (both languages are registered; say either)
 
@@ -205,17 +213,27 @@ ToneZero exposes three device actions to Siri, Shortcuts and URLs. They run thro
 1. Open **Shortcuts** → **+** → search for **ToneZero** or **recording announcement**.
 2. Every action is its own entry and the title is the whole name: **Check call-recording announcement**, **Silence call-recording announcement**, **Restore call-recording announcement**. **Silence** is the one to use in automations.
 
-**A run that actually works takes two apps**
+**A run that actually works still needs LocalDevVPN first**
 
 The tunnel belongs to LocalDevVPN; ToneZero does not start it. A Shortcut holding only the silence action fails because the tunnel is not up. The order is:
 
 1. **Open App** → **LocalDevVPN**.
 2. **Wait** 1–2 seconds. When LocalDevVPN is already connected this only costs the two seconds.
-3. **ToneZero** → **Silence call-recording announcement** (or either of the other two).
+3. **ToneZero** → **Silence call-recording announcement**.
 
-The screen flashes twice while this runs: it jumps to LocalDevVPN, then back to ToneZero. That is expected — a run is a tens-of-seconds device session and iOS kills it the moment it is backgrounded, so it has to finish in the foreground.
+The screen now flashes once — to LocalDevVPN and straight back — because tone silence no longer opens ToneZero. Check and restore still bring the app forward: they read the tones, and a read that gets suspended halfway leaves a file outside its folder.
 
 > If LocalDevVPN cold-starts on its **Connect** button instead of connecting by itself, the first run still needs one manual tap. Once connected the tunnel stays up until a reboot, and the first run after a reboot needs the tap again.
+
+**What silence needs before it can run in the background**
+
+Silence writes the same three files a previous run already produced for this device, so it must have something to write. The home-screen line tells you:
+
+- **ready** — a cache exists and matches this OS build and system language, so a locked run can go ahead;
+- **not ready · tap Silence once with the screen unlocked** — no cache has been written on this device yet;
+- **not ready · the system was updated** / **the system language changed** — the cache is from before a rebuild of the tones, and using it could break call recording.
+
+A locked run never falls back to reading. If the cache is unusable it refuses and says why, because reading is exactly what a background run cannot afford to be interrupted in the middle of.
 
 **What an action returns**
 
@@ -226,7 +244,7 @@ Success
 The recording tones were silenced.
 ```
 
-Line 1 is **Success** or **Failed** and nothing else; line 2 is the same sentence the app shows — silence reports that the tones were silenced, check reports its measurement (how many files, the loudest peak), and a failure reports the reason. Siri reads line 2 only, so it never says "Success" out loud. A Shortcut gets both lines, so:
+Line 1 is **Success** or **Failed** and nothing else; line 2 is the same sentence the app shows — a background silence reports *The recording tones were silenced (quick mode).*, check reports its measurement (how many files, the loudest peak), and a failure reports the reason. Siri reads line 2 only, so it never says "Success" out loud. A Shortcut gets both lines, so:
 
 - drop the variable straight into **Show Notification** and the status and the reason arrive together;
 - to branch, **Split Text** on newlines, compare item 1 with `Success`, and use item 2 as the notification body;
@@ -234,23 +252,16 @@ Line 1 is **Success** or **Failed** and nothing else; line 2 is the same sentenc
 
 **Charging / scheduled auto-silence**
 
-1. Shortcuts → **Automation** → **+** → choose **Charger** or **Time of Day** (e.g. 4 AM).
-2. Build the two-app sequence above: Open LocalDevVPN → Wait → ToneZero Silence.
-3. Turn on **Notify When Run** — without it a locked-screen trigger always fails (next section).
-4. Done — tones restored by the system get re-silenced on the next trigger.
+1. Open ToneZero once and tap **Silence** with the screen unlocked, so a cache exists. The home-screen line should turn green.
+2. Shortcuts → **Automation** → **+** → choose **Charger** or **Time of Day** (e.g. 4 AM).
+3. Build the sequence above: Open LocalDevVPN → Wait → ToneZero Silence. **Run Immediately** is fine now — the silence action does not need the screen.
+4. Done — tones restored by the system get re-silenced on the next trigger, and the notification reports *quick mode*.
 
-**Why a locked screen fails**
+**What still needs an unlocked screen**
 
-"Run Immediately" automations fail while the device is locked, with:
-
-```
-The request to open "com.tonezero.app G675AT4U2K" failed
-```
-
-iOS will not bring an app to the foreground while locked, and all three actions require the foreground, so this is not a permission problem and no switch avoids it. Only two patterns work:
-
-- turn on the automation's **Notify When Run**, then unlock and tap the notification — it runs on the tap;
-- or keep **Ask Before Running** and confirm after unlocking.
+- **Check and restore.** Both read the tones, and iOS will not bring an app forward while locked: `The request to open "com.tonezero.app …" failed`. Turn on **Notify When Run** and tap the notification after unlocking, or keep **Ask Before Running** and confirm then.
+- **The very first silence on a device**, and the first one after a language change or iOS update, because there is no usable cache yet. After that the locked path works.
+- **The first automation after a reboot arrives late** — one to five minutes after the set time in testing, while ordinary days are punctual. iOS defers the trigger until the device is next active. Set the time a few minutes early, or add a second automation as a backstop.
 
 **URL scheme** (for "Open URL" launchers, bookmarks and similar)
 
@@ -272,12 +283,14 @@ livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=d
 
 `bundle-name` must keep the `.app` suffix (`com.tonezero.app.app`). This path can only start the action: the result appears inside ToneZero and is not handed back to the Shortcut, because a guest has no intent return value — so no success/failure notification is possible there.
 
+A URL always opens the app, so **this route cannot work on a locked screen** — tested on a real device: the launcher link does nothing while locked and no `url:` line reaches the log. Inside a container, silence has no background path at all; the app-level background run belongs to the AppIntent, which a guest never registers.
+
 **Five things to know up front**
 
-- **A system-level install is required.** Intents, Siri phrases and the `tonezero://` scheme are registered with iOS when the app is installed. Inside LiveContainer the app runs as a guest of the host and is never registered, so Shortcuts and Siri cannot see the three actions and the URL scheme will not open it — use the in-app buttons there, or the launch links above.
-- These actions bring ToneZero **to the foreground**; silent background silencing is not possible.
-- Wi-Fi, the **LocalDevVPN** loopback tunnel and an imported pairing file must be ready before the trigger — that is why the sequence needs two apps.
-- **A locked screen cannot run them**, however the automation is configured; tap the run notification or wait until you unlock.
+- **A system-level install is required** for anything automatic. Intents, Siri phrases and the `tonezero://` scheme are registered with iOS when the app is installed. Inside LiveContainer the app runs as a guest of the host and is never registered, so Shortcuts and Siri cannot see the three actions and the URL scheme will not open it — use the in-app buttons there, or the launch links above, and expect to be unlocked.
+- **Silence runs in the background; check and restore do not.** A locked-screen silence writes the cached copy in about four seconds. Check and restore read the tones, so they still need the app on screen.
+- Wi-Fi, the **LocalDevVPN** loopback tunnel and an imported pairing file must be ready before the trigger — that is why the sequence needs two apps. A run with no Wi-Fi or no tunnel is refused before anything is written.
+- **The first run on a device, and the first after a system update or language change, needs an unlocked screen** to rebuild the cache. Everything after that works locked.
 - During pairing the PIN is also posted as a **local notification**: you are inside Settings typing it, so the app screen is not visible. The first time asks for notification permission; denying it does not break pairing — the PIN still shows in the app.
 
 The AppIntents, Siri phrases, URL scheme and pairing-code notification are adapted from [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS) (MIT; full notice in [Vendor/AirliftSilence-iOS/LICENSE](Vendor/AirliftSilence-iOS/LICENSE)).

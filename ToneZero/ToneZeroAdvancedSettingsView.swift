@@ -12,9 +12,6 @@ struct ToneZeroAdvancedSettingsView: View {
     @State private var validationError: String?
     @State private var savedNotice: String?
     @State private var interfaces: [NetworkStatus.Interface] = []
-    /// Snapshot taken on appear and after a clear, so the row does not read the
-    /// manifest on every redraw and still updates the moment the cache changes.
-    @State private var cacheSummary: SilenceCacheSummary = .missing
 
     var body: some View {
         NavigationStack {
@@ -77,56 +74,34 @@ struct ToneZeroAdvancedSettingsView: View {
                     )
                 }
 
-                Section("Network Interfaces") {
+                Section {
                     if interfaces.isEmpty {
                         Text("No interfaces reported.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     } else {
-                        ForEach(Array(interfaces.enumerated()), id: \.offset) { _, iface in
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(verbatim: iface.name)
-                                        .font(.footnote.weight(.medium))
-                                    if NetworkStatus.isTunnelInterface(iface.name) {
-                                        Text("Tunnel")
-                                            .font(.caption2)
-                                            .foregroundStyle(.orange)
-                                    }
+                        ForEach(NetworkStatus.keyInterfaces(in: interfaces)) { iface in
+                            interfaceRow(iface, labelled: true)
+                        }
+                        let others = NetworkStatus.otherInterfaces(in: interfaces)
+                        if !others.isEmpty {
+                            DisclosureGroup {
+                                ForEach(others) { iface in
+                                    interfaceRow(iface, labelled: false)
                                 }
-                                Spacer(minLength: 8)
-                                // Wi-Fi on an IPv6-only network has no IPv4
-                                // address, so show whichever family exists.
-                                Text(verbatim: iface.ipv4 ?? iface.ipv6 ?? "—")
-                                    .font(.footnote.monospaced())
-                                    .foregroundStyle(iface.isUp && iface.isRunning ? .primary : .secondary)
+                            } label: {
+                                Text(verbatim: String(
+                                    format: String(localized: "Show all %d interfaces"),
+                                    others.count
+                                ))
                             }
                         }
                     }
-                }
-                Section("Silence Cache") {
-                    LabeledContent("State", value: Self.describe(cacheSummary))
-                    if case .ready(let files, let createdAt) = cacheSummary {
-                        LabeledContent("Files", value: "\(files)")
-                        LabeledContent("Cached", value: ToneZeroStamp.short(createdAt))
-                    }
-                    // Shown verbatim: this is a path to quote in a bug report,
-                    // not something the app wants you to browse.
-                    Text(verbatim: SilenceCache.directoryPath)
-                        .font(.caption2.monospaced())
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                    Text("The bytes that made this device silent, kept so a locked-screen run can write them in one step instead of reading all three tones back. It lives in Application Support, not next to your backups, because it is rebuilt data rather than a copy of the originals.")
+                } header: {
+                    Text("Network Interfaces")
+                } footer: {
+                    Text("Only the interfaces that carry traffic are listed. The rest belong to iOS — loopback, AirDrop, AirPlay, IPsec side channels, spare SIM planes — and say nothing about whether ToneZero can reach the device, so they stay folded away.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
-                    Button("Forget Cached Silence", role: .destructive) {
-                        SilenceCache.clear()
-                        cacheSummary = SilenceCache.summary()
-                        savedNotice = String(localized: "Silence cache forgotten")
-                    }
-                    Text("The next run reads the tones again and rebuilds the cache. Until then a locked-screen run has nothing to write and will refuse.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("Loopback Settings")
@@ -139,27 +114,45 @@ struct ToneZeroAdvancedSettingsView: View {
             .onAppear {
                 customHost = TargetHostConfig.custom ?? ""
                 interfaces = NetworkStatus.interfaces()
-                cacheSummary = SilenceCache.summary()
                 validate()
             }
         }
     }
 
-    private func validate() {
-        validationError = TargetHostConfig.validate(customHost)
+    /// A name, an optional role and an address. Only the tunnel that is
+    /// actually carrying traffic gets a label: tagging every `utun*` and
+    /// `ipsec*` row "Tunnel" made five helpers look like five candidates.
+    private func interfaceRow(_ iface: NetworkStatus.Interface, labelled: Bool) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: iface.name)
+                    .font(.footnote.weight(.medium))
+                if labelled, let role = interfaceRole(iface) {
+                    Text(verbatim: role)
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                }
+            }
+            Spacer(minLength: 8)
+            // Wi-Fi on an IPv6-only network has no IPv4 address, so show
+            // whichever family exists.
+            Text(verbatim: iface.ipv4 ?? iface.ipv6 ?? "—")
+                .font(.footnote.monospaced())
+                .foregroundStyle(iface.isUp && iface.isRunning ? .primary : .secondary)
+        }
     }
 
-    /// One phrase for the cache state. Kept out of `body` so the same wording
-    /// is used by the row and by the confirmation after clearing.
-    private static func describe(_ summary: SilenceCacheSummary) -> String {
-        switch summary {
-        case .ready(let files, _):
-            return String(format: String(localized: "Ready · %d files"), files)
-        case .missing:
-            return String(localized: "Not built yet")
-        case .stale(let reason):
-            return String(format: String(localized: "Unusable · %@"), reason)
+    private func interfaceRole(_ iface: NetworkStatus.Interface) -> String? {
+        if iface.name == "en0" { return String(localized: "Wi-Fi") }
+        if iface.name.hasPrefix("pdp_ip") { return String(localized: "Cellular") }
+        if iface.name == NetworkStatus.activeTunnel(in: interfaces)?.name {
+            return String(localized: "Tunnel · in use")
         }
+        return nil
+    }
+
+    private func validate() {
+        validationError = TargetHostConfig.validate(customHost)
     }
 
     private func save() {

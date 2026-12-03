@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Lists and exports the two things ToneZero keeps inside its Documents folder:
-/// the original-tone backup and the pairing file.
+/// Lists what ToneZero keeps on the device: the original-tone backup, the
+/// pairing file, and the silence cache a locked-screen run writes from.
 ///
 /// Both live in the app sandbox, so deleting or reinstalling ToneZero destroys
 /// them. Losing the pairing file requires pairing again; losing the tone backup
@@ -17,6 +17,10 @@ struct ToneZeroBackupView: View {
     @State private var shareItems: [Any] = []
     @State private var showingShare = false
     @State private var notice: String?
+    /// Snapshot taken when the sheet opens and after a clear, so the section
+    /// does not read the manifest on every redraw but still updates the moment
+    /// the cache changes.
+    @State private var cacheSummary: SilenceCacheSummary = .missing
     @State private var errorTitle = "Operation Failed"
     @State private var errorText: String?
 
@@ -98,6 +102,24 @@ struct ToneZeroBackupView: View {
                 }
 
                 Section {
+                    // The path comes from the live container, so it is right
+                    // for a system install and for a LiveContainer guest
+                    // alike — one line instead of describing both layouts.
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(verbatim: CallRecordingToneService.backupDirectoryURL.path)
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                        Button {
+                            UIPasteboard.general.string = CallRecordingToneService.backupDirectoryURL.path
+                            notice = String(localized: "Path copied")
+                        } label: {
+                            Label("Copy path", systemImage: "doc.on.doc")
+                                .font(.footnote)
+                        }
+                        .buttonStyle(.borderless)
+                    }
+
                     Button {
                         exportArchive()
                     } label: {
@@ -113,13 +135,36 @@ struct ToneZeroBackupView: View {
                 } header: {
                     Text("Backup Folder")
                 } footer: {
-                    // "Open backup folder" was removed: the backup lives in the
-                    // app's own Documents directory, which only appears in the
-                    // Files app when the binary declares file sharing. This one
-                    // does not, and a LiveContainer guest never could, so the
-                    // button only ever produced "this environment cannot open
-                    // the folder". Saying where it is beats a button that fails.
-                    Text("The backup is kept inside ToneZero's own storage. The Files app cannot show that folder and no install can open it, so use the ZIP to keep a copy somewhere else — uninstalling ToneZero deletes the original.")
+                    // The folder is browsable in the Files app — the bundle
+                    // declares UIFileSharingEnabled and
+                    // LSSupportsOpeningDocumentsInPlace — but the layer it
+                    // appears under differs per install method. Printing the
+                    // live path settles that in one line.
+                    Text("Written by ToneZero itself. Uninstalling or reinstalling deletes it with the app, so export a ZIP to keep a copy elsewhere.")
+                        .font(.footnote)
+                }
+
+                Section {
+                    LabeledContent("State", value: Self.describe(cacheSummary))
+                    if case .ready(let files, let createdAt) = cacheSummary {
+                        LabeledContent("Files", value: "\(files)")
+                        LabeledContent("Cached", value: ToneZeroStamp.short(createdAt))
+                    }
+                    // Shown verbatim, like the backup path: this is a location
+                    // to quote in a bug report and to look up in the Files app.
+                    Text(verbatim: SilenceCache.directoryPath)
+                        .font(.caption2.monospaced())
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                    Button("Forget Cached Silence", role: .destructive) {
+                        SilenceCache.clear()
+                        cacheSummary = SilenceCache.summary()
+                        notice = String(localized: "Silence cache forgotten")
+                    }
+                } header: {
+                    Text("Silence Cache")
+                } footer: {
+                    Text("The bytes that made this device silent, kept so a locked-screen run can write them in one step instead of reading all three tones back. It sits in Application Support rather than in the backup folder: it is rebuilt data, not a copy of the originals. After clearing, the next run reads the tones again — until then a locked-screen run has nothing to write and will refuse.")
                         .font(.footnote)
                 }
 
@@ -144,7 +189,7 @@ struct ToneZeroBackupView: View {
                 // whose only possible outcome is "nothing happened" reads as
                 // broken, which is exactly how it was reported.
             }
-            .navigationTitle("Backup Files")
+            .navigationTitle("Backup & Cache")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -293,7 +338,21 @@ struct ToneZeroBackupView: View {
             displayName: "aircard_pairing.plist",
             fm: fm
         )
+        cacheSummary = SilenceCache.summary()
         notice = nil
+    }
+
+    /// One phrase for the cache state, shared by the row and the confirmation
+    /// after clearing so the two cannot drift apart.
+    private static func describe(_ summary: SilenceCacheSummary) -> String {
+        switch summary {
+        case .ready(let files, _):
+            return String(format: String(localized: "Ready · %d files"), files)
+        case .missing:
+            return String(localized: "Not built yet")
+        case .stale(let reason):
+            return String(format: String(localized: "Unusable · %@"), reason)
+        }
     }
 
     /// Reads the files currently installed on the device. Manual on purpose:

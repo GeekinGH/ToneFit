@@ -2,7 +2,8 @@
 //  ToneZeroIntents.swift
 //  ToneZero
 //
-//  Siri, Shortcuts and Spotlight entry points for the three device actions.
+//  Shortcuts entry points for the three device actions. There is no Siri
+//  phrase registration on purpose — see the note at the bottom of this file.
 //  Adapted from AirliftSilence-iOS (`SilenceIntents.swift`, MIT; full notice in
 //  `Vendor/AirliftSilence-iOS/LICENSE`) for ToneZero's dynamic silence
 //  generation and serialized service queue.
@@ -132,52 +133,26 @@ struct ToneZeroRestoreIntent: AppIntent {
     }
 }
 
-// MARK: - Siri / Spotlight phrases
+// MARK: - No App Shortcuts
 
-/// Registers the actions in Shortcuts and Spotlight without the user adding
-/// them first. Every phrase contains `\(.applicationName)`; AppIntents requires
-/// that token, and it resolves to the app's localized display name.
+/// There is deliberately **no** `AppShortcutsProvider` here.
 ///
-/// Two phrases per language on purpose. The first is the two-word form people
-/// actually say — "ToneZero 静音" — and the second repeats it with the object
-/// attached, so a mishear has somewhere to fall back to without going back to
-/// the eight-word sentence this used to be. Siri matches on the whole phrase,
-/// not on the app name alone, so the short form is not ambiguous with the
-/// system's own mute command.
-struct ToneZeroShortcuts: AppShortcutsProvider {
-    static var appShortcuts: [AppShortcut] {
-        AppShortcut(
-            intent: ToneZeroCheckIntent(),
-            phrases: [
-                "\(.applicationName) 检查",
-                "\(.applicationName) 检查提示音",
-                "\(.applicationName) check",
-                "\(.applicationName) check tones",
-            ],
-            shortTitle: "Check announcement",
-            systemImageName: "waveform.badge.magnifyingglass"
-        )
-        AppShortcut(
-            intent: ToneZeroSilenceIntent(),
-            phrases: [
-                "\(.applicationName) 静音",
-                "\(.applicationName) 静音提示音",
-                "\(.applicationName) mute",
-                "\(.applicationName) mute tones",
-            ],
-            shortTitle: "Silence announcement",
-            systemImageName: "speaker.slash.fill"
-        )
-        AppShortcut(
-            intent: ToneZeroRestoreIntent(),
-            phrases: [
-                "\(.applicationName) 恢复",
-                "\(.applicationName) 恢复提示音",
-                "\(.applicationName) restore",
-                "\(.applicationName) restore tones",
-            ],
-            shortTitle: "Restore announcement",
-            systemImageName: "arrow.uturn.backward"
-        )
-    }
-}
+/// A provider would register phrases ("ToneZero 静音") and let Siri call an
+/// intent directly, without a Shortcut in between. That run has no way to
+/// raise the LocalDevVPN tunnel — a phrase is one intent and nothing else — so
+/// the silence it performs either fails on a device with no tunnel up, or only
+/// works when a cache written by an earlier run happens to still match. A
+/// user-made Shortcut does not have that problem: it can Enable LocalDevVPN,
+/// wait, then call this intent, and Siri runs *that* by name.
+///
+/// Two more reasons, from the field. Several phrases sharing a suffix
+/// ("…提示音") made Siri unable to pick one and show a list of all three
+/// instead. And picking from that list brings the app forward, which sends the
+/// silence down the foreground path, which requires the tunnel — the same
+/// failure again, this time with a tap.
+///
+/// Removing the provider costs nothing the intents still need: `AppIntent`
+/// conformance alone puts all three in the Shortcuts action library, so
+/// existing Shortcuts keep working, and `supportedModes` is what lets the
+/// silence run on a locked screen — not the phrases. The only losses are the
+/// pre-made Siri phrases and Spotlight entries.

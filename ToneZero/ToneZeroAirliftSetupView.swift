@@ -84,7 +84,7 @@ struct ToneZeroAirliftSetupView: View {
                 Button("Cancel", role: .cancel) { pendingAction = nil }
                 Button("Continue", role: .destructive) { performPendingAction() }
             } message: {
-                Text("Pairing writes a new record over the current pairing file. If reading or changing the tones already works on this device, export the pairing file first (Settings › Backup Files).")
+                Text("Pairing writes a new record over the current pairing file. If reading or changing the tones already works on this device, export the pairing file first (Settings › Backup & Cache).")
             }
         }
     }

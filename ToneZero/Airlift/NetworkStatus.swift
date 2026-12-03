@@ -7,7 +7,10 @@ import Foundation
 /// Everything here is read from the interface table only — deterministic and
 /// offline, with no route probes or test connections.
 enum NetworkStatus {
-    struct Interface {
+    struct Interface: Identifiable {
+        /// One entry per name: `interfaces()` merges the IPv4 and IPv6 rows
+        /// that `getifaddrs` reports for the same interface.
+        var id: String { name }
         let name: String
         /// Present only when the interface has an IPv4 address. Wi-Fi on an
         /// IPv6-only network has none, which is why presence must not be
@@ -86,6 +89,39 @@ enum NetworkStatus {
             || name.hasPrefix("tap") || name.hasPrefix("ppp")
     }
 
+    /// The tunnel that is actually carrying traffic, out of the several the
+    /// system keeps around. An IPv4 address is the test, not the number: iOS
+    /// holds `utun0`…`utun4` open as helpers carrying only link-local IPv6,
+    /// while the LocalDevVPN tunnel is whichever one owns an IPv4 address.
+    static func activeTunnel(in all: [Interface]) -> Interface? {
+        all.first { isTunnelInterface($0.name) && $0.isUp && $0.ipv4 != nil }
+    }
+
+    /// The rows worth showing without expanding anything: Wi-Fi, the tunnel in
+    /// use and the cellular data plane. The rest of the table is iOS plumbing —
+    /// `lo0`, AirDrop (`awdl0`), AirPlay (`llw0`), IPsec side channels, the
+    /// extra SIM planes — and a screen that lists all of it reads as broken
+    /// rather than as information.
+    static func keyInterfaces(in all: [Interface]) -> [Interface] {
+        var result: [Interface] = []
+        if let wifi = all.first(where: { $0.name == "en0" }) {
+            result.append(wifi)
+        }
+        if let tunnel = activeTunnel(in: all) {
+            result.append(tunnel)
+        }
+        if let cellular = all.first(where: { $0.name.hasPrefix("pdp_ip") && $0.ipv4 != nil }) {
+            result.append(cellular)
+        }
+        return result
+    }
+
+    /// Everything the key list leaves out, for the folded-away section.
+    static func otherInterfaces(in all: [Interface]) -> [Interface] {
+        let shown = Set(keyInterfaces(in: all).map(\.name))
+        return all.filter { !shown.contains($0.name) }
+    }
+
     /// Wi-Fi is carrying traffic. `en0` is Wi-Fi on both iPhone and iPad
     /// (cellular shows up as `pdp_ip*`).
     ///
@@ -116,7 +152,7 @@ enum NetworkStatus {
     /// the peer address, typically the tunnel address with the last octet
     /// decremented.
     static var tunnelInterfaceAddress: String? {
-        interfaces().first { isTunnelInterface($0.name) && $0.isUp && $0.ipv4 != nil }?.ipv4
+        activeTunnel(in: interfaces())?.ipv4
     }
 
     /// Extra candidate hosts for the Rust core. Tunnel interfaces are excluded

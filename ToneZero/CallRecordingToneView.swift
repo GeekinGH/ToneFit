@@ -14,7 +14,10 @@ struct ToneZeroRootView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                content.padding(20)
+                content
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+                    .padding(.bottom, 20)
                     .alert(
                         pendingWriteTitle,
                         isPresented: Binding(
@@ -159,8 +162,13 @@ struct ToneZeroRootView: View {
     /// section made the type checker give up (`unable to type-check this
     /// expression in reasonable time`), which surfaces as a build error rather
     /// than a slow build.
+    /// The vertical rhythm is deliberately tight. Every section a user needs
+    /// on the first screen — state, the two buttons, the legal notice and the
+    /// three caveats — has to fit above the fold on a 6.1" phone; at the old
+    /// 24 pt spacing the last caveat (the periodic tone during a long
+    /// recording) sat just below the edge and looked like it did not exist.
     private var content: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: 16) {
             header
             workflowRail
             banners
@@ -469,7 +477,7 @@ struct ToneZeroRootView: View {
     }
 
     private var header: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             // The app name is the headline. "Silence Call Recording Tones" as a
             // title read like a menu item, repeated the primary button, and put
             // "silence … tones" twice in the first two lines. The nav bar used
@@ -561,7 +569,7 @@ struct ToneZeroRootView: View {
     /// says what ToneZero last knows, so a wrong-looking button can no longer
     /// imply a wrong state.
     private var toneActions: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 12) {
             Button {
                 // A mis-tap used to write to the device straight away, so the
                 // actual write now waits for an explicit confirmation.

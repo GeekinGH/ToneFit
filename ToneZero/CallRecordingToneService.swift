@@ -155,7 +155,7 @@ private enum SilenceFingerprintCache {
     }
 }
 
-/// The three device actions that Siri, Shortcuts and `tonezero://` can invoke.
+/// The three device actions that Shortcuts and `tonezero://` can invoke.
 /// Kept framework-free so the service does not import AppIntents; each intent
 /// in `ToneZeroIntents.swift` maps to exactly one of these cases.
 enum ToneZeroIntentAction: String, Sendable {

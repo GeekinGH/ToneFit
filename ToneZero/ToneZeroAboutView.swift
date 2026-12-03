@@ -75,9 +75,9 @@ struct ToneZeroAboutView: View {
                     Button {
                         showingBackupFiles = true
                     } label: {
-                        Label("Backup Files", systemImage: "externaldrive")
+                        Label("Backup & Cache", systemImage: "externaldrive")
                     }
-                    Text("Inspect the original-tone backup and the pairing file, play a copy to hear it, read the tones installed on the device now, or export everything as a ZIP.")
+                    Text("Inspect the original-tone backup and the pairing file, play a copy to hear it, read the tones installed on the device now, clear the silence cache, or export everything as a ZIP.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -193,7 +193,7 @@ struct ToneZeroAboutView: View {
                         links: [("ios-calltone-silence reference", referenceURL)]
                     )
                     creditRow(
-                        "Siri phrases, AppIntents, the tonezero URL scheme and the pairing-code notification are adapted from AirliftSilence-iOS (MIT).",
+                        "AppIntents, the tonezero URL scheme and the pairing-code notification are adapted from AirliftSilence-iOS (MIT).",
                         links: [
                             ("AirliftSilence-iOS reference", automationReferenceURL),
                             ("AirliftSilence-iOS MIT license", automationLicenseURL),

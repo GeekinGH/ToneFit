@@ -45,7 +45,7 @@ flowchart TB
 
 ### 2.1 Automation entry points
 
-Siri, Shortcuts, Spotlight and `tonezero://` share one layer: three separate intents (check, silence, restore) with no parameters, all entering `CallRecordingToneService.runIntentAction` and therefore the same serial queue as the on-screen buttons. An automation and a screen tap can never touch the same files at once, and the preflight (Wi-Fi, tunnel, pairing, system version) exists only once.
+Shortcuts and `tonezero://` share one layer: three separate intents (check, silence, restore) with no parameters, all entering `CallRecordingToneService.runIntentAction` and therefore the same serial queue as the on-screen buttons. An automation and a screen tap can never touch the same files at once, and the preflight (Wi-Fi, tunnel, pairing, system version) exists only once.
 
 `runIntentAction` reads `UIApplication.shared.applicationState` once and routes on it — not on what the caller asked for:
 
@@ -55,7 +55,9 @@ Siri, Shortcuts, Spotlight and `tonezero://` share one layer: three separate int
 | Check | `openAppWhenRun` + `.foreground` | It reads; a suspended read leaves a tone outside its folder |
 | Restore | `openAppWhenRun` + `.foreground` | It reads the current tones before deciding what to write |
 
-Siri phrases are two words ("ToneZero mute"), with a second, object-bearing phrase ("ToneZero mute tones") registered as a fallback for a mishear. The three intent titles were shortened to match, because they are what the Shortcuts action list shows: a row of long sentences was hard to scan and used different words from the home screen.
+**No Siri phrases are registered.** An `AppShortcutsProvider` used to register "ToneZero mute" and "ToneZero mute tones"; the whole provider is now gone and the three `AppIntent`s stand alone. A phrase can only fire one intent, with nowhere to raise LocalDevVPN first, so on a tunnel-only path silence fails every time. A user-built Shortcut solves it: Enable LocalDevVPN goes in front, and Siri runs the Shortcut by name. A second reason came from the field — when the three actions shared a suffix ("…tones"), Siri could not choose and listed all three; picking one brought the app forward, which routes silence down the foreground path and demands the tunnel, i.e. the same failure through a different door.
+
+What removing the provider does not affect: `AppIntent` conformance alone puts all three actions in the Shortcuts library, so existing Shortcuts keep working, and `supportedModes = .background` is what makes a locked-screen run possible — not the phrases. Only the pre-made Siri phrases and Spotlight entries are lost.
 
 Two constraints survive from the earlier design:
 
@@ -361,7 +363,10 @@ The GitHub Actions workflow builds an unsigned IPA from source:
 - `xcodebuild archive` runs with code signing disabled.
 - The IPA is packaged, uploaded as an artifact and published to Releases.
 - The version is read from the archived `Info.plist`, so the file name, the tag and the source cannot drift apart.
+- The release body comes from `RELEASE_NOTES.md` at the repository root, not from the workflow file.
 - After publishing, `altstore-source.json` is rewritten and committed back to main, so signing tools need no manual upkeep.
+
+`RELEASE_NOTES.md` must start with exactly `## v<version>`. `scripts/compose-release-notes.py` enforces it and fails the build otherwise: the body used to be inlined in the workflow, written for one version and reused verbatim by the next tag, which republished stale notes — including a claim that had since been disproved. The `<!-- build-info -->` placeholder at the end is replaced by the same script with the commit, build time and SHA-256. Run `python3 scripts/compose-release-notes.py --check v2.1.2` locally to confirm before tagging.
 
 One tag is meant to be built once, but GitHub can deliver the event late: in the 2026-12-03 Actions outage the tag push arrived nine minutes after the ref did. So watch a release with `scripts/watch-release.sh <tag>` rather than `gh run watch <id>`: it lists every run for the tag and calls out a second one, because two runs rewrite the same `altstore-source.json` and the later asset can disagree in byte count with the entry the first run wrote.
 
@@ -380,7 +385,7 @@ The bundle ID is `com.tonezero.app`, separate from the old `com.tonefit.app`. Th
 
 ## 10. License and attribution
 
-Derived from [AirBeep](https://github.com/LinkPass888/AirBeep) (GPL-3.0). The original `LICENSE` is preserved. Credit to AirBeep, AirCard, AirliftSilence and Placard contributors for the pairing, tunnel, sandbox file-access work and the original disclosure-tone research. Dynamic on-device, spec-matched silence generation draws on the approach validated by [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence). Siri phrases, AppIntents, the URL scheme and the pairing-code notification are adapted from [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS) (MIT; full notice in `Vendor/AirliftSilence-iOS/LICENSE`).
+Derived from [AirBeep](https://github.com/LinkPass888/AirBeep) (GPL-3.0). The original `LICENSE` is preserved. Credit to AirBeep, AirCard, AirliftSilence and Placard contributors for the pairing, tunnel, sandbox file-access work and the original disclosure-tone research. Dynamic on-device, spec-matched silence generation draws on the approach validated by [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence). AppIntents, the URL scheme and the pairing-code notification are adapted from [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS) (MIT; full notice in `Vendor/AirliftSilence-iOS/LICENSE`).
 
 ToneZero's change is dynamic, spec-matched silence generation with an optional backup; iOS itself remains the ultimate source of the originals. Licensed under GPL-3.0 — see [LICENSE](LICENSE).
 

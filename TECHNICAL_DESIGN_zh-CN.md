@@ -45,7 +45,7 @@ flowchart TB
 
 ### 2.1 自动化入口
 
-Siri、快捷指令、Spotlight 与 `tonezero://` 共用一层：三个独立 Intent（检查、静音、恢复）都没有参数，统一经 `CallRecordingToneService.runIntentAction` 进入与界面按钮同一条串行队列。自动化与手动点击因此不会并发改同一批文件，前置检查（Wi-Fi、隧道、配对、版本）也只实现一份。
+快捷指令与 `tonezero://` 共用一层：三个独立 Intent（检查、静音、恢复）都没有参数，统一经 `CallRecordingToneService.runIntentAction` 进入与界面按钮同一条串行队列。自动化与手动点击因此不会并发改同一批文件，前置检查（Wi-Fi、隧道、配对、版本）也只实现一份。
 
 `runIntentAction` 只读一次 `UIApplication.shared.applicationState`，按它分流，而不是按调用方想要什么：
 
@@ -55,7 +55,9 @@ Siri、快捷指令、Spotlight 与 `tonezero://` 共用一层：三个独立 In
 | 检查 | `openAppWhenRun` + `.foreground` | 要读；读到一半被挂起会把文件留在原文件夹外 |
 | 恢复 | `openAppWhenRun` + `.foreground` | 要先读当前提示音才知道写什么 |
 
-Siri 短语用两个词（「ToneZero 静音」），另外注册一个带宾语的版本（「ToneZero 静音提示音」）作为听错时的退路。三个 Intent 的标题也统一成同样的短名，因为它们在快捷指令里以动作名出现——排在一串长句里既难扫读，也和用户在首页看到的说法对不上。
+**不再注册 Siri 短语。** 曾经用 `AppShortcutsProvider` 注册过「ToneZero 静音」和「ToneZero 静音提示音」两句，现在整个 provider 被移除，只剩三个 `AppIntent`。原因是短语这条路走不通：一句短语只能直接触发一个 intent，没有位置先拉起 LocalDevVPN，所以隧道路径下静音必然失败；反过来，用户自己拼的快捷指令可以把 Enable LocalDevVPN 放在前面，再由 Siri 按名字运行整条。另外三个动作的短语共用「…提示音」后缀时，Siri 无法唯一定位，会弹出三条供选；而从那个列表选中会把 App 带到前台，静音随即改走全量路径、要求隧道，等于同一个失败换个入口再来一次。
+
+移除 provider 不影响的：`AppIntent` 协议本身就会把三个动作放进快捷指令的动作库，已有快捷指令继续可用；`supportedModes = .background` 才是锁屏能跑的原因，跟短语无关。失去的只有系统预置短语和 Spotlight 条目。
 
 从早先设计保留下来的两个约束：
 
@@ -359,7 +361,10 @@ GitHub Actions 工作流从源码构建 unsigned IPA：
 - `xcodebuild archive` 在关闭代码签名的情况下运行；
 - IPA 打包后上传为 artifact，并发布到 Releases；
 - 版本号从归档出的 `Info.plist` 读取，文件名、tag 与源里的版本不会各说各话；
+- 发布正文取自仓库根目录的 `RELEASE_NOTES.md`，不再写在 workflow 里；
 - 发布完成后自动重写 `altstore-source.json` 并提交回 main，签名工具里的更新不需要人工维护。
+
+`RELEASE_NOTES.md` 的首行必须正好是 `## v<版本>`。`scripts/compose-release-notes.py` 会校验这一点，不一致就让构建失败——正文以前硬编码在 workflow 里，写的是某一版的内容，下一个 tag 会原样复用，等于把已经过时的说明（甚至已被推翻的结论）再发布一次。文末的 `<!-- build-info -->` 占位符由同一个脚本替换成 commit、构建时间和 SHA-256。本地可以先跑 `python3 scripts/compose-release-notes.py --check v2.1.2` 确认对得上。
 
 用一个 tag 只构建一次是工作流的约定，但 GitHub 侧的事件可能迟到（2026-12-03 的 Actions 故障里，tag push 的事件晚了九分钟才投递）。所以在本地盯构建时用 `scripts/watch-release.sh <tag>`，而不是 `gh run watch <id>`：前者按 tag 列出全部 run，多于一个会单独报出来，因为两个 run 会先后写同一份 `altstore-source.json`，后发布的资产可能和前一个写下的字节数对不上。
 
@@ -378,7 +383,7 @@ bundle id 为 `com.tonezero.app`，与旧的 `com.tonefit.app` 不同。构建�
 
 ## 10. 许可与致谢
 
-本工程衍生自 [AirBeep](https://github.com/LinkPass888/AirBeep)（GPL-3.0），保留原始 `LICENSE`。感谢 AirBeep、AirCard、AirliftSilence 与 Placard 贡献者在配对、隧道、沙盒文件访问以及录音提示音研究方面的工作。动态生成本机同规格静音件参考自 [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence)。Siri 短语、AppIntents、URL Scheme 与配对码通知的实现改编自 [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS)（MIT；完整声明见 `Vendor/AirliftSilence-iOS/LICENSE`）。
+本工程衍生自 [AirBeep](https://github.com/LinkPass888/AirBeep)（GPL-3.0），保留原始 `LICENSE`。感谢 AirBeep、AirCard、AirliftSilence 与 Placard 贡献者在配对、隧道、沙盒文件访问以及录音提示音研究方面的工作。动态生成本机同规格静音件参考自 [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence)。AppIntents、URL Scheme 与配对码通知的实现改编自 [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS)（MIT；完整声明见 `Vendor/AirliftSilence-iOS/LICENSE`）。
 
 ToneZero 的改动是动态的同规格静音生成加一份可选备份；原件最终仍由 iOS 自己提供。项目采用 GPL-3.0 许可，见 [LICENSE](LICENSE)。
 

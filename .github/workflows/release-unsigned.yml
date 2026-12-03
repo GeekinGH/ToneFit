@@ -127,6 +127,21 @@ jobs:
           fi
           echo "tag v$TAG_VERSION matches app version $APP_VERSION"
 
+      # The release body lives in RELEASE_NOTES.md, not in this file. It used to
+      # be inlined here, written for one version and then silently reused by the
+      # next tag — which would have published v2.1.1 notes under v2.1.2,
+      # including a claim that had since been disproved. This step fails the
+      # build when the notes were not brought forward.
+      - name: Compose release notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAG: v${{ steps.package.outputs.version }}
+          GITHUB_SHA: ${{ github.sha }}
+          BUILT: ${{ steps.package.outputs.built }}
+          SIZE: ${{ steps.package.outputs.size }}
+          SHA256: ${{ steps.package.outputs.sha256 }}
+        run: python3 scripts/compose-release-notes.py
+
       - name: Publish unsigned IPA to Releases
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
@@ -134,47 +149,7 @@ jobs:
           tag_name: v${{ steps.package.outputs.version }}
           name: ToneZero v${{ steps.package.outputs.version }} (unsigned)
           overwrite_files: true
-          body: |
-            Unsigned IPA. Sideload with your own certificate.
-
-            v2.1.1 is a wording and layout release: shorter voice commands, a
-            cleaner home screen and settings page, and a user guide rewritten
-            for people who just want it to work.
-
-            - **Siri phrases are two words now**: "ToneZero mute", "ToneZero
-              check", "ToneZero restore" (Chinese: "ToneZero 静音" etc.). A
-              longer form is registered too, so a mishear has a second option.
-              The Shortcuts actions were renamed to match.
-            - **The home screen leads with the app name** instead of repeating
-              "silence … tones" above a button that said the same thing.
-            - **Settings lost the introduction** and the licence page became
-              four short sections — version, licence, credits, repository —
-              with the device compatibility line kept as its own section.
-            - **"Open backup folder" is gone.** It could never work: the backup
-              lives in the app's own storage, which the Files app cannot show on
-              a system install or in a container. The screen now says where it is
-              and points at "Export backup as ZIP".
-            - **The Refresh button in Backup Files is gone** — the list reloads
-              on open, and nothing on that screen could change it.
-            - **The user guide was rewritten in plain language**: what it does,
-              how to install, first run, daily use, and step-by-step scheduled /
-              locked-screen silence. Siri phrases, container links and a
-              troubleshooting table are in there too.
-
-            Known behaviour, not a bug: the first time-of-day automation after a
-            reboot runs 1–5 minutes late — iOS defers the trigger until the
-            device is next active. Set the automation a few minutes early, or
-            add a second time as a backstop.
-
-            No functional change to the silence path: it is still one write from
-            the per-device cache, about 4 seconds, and still runs in the
-            background.
-
-            **Build info — use this to verify you have the latest file:**
-
-            - Commit: `${{ github.sha }}`
-            - Built (UTC): ${{ steps.package.outputs.built }}
-            - ToneZero: ${{ steps.package.outputs.size }} bytes, SHA-256 `${{ steps.package.outputs.sha256 }}`
+          body_path: ${{ runner.temp }}/release-notes.md
 
             These are unsigned builds — not notarized, not on the App Store.
           files: |

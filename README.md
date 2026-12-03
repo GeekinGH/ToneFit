@@ -2,7 +2,7 @@
 
 > English | [简体中文](README_zh-CN.md)
 
-ToneZero silences the iPhone/iPad call-recording beeps with a silent file **generated from the device's own original tone** — same format where possible, and when it cannot be matched, a silent file with the same container, sample rate, channels and duration. It is a GPL-3.0 derivative of [AirBeep](https://github.com/LinkPass888/AirBeep): the pairing / tunnel / container pipeline is kept, and the built-in fixed silence is replaced with the dynamic generation inspired by [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence). Siri, Shortcuts and the `tonezero://` entry points are adapted from [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS) (MIT).
+ToneZero silences the iPhone/iPad call-recording beeps with a silent file **generated from the device's own original tone** — same format where possible, and when it cannot be matched, a silent file with the same container, sample rate, channels and duration. It is a GPL-3.0 derivative of [AirBeep](https://github.com/LinkPass888/AirBeep): the pairing / tunnel / container pipeline is kept, and the built-in fixed silence is replaced with the dynamic generation inspired by [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence). The Shortcuts actions (AppIntents) and the `tonezero://` entry points are adapted from [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS) (MIT).
 
 > **Status** — pairing, silence and working call recording have all held at once on a device. Download the unsigned IPA from [Releases](https://github.com/GeekinGH/ToneZero/releases), or add the [source](#install) to your signing tool for updates.
 
@@ -20,7 +20,7 @@ ToneZero silences the iPhone/iPad call-recording beeps with a silent file **gene
 - **The originals always have a way back**: the silent file is generated to the original's spec, so call recording keeps working. A backup is optional: with one, restore is a tap; without one, a single system language change makes iOS rebuild the originals.
 - **Checked by waveform**: check decodes the files and measures the peak, so silence written by another tool — or before a reinstall — is recognised too.
 - **Optional backup and restore**: originals can be copied into the app's Documents folder and written back in one tap. Nothing is blocked when no copy exists.
-- **Siri and Shortcuts**: say "ToneZero mute", "ToneZero check" or "ToneZero restore". **Silence runs in the background**, so a locked screen, a charger or a schedule can apply it in about four seconds; check and restore read the files, so they still need the foreground. See [letting it silence by itself](#letting-it-silence-by-itself).
+- **Siri and Shortcuts**: assemble the *Silence announcement* action into a Shortcut and add it to Siri, then ask for it by name. **Silence runs in the background**, so a locked screen, a charger or a schedule can apply it in about four seconds; check and restore read the files, so they still need the foreground. See [letting it silence by itself](#letting-it-silence-by-itself).
 - **One line tells you if it is ready**: the home screen says whether a locked run can work right now — when the cache was built, how many files, or why it cannot.
 - **The log lives on the phone**: view, copy, share or clear it in the app; it is memory-only by default, and an export is named `tonezero-log-<date>-<time>.txt`.
 - **Legal and licence notices inside the app**: the disclaimer, GPLv3 attribution, repository and source URL travel with the app, so a forwarded IPA keeps them.
@@ -197,17 +197,18 @@ The status line is a **record**, not a live reading. ToneZero is not a backgroun
 - **Restore** writes the backed-up originals back. With no backup it says the originals are already in place — a system language change (Settings › General › Language & Region) also makes iOS rebuild them.
 - **Change log** is just a list. A missing entry means it was not observed, not that it did not happen.
 
-### Backup files
+### Backup and cache
 
-From the gear on the home screen, open Settings, then **Backup Files**. The page lists three things:
+From the gear on the home screen, open Settings, then **Backup & Cache**. The page lists four things:
 
 1. **Original tone backups** — the three originals with size, duration, peak (a healthy original has sound, e.g. −3.5 dB) and backup time. Tap to preview. This page is read-only.
 2. **The pairing file** — `aircard_pairing.plist`. Airlift uses it to reach the system volume, so a spare copy matters: lose it and you must pair again before writing. "Share pairing file" saves a copy outside.
 3. **Actions** — "Read system tones" refreshes the device state (needs Wi-Fi, LocalDevVPN and the pairing file; a few seconds); "Export backup as ZIP" packs the three originals.
+4. **The silence cache** — the silent bytes a locked-screen run writes, with its state, file count, build time and real path, and a one-tap clear. It sits in Application Support rather than in the backup folder: it is rebuilt data, not a copy of the originals.
 
-![Backup files](docs/screenshots/15-backup-files.jpg)
+![Backup and cache](docs/screenshots/15-backup-files.jpg)
 
-> The backup lives inside the app's own storage. The Files app cannot see that folder and no install method can open it — which is why this page has no "open folder" button, and why a ZIP is the only way to keep a copy. Same inside a container, where the ZIP must be saved outside it.
+> The folder's real path is printed on the page itself — `/var/mobile/Containers/Data/Application/<UUID>/Documents/ToneZeroBackups` — with a "Copy path" button. The same path is correct for a system install and for a LiveContainer guest, so there is no need to guess which layer the Files app shows. Uninstalling or reinstalling deletes the backup with the app, so export a ZIP to keep a copy elsewhere.
 
 ## Letting it silence by itself
 
@@ -276,17 +277,21 @@ Step 5 holds for three seconds so the write lands before the channel closes.
 
 ## Saying it to Siri
 
-Once installed:
+ToneZero **registers no Siri phrases of its own**. A phrase can only run one intent, with nowhere to raise LocalDevVPN first, so silence fails whenever the tunnel is down. A Shortcut can do both — so let Siri run your Shortcut.
 
-| Say | Result |
-|---|---|
-| **"ToneZero mute"** | Silences the tones |
-| **"ToneZero check"** | Checks the current state |
-| **"ToneZero restore"** | Restores the originals |
+1. Build the Shortcut from the previous section (Enable LocalDevVPN → wait 5 s → Silence announcement → show notification → wait 3 s → Disable).
+2. Open it in Shortcuts, tap **⋯** → **Add to Siri**, and record a phrase you will actually say, e.g. "silence tones".
+3. Say it. It works on a locked screen too, because the silence action is a background action.
 
-Longer forms work too, e.g. "ToneZero mute tones" — both are registered, so a mishear has a second option.
+Why not the app's own phrases:
 
-**Nothing happens the first time?** The phrases are registered with the system at install, and after an update the index is rebuilt — usually within minutes, occasionally only after opening the app or restarting the phone. Check that ToneZero is still installed (your signing tool may have dropped it), then wait a little.
+| | App phrase (removed) | Your Shortcut |
+|---|---|---|
+| Can it raise the tunnel first | No — a phrase runs a single intent | Yes — Enable LocalDevVPN sits in front |
+| Locked screen | Runs, but fails with no tunnel | Runs; tunnel and silence travel together |
+| Check / restore | Need the foreground; refused when locked | Fail the same way, but say why |
+
+All three actions are still in the Shortcuts library (**Silence / Check / Restore announcement**) — they simply no longer claim a Siri phrase. Phrases registered by an older version stop responding after the update; record yours again with **Add to Siri**.
 
 ## Inside LiveContainer<a id="inside-livecontainer"></a>
 
@@ -321,9 +326,9 @@ Three limits, up front:
 | An automation ran minutes late | The first one after a restart does that; iOS defers the trigger until the device is active. Set it a few minutes early, or add a second time. |
 | A locked automation fails with `The request to open … failed` | That is **check** or **restore**, or step 1 uses "Open App" instead of Enable, or **Show When Run** is on. Keep only the action that runs in the background. |
 | The beeps came back after a restart | Expected. Silence once; the cache still works, about 4 s. |
-| Where is the backup? Files cannot find it | It lives inside ToneZero's own storage, and no install can open that folder in Files. Export a ZIP from **Backup Files** to keep a copy. |
-| What to do before uninstalling | Export the ZIP from **Backup Files** — it holds the originals and the pairing file. Uninstalling deletes both. |
-| No backup folder inside the container either | Same story; export a ZIP somewhere outside. |
+| Where is the backup? Files cannot find it | In the Files app under **On My iPhone › ToneZero › ToneZeroBackups**; inside LiveContainer it is **LiveContainer › Data › Application › <container UUID> › ToneZeroBackups**. Exporting a ZIP is still the safest copy. |
+| What to do before uninstalling | Export the ZIP from **Backup & Cache** — it holds the originals and the pairing file. Uninstalling deletes both. |
+| No backup folder inside the container either | Open **Backup & Cache**: the real path is printed there with a "Copy path" button. In the Files app it is **LiveContainer › Data › Application › <container UUID> › ToneZeroBackups**; the UUID differs per device. |
 | The periodic tone still plays during a long recording | It sits on a read-only volume. Keep recordings under four minutes. |
 
 ## Common questions
@@ -355,4 +360,4 @@ Why the fast path never reads, why a system update forces a rebuild, why reading
 
 ## License and attribution
 
-This project derives from [AirBeep](https://github.com/LinkPass888/AirBeep) (GPL-3.0) and keeps its `LICENSE`. Dynamic generation of a same-spec silent file on the device is based on [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence). Siri phrases, AppIntents, the `tonezero://` URL scheme and the pairing-code notification are adapted from [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS) (MIT; full notice in [Vendor/AirliftSilence-iOS/LICENSE](Vendor/AirliftSilence-iOS/LICENSE)). Full thanks to the AirBeep, AirCard, AirliftSilence and Placard contributors are in the [Technical Design](TECHNICAL_DESIGN.md#license-and-attribution) and in **Settings › About & Licences** inside the app. ToneZero is GPL-3.0; see [LICENSE](LICENSE).
+This project derives from [AirBeep](https://github.com/LinkPass888/AirBeep) (GPL-3.0) and keeps its `LICENSE`. Dynamic generation of a same-spec silent file on the device is based on [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence). AppIntents, the `tonezero://` URL scheme and the pairing-code notification are adapted from [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS) (MIT; full notice in [Vendor/AirliftSilence-iOS/LICENSE](Vendor/AirliftSilence-iOS/LICENSE)). Full thanks to the AirBeep, AirCard, AirliftSilence and Placard contributors are in the [Technical Design](TECHNICAL_DESIGN.md#license-and-attribution) and in **Settings › About & Licences** inside the app. ToneZero is GPL-3.0; see [LICENSE](LICENSE).

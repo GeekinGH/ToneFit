@@ -110,21 +110,16 @@
 "Check the loopback connection, pair again, or import a different pairing file at any time." = "随时检查回环连接、重新配对，或导入另一份配对文件。";
 "Replace the pairing file?" = "要覆盖配对文件吗？";
 "Continue" = "继续";
-"Pairing writes a new record over the current pairing file. If reading or changing the tones already works on this device, export the pairing file first (Settings › Backup Files)." = "配对准会写入新记录并覆盖当前的配对文件。如果这台设备已经能正常读取或修改提示音，请先到“设置 › 备份文件”导出配对文件。";
 
 /* 备份文件界面 */
-"Backup Files" = "备份文件";
-"Inspect the original-tone backup and the pairing file, play a copy to hear it, read the tones installed on the device now, or export everything as a ZIP." = "查看原始提示音备份与配对文件、试听副本、读取设备上当前的提示音，或把全部内容导出为 ZIP。";
 "Original Tone Backup" = "原始提示音备份";
 "No original tone backup found on this device." = "这台设备上没有找到原始提示音备份。";
 "Export backup as ZIP" = "导出备份为 ZIP";
 "Backup Folder" = "备份文件夹";
-"The backup is kept inside ToneZero's own storage. The Files app cannot show that folder and no install can open it, so use the ZIP to keep a copy somewhere else — uninstalling ToneZero deletes the original." = "备份保存在 ToneZero 自己的存储里，「文件」App 看不到这个文件夹，任何安装方式都打不开它。要留底请导出 ZIP 存到别处——卸载或重装 ToneZero 会把原件一起删掉。";
 "Pairing File" = "配对文件";
 "Airlift uses this file to reach the system volume. Keep a copy: without it, reading or changing the tones needs a new pairing." = "Airlift 依靠这个文件访问系统卷。请留一份副本：丢失后必须重新配对才能读写提示音。";
 "Share pairing file" = "分享配对文件";
 "Missing" = "缺失";
-"This environment cannot open the folder directly. Use \"Export backup as ZIP\" instead." = "当前环境无法直接打开文件夹，请改用“导出备份为 ZIP”。";
 "Backup archive ready." = "备份压缩包已生成。";
 "There is nothing to export yet." = "目前还没有可导出的内容。";
 "Could not create the archive: %@" = "无法创建压缩包：%@";
@@ -334,7 +329,7 @@
 "Restore announcement" = "恢复提示音";
 "Pairing code %@" = "配对码 %@";
 "Enter it in Settings › Privacy & Security › Developer Mode › Pair with ToneZero" = "在「设置 › 隐私与安全性 › 开发者模式 › 与 ToneZero 配对」里输入";
-"Siri phrases, AppIntents, the tonezero URL scheme and the pairing-code notification are adapted from AirliftSilence-iOS (MIT)." = "Siri 短语、AppIntents、tonezero URL Scheme 与配对码通知改编自 AirliftSilence-iOS（MIT）。";
+"AppIntents, the tonezero URL scheme and the pairing-code notification are adapted from AirliftSilence-iOS (MIT)." = "AppIntents、tonezero URL Scheme 与配对码通知改编自 AirliftSilence-iOS（MIT）。";
 "AirliftSilence-iOS reference" = "AirliftSilence-iOS 参考";
 "AirliftSilence-iOS MIT license" = "AirliftSilence-iOS MIT 许可";
 "Success" = "成功";
@@ -370,6 +365,16 @@
 "Unusable · %@" = "不可用 · %@";
 "Forget Cached Silence" = "清除静音缓存";
 "Silence cache forgotten" = "静音缓存已清除";
-"The bytes that made this device silent, kept so a locked-screen run can write them in one step instead of reading all three tones back. It lives in Application Support, not next to your backups, because it is rebuilt data rather than a copy of the originals." = "让这台设备静音的那几个文件。保存下来后，锁屏运行只需一次写入，不必把三个提示音读回来。它放在 Application Support，而不与原件备份放在一起——它是可再生的派生数据，不是原件的副本。";
 "The next run reads the tones again and rebuilds the cache. Until then a locked-screen run has nothing to write and will refuse." = "下一次运行会重新读取提示音并重建缓存。在那之前，锁屏运行没有可写的内容，会直接拒绝。";
 "Replaces the two beeps at the start and end of a call recording with silence. Recording itself keeps working." = "把通话录音开头和结尾那两声提示音换成静音，录音本身照常工作。";
+"Backup & Cache" = "备份与缓存";
+"Copy path" = "复制路径";
+"Path copied" = "路径已复制";
+"Show all %d interfaces" = "显示全部 %d 个接口";
+"Cellular" = "蜂窝";
+"Tunnel · in use" = "隧道 · 使用中";
+"Written by ToneZero itself. Uninstalling or reinstalling deletes it with the app, so export a ZIP to keep a copy elsewhere." = "由 ToneZero 自己写入。卸载或重装会连它一起删掉，要留底请导出 ZIP 存到别处。";
+"The bytes that made this device silent, kept so a locked-screen run can write them in one step instead of reading all three tones back. It sits in Application Support rather than in the backup folder: it is rebuilt data, not a copy of the originals. After clearing, the next run reads the tones again — until then a locked-screen run has nothing to write and will refuse." = "让这台设备静音的那几个文件。保存下来后，锁屏运行只需一次写入，不必把三个提示音读回来。它放在 Application Support，而不放进备份文件夹——它是可再生的派生数据，不是原件的副本。清除后，下次运行会重新读取提示音；在那之前，锁屏运行没有可写的内容，会直接拒绝。";
+"Inspect the original-tone backup and the pairing file, play a copy to hear it, read the tones installed on the device now, clear the silence cache, or export everything as a ZIP." = "查看原件备份与配对文件、试听副本、读取设备当前安装的提示音、清除静音缓存，或把全部内容导出成 ZIP。";
+"Only the interfaces that carry traffic are listed. The rest belong to iOS — loopback, AirDrop, AirPlay, IPsec side channels, spare SIM planes — and say nothing about whether ToneZero can reach the device, so they stay folded away." = "只列出真正承载流量的接口。其余属于 iOS 自己——回环、AirDrop、AirPlay、IPsec 旁路、副卡数据面——它们说明不了 ToneZero 能不能连上设备，所以折叠起来。";
+"Pairing writes a new record over the current pairing file. If reading or changing the tones already works on this device, export the pairing file first (Settings › Backup & Cache)." = "重新配对会覆盖当前的配对文件。如果这台设备已经能读取或改写提示音，请先在「设置 › 备份与缓存」导出配对文件。";

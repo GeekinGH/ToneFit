@@ -2,7 +2,7 @@
 
 > [English](README.md) | 简体中文
 
-ToneZero 用**根据设备本机原始提示音生成**的静音文件，静音 iPhone/iPad 的通话录音提示音——优先同格式，无法复刻时退回“容器、采样率、声道、时长一致”的静音件。它是 [AirBeep](https://github.com/LinkPass888/AirBeep) 的 GPL-3.0 改造版：保留配对／隧道／容器访问管线，把内置的固定静音件换成参考自 [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence) 的动态生成方式；Siri、快捷指令与 `tonezero://` 入口改编自 [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS)（MIT）。
+ToneZero 用**根据设备本机原始提示音生成**的静音文件，静音 iPhone/iPad 的通话录音提示音——优先同格式，无法复刻时退回“容器、采样率、声道、时长一致”的静音件。它是 [AirBeep](https://github.com/LinkPass888/AirBeep) 的 GPL-3.0 改造版：保留配对／隧道／容器访问管线，把内置的固定静音件换成参考自 [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence) 的动态生成方式；快捷指令动作（AppIntents）与 `tonezero://` 入口改编自 [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS)（MIT）。
 
 > **状态** —— 配对、静音、通话录音正常三者已在真机同时成立。可从 [Releases](https://github.com/GeekinGH/ToneZero/releases) 下载 unsigned IPA，或在签名工具里添加[源](#安装)后更新。
 
@@ -20,7 +20,7 @@ ToneZero 用**根据设备本机原始提示音生成**的静音文件，静音 
 - **原件始终有退路**：静音件按设备上的原件规格生成，不会破坏通话录音。备份是可选的：存了就能一键恢复；没存也能改一次系统语言，让 iOS 重新生成原件。
 - **按波形检查**：检查时把文件解码成波形、测峰值，因此别的工具写的静音、重装前写的静音同样会被认出来。
 - **可选备份与恢复**：原件可复制到 App 的 Documents 目录，点一下写回。没有这份副本时，任何操作都不会被拦住。
-- **Siri 与快捷指令**：说「ToneZero 静音」「ToneZero 检查」「ToneZero 恢复」就行。**静音跑在后台**，锁屏、充电、定时都能自动执行，约 4 秒；检查和恢复要读文件，仍需前台。拼法见[让它自己静音](#让它自己静音)。
+- **Siri 与快捷指令**：把「静音提示音」动作拼成一条快捷指令，再加进 Siri，一句话就能跑。**静音在后台执行**，锁屏、充电、定时都行，约 4 秒；检查和恢复要读文件，仍需前台。拼法见[让它自己静音](#让它自己静音)。
 - **一行看清就绪状态**：首页直接告诉你此刻锁屏运行能不能成功——缓存何时生成、几个文件，或者不能用的原因。
 - **日志就在手机上**：可在 App 内查看、复制、分享、清空运行日志；默认不落盘，导出的文件名是 `tonezero-log-<日期>-<时间>.txt`。
 - **App 内法律与许可提示**：免责声明、GPLv3 署名、仓库与源地址随 App 一起分发，IPA 被转发也不会丢。
@@ -197,17 +197,18 @@ ToneZero 换了新的 bundle id（`com.tonezero.app`），与 ToneFit（`com.ton
 - **恢复**：把备份的原件写回去。没有备份时会提示原件已经在位——这时改一次系统语言也能让 iOS 重建原件（设置 › 通用 › 语言与地区）。
 - **变更记录**：只是一个列表，没有记录不代表没发生，只代表当时没在看。
 
-### 备份文件
+### 备份与缓存
 
-从首页右上角齿轮进入设置，再点「备份文件」。这一页列出三类内容：
+从首页右上角齿轮进入设置，再点「备份与缓存」。这一页列出四类内容：
 
 1. **原始提示音备份**——三个原件，各显示大小、时长、峰值（正常原件有声音，如 −3.5 dB）和备份时间。点播放可试听。这一页只读。
 2. **配对文件**——`aircard_pairing.plist`。Airlift 靠它访问系统卷，丢一份副本很关键：丢失后必须重新配对才能写提示音。点「分享配对文件」可以存到外部。
 3. **操作按钮**——「读取系统提示音」刷新当前设备状态（需要 Wi-Fi、LocalDevVPN 和配对文件，耗时几秒）；「导出备份为 ZIP」把三个原件打包带走。
+4. **静音缓存**——锁屏快路径要写入的那几个静音件，显示状态、文件数、生成时间和真实路径，也可以一键清除。它放在 Application Support 而不是备份文件夹里：那是可再生的派生数据，不是原件的副本。
 
-![备份文件页](docs/screenshots/15-backup-files.jpg)
+![备份与缓存页](docs/screenshots/15-backup-files.jpg)
 
-> 备份保存在 App 自己的存储区里，「文件」App 看不到这个文件夹，任何安装方式都打不开它——所以这一页没有"打开文件夹"按钮，要留底只能用「导出备份为 ZIP」。容器里更是如此，导出的 ZIP 记得存到容器外。
+> 备份文件夹的真实路径直接印在这一页上，形如 `/var/mobile/Containers/Data/Application/<UUID>/Documents/ToneZeroBackups`，点「复制路径」就能带走。这条路径在系统安装和 LiveContainer 里都指向当前容器，不必再去猜「文件」App 里的层级。卸载或重装会把备份一起删掉，要留底请导出 ZIP 存到别处。
 
 ## 让它自己静音
 
@@ -276,17 +277,23 @@ ToneZero 换了新的 bundle id（`com.tonezero.app`），与 ToneFit（`com.ton
 
 ## 用嘴说：Siri
 
-装好后可以直接对 Siri 说：
+ToneZero **不注册自己的 Siri 短语**。一句短语只能直接跑一个动作，中间没地方先打开 LocalDevVPN；隧道没起来时静音就会失败。而快捷指令可以——所以让 Siri 去运行那条快捷指令。
 
-| 说法 | 效果 |
-|---|---|
-| **"ToneZero 静音"** | 静音提示音 |
-| **"ToneZero 检查"** | 检查当前状态 |
-| **"ToneZero 恢复"** | 恢复原件 |
+做法：
 
-说长一点也行，比如「ToneZero 静音提示音」，两句都注册了，听错一次可以换一句。
+1. 按上一节做好那条快捷指令（Enable LocalDevVPN → 等待 5 秒 → 静音提示音 → 显示通知 → 等待 3 秒 → Disable）。
+2. 在快捷指令 App 里打开它，点右上角「⋯」→ **添加到 Siri**，录一句你顺口的话，比如「静音提示音」。
+3. 以后说这句话就行。锁屏状态下也能跑，因为静音动作本身是后台模式。
 
-**第一次说没反应？** 短语是在安装时注册进系统的，更新 App 之后系统要重新建一次索引，通常几分钟，个别情况要打开一次 App 或者重启手机。确认 ToneZero 还在（没被签名工具卸载），再等一会儿。
+为什么不用 App 自带的短语：
+
+| | App 短语（已移除） | 你的快捷指令 |
+|---|---|---|
+| 能不能先开隧道 | 不能，短语只跑一个动作 | 能，前面可以放 Enable LocalDevVPN |
+| 锁屏能不能跑 | 能，但没有隧道就会失败 | 能，隧道和静音都在同一条里 |
+| 检查、恢复 | 要前台，锁屏直接拒绝 | 同样失败的会明确告诉你原因 |
+
+三个动作仍然在快捷指令的动作库里（搜 ToneZero 就能找到**静音提示音 / 检查提示音 / 恢复提示音**），只是不再占用 Siri 短语。旧版本注册的短语在更新后会失效，重新用「添加到 Siri」录一遍即可。
 
 ## 容器里怎么用
 
@@ -321,9 +328,9 @@ livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=d
 | 自动化晚了几分钟才跑 | 重启后的第一次会这样，iOS 把定时挪到设备活跃时才补跑。把时间设早几分钟，或加第二个时间点。 |
 | 自动化在锁屏时失败，提示 `The request to open … failed` | 那是**检查**或**恢复**，或者第 ① 步用了「打开 App」而不是 Enable，或者「运行时显示」被打开了。只留后台能跑的静音动作。 |
 | 重启后提示音又回来了 | 正常。点一次静音即可，缓存还在，约 4 秒。 |
-| 备份在哪？文件 App 里找不到 | 备份在 ToneZero 自己的存储区内，任何安装方式都无法用文件 App 打开。要留底就在 **备份文件** 里导出 ZIP。 |
-| 卸载前要做什么 | 先在 **备份文件** 导出 ZIP，里面是原件备份和配对文件。卸载会把它们一起删掉。 |
-| 装进容器后找不到备份文件夹 | 同上，容器也打不开。导出 ZIP 存到外部。 |
+| 备份在哪？文件 App 里找不到 | 在 **我的 iPhone › ToneZero › ToneZeroBackups**；LiveContainer 里是 **LiveContainer › Data › Application › <容器 UUID> › ToneZeroBackups**。要留底仍建议导出 ZIP。 |
+| 卸载前要做什么 | 先在 **备份与缓存** 导出 ZIP，里面是原件备份和配对文件。卸载会把它们一起删掉。 |
+| 装进容器后找不到备份文件夹 | 打开 **备份与缓存**，页面上直接印着真实路径，点「复制路径」即可；「文件」里对应 **LiveContainer › Data › Application › <容器 UUID> › ToneZeroBackups**，UUID 每台不同。 |
 | 长通话中间还是会响 | 那声在系统只读分区，改不了。把单次录音控制在 4 分钟内。 |
 
 ## 常见疑问
@@ -355,4 +362,4 @@ livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=d
 
 ## 许可与致谢
 
-本工程衍生自 [AirBeep](https://github.com/LinkPass888/AirBeep)（GPL-3.0），保留原始 `LICENSE`。动态生成本机同规格静音件参考自 [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence)。Siri 短语、AppIntents、`tonezero://` URL Scheme 与配对码通知的实现改编自 [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS)（MIT；完整声明见 [Vendor/AirliftSilence-iOS/LICENSE](Vendor/AirliftSilence-iOS/LICENSE)）。对 AirBeep、AirCard、AirliftSilence 与 Placard 贡献者的完整致谢见[技术设计](TECHNICAL_DESIGN_zh-CN.md#许可与致谢)及 App 内 **设置 › 关于与许可**。ToneZero 采用 GPL-3.0 许可，见 [LICENSE](LICENSE)。
+本工程衍生自 [AirBeep](https://github.com/LinkPass888/AirBeep)（GPL-3.0），保留原始 `LICENSE`。动态生成本机同规格静音件参考自 [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence)。AppIntents、`tonezero://` URL Scheme 与配对码通知的实现改编自 [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS)（MIT；完整声明见 [Vendor/AirliftSilence-iOS/LICENSE](Vendor/AirliftSilence-iOS/LICENSE)）。对 AirBeep、AirCard、AirliftSilence 与 Placard 贡献者的完整致谢见[技术设计](TECHNICAL_DESIGN_zh-CN.md#许可与致谢)及 App 内 **设置 › 关于与许可**。ToneZero 采用 GPL-3.0 许可，见 [LICENSE](LICENSE)。

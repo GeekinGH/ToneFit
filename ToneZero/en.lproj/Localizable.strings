@@ -110,21 +110,16 @@
 "Check the loopback connection, pair again, or import a different pairing file at any time." = "Check the loopback connection, pair again, or import a different pairing file at any time.";
 "Replace the pairing file?" = "Replace the pairing file?";
 "Continue" = "Continue";
-"Pairing writes a new record over the current pairing file. If reading or changing the tones already works on this device, export the pairing file first (Settings › Backup Files)." = "Pairing writes a new record over the current pairing file. If reading or changing the tones already works on this device, export the pairing file first (Settings › Backup Files).";
 
 /* Backup files screen */
-"Backup Files" = "Backup Files";
-"Inspect the original-tone backup and the pairing file, play a copy to hear it, read the tones installed on the device now, or export everything as a ZIP." = "Inspect the original-tone backup and the pairing file, play a copy to hear it, read the tones installed on the device now, or export everything as a ZIP.";
 "Original Tone Backup" = "Original Tone Backup";
 "No original tone backup found on this device." = "No original tone backup found on this device.";
 "Export backup as ZIP" = "Export backup as ZIP";
 "Backup Folder" = "Backup Folder";
-"The backup is kept inside ToneZero's own storage. The Files app cannot show that folder and no install can open it, so use the ZIP to keep a copy somewhere else — uninstalling ToneZero deletes the original." = "The backup is kept inside ToneZero's own storage. The Files app cannot show that folder and no install can open it, so use the ZIP to keep a copy somewhere else — uninstalling ToneZero deletes the original.";
 "Pairing File" = "Pairing File";
 "Airlift uses this file to reach the system volume. Keep a copy: without it, reading or changing the tones needs a new pairing." = "Airlift uses this file to reach the system volume. Keep a copy: without it, reading or changing the tones needs a new pairing.";
 "Share pairing file" = "Share pairing file";
 "Missing" = "Missing";
-"This environment cannot open the folder directly. Use \"Export backup as ZIP\" instead." = "This environment cannot open the folder directly. Use \"Export backup as ZIP\" instead.";
 "Backup archive ready." = "Backup archive ready.";
 "There is nothing to export yet." = "There is nothing to export yet.";
 "Could not create the archive: %@" = "Could not create the archive: %@";
@@ -335,7 +330,7 @@
 "Restore announcement" = "Restore announcement";
 "Pairing code %@" = "Pairing code %@";
 "Enter it in Settings › Privacy & Security › Developer Mode › Pair with ToneZero" = "Enter it in Settings › Privacy & Security › Developer Mode › Pair with ToneZero";
-"Siri phrases, AppIntents, the tonezero URL scheme and the pairing-code notification are adapted from AirliftSilence-iOS (MIT)." = "Siri phrases, AppIntents, the tonezero URL scheme and the pairing-code notification are adapted from AirliftSilence-iOS (MIT).";
+"AppIntents, the tonezero URL scheme and the pairing-code notification are adapted from AirliftSilence-iOS (MIT)." = "AppIntents, the tonezero URL scheme and the pairing-code notification are adapted from AirliftSilence-iOS (MIT).";
 "AirliftSilence-iOS reference" = "AirliftSilence-iOS reference";
 "AirliftSilence-iOS MIT license" = "AirliftSilence-iOS MIT license";
 "Success" = "Success";
@@ -371,5 +366,15 @@
 "Unusable · %@" = "Unusable · %@";
 "Forget Cached Silence" = "Forget Cached Silence";
 "Silence cache forgotten" = "Silence cache forgotten";
-"The bytes that made this device silent, kept so a locked-screen run can write them in one step instead of reading all three tones back. It lives in Application Support, not next to your backups, because it is rebuilt data rather than a copy of the originals." = "The bytes that made this device silent, kept so a locked-screen run can write them in one step instead of reading all three tones back. It lives in Application Support, not next to your backups, because it is rebuilt data rather than a copy of the originals.";
 "The next run reads the tones again and rebuilds the cache. Until then a locked-screen run has nothing to write and will refuse." = "The next run reads the tones again and rebuilds the cache. Until then a locked-screen run has nothing to write and will refuse.";
+"Backup & Cache" = "Backup & Cache";
+"Copy path" = "Copy path";
+"Path copied" = "Path copied";
+"Show all %d interfaces" = "Show all %d interfaces";
+"Cellular" = "Cellular";
+"Tunnel · in use" = "Tunnel · in use";
+"Written by ToneZero itself. Uninstalling or reinstalling deletes it with the app, so export a ZIP to keep a copy elsewhere." = "Written by ToneZero itself. Uninstalling or reinstalling deletes it with the app, so export a ZIP to keep a copy elsewhere.";
+"The bytes that made this device silent, kept so a locked-screen run can write them in one step instead of reading all three tones back. It sits in Application Support rather than in the backup folder: it is rebuilt data, not a copy of the originals. After clearing, the next run reads the tones again — until then a locked-screen run has nothing to write and will refuse." = "The bytes that made this device silent, kept so a locked-screen run can write them in one step instead of reading all three tones back. It sits in Application Support rather than in the backup folder: it is rebuilt data, not a copy of the originals. After clearing, the next run reads the tones again — until then a locked-screen run has nothing to write and will refuse.";
+"Inspect the original-tone backup and the pairing file, play a copy to hear it, read the tones installed on the device now, clear the silence cache, or export everything as a ZIP." = "Inspect the original-tone backup and the pairing file, play a copy to hear it, read the tones installed on the device now, clear the silence cache, or export everything as a ZIP.";
+"Only the interfaces that carry traffic are listed. The rest belong to iOS — loopback, AirDrop, AirPlay, IPsec side channels, spare SIM planes — and say nothing about whether ToneZero can reach the device, so they stay folded away." = "Only the interfaces that carry traffic are listed. The rest belong to iOS — loopback, AirDrop, AirPlay, IPsec side channels, spare SIM planes — and say nothing about whether ToneZero can reach the device, so they stay folded away.";
+"Pairing writes a new record over the current pairing file. If reading or changing the tones already works on this device, export the pairing file first (Settings › Backup & Cache)." = "Pairing writes a new record over the current pairing file. If reading or changing the tones already works on this device, export the pairing file first (Settings › Backup & Cache).";

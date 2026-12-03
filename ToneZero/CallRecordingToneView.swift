@@ -700,19 +700,32 @@ struct ToneZeroRootView: View {
     /// the action and hope — which is exactly why a test run clicked Silence
     /// twice to be sure. It is one short line, not a card: it is a precondition,
     /// not a problem to act on until it goes stale.
+    /// A green light has to mean the quick path can actually write. The cache
+    /// manifest alone cannot answer that: `applyCachedSilenceBody` also refuses
+    /// when the original backup is unusable, and deleting the backup in Files
+    /// leaves a perfectly valid cache behind. Network is deliberately left out
+    /// — the locked-screen Shortcut raises LocalDevVPN itself before the action.
+    private var lockScreenReady: Bool {
+        service.silenceCacheSummary.isReady && service.backupReady
+    }
+
     private var silenceCacheLine: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Image(systemName: service.silenceCacheSummary.isReady ? "lock.open.fill" : "lock.fill")
+            Image(systemName: lockScreenReady ? "lock.open.fill" : "lock.fill")
                 .font(.caption)
             Text(verbatim: silenceCacheText)
                 .font(.caption)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .foregroundStyle(service.silenceCacheSummary.isReady ? Color.green : Color.secondary)
+        .foregroundStyle(lockScreenReady ? Color.green : Color.secondary)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var silenceCacheText: String {
+        // The one state that used to show green and then refuse on the device.
+        if service.silenceCacheSummary.isReady && !service.backupReady {
+            return String(localized: "Locked-screen silence not ready · no usable original backup")
+        }
         switch service.silenceCacheSummary {
         case .ready(let files, let createdAt):
             return String(

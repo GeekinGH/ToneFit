@@ -378,3 +378,4 @@
 "Inspect the original-tone backup and the pairing file, play a copy to hear it, read the tones installed on the device now, clear the silence cache, or export everything as a ZIP." = "查看原件备份与配对文件、试听副本、读取设备当前安装的提示音、清除静音缓存，或把全部内容导出成 ZIP。";
 "Only the interfaces that carry traffic are listed. The rest belong to iOS — loopback, AirDrop, AirPlay, IPsec side channels, spare SIM planes — and say nothing about whether ToneZero can reach the device, so they stay folded away." = "只列出真正承载流量的接口。其余属于 iOS 自己——回环、AirDrop、AirPlay、IPsec 旁路、副卡数据面——它们说明不了 ToneZero 能不能连上设备，所以折叠起来。";
 "Pairing writes a new record over the current pairing file. If reading or changing the tones already works on this device, export the pairing file first (Settings › Backup & Cache)." = "重新配对会覆盖当前的配对文件。如果这台设备已经能读取或改写提示音，请先在「设置 › 备份与缓存」导出配对文件。";
+"Locked-screen silence not ready · no usable original backup" = "锁屏静音未就绪 · 没有可用的原始备份";

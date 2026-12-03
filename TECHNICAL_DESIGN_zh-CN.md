@@ -1,8 +1,8 @@
 # ToneZero 技术设计
 
-> [README](README_zh-CN.md) | [English](TECHNICAL_DESIGN.md) | [使用指南](USER_GUIDE_zh-CN.md)
+> [README](README_zh-CN.md) | [English](TECHNICAL_DESIGN.md)
 
-面向开发者与维护者。本文解释 ToneZero 如何生成静音、访问系统文件、保证原件可恢复并验证结果。用户操作步骤见[使用指南](USER_GUIDE_zh-CN.md)。
+面向开发者与维护者。本文解释 ToneZero 如何生成静音、访问系统文件、保证原件可恢复并验证结果。用户操作步骤见 [README](README_zh-CN.md)。
 
 ## 1. 背景与目标
 

@@ -1,8 +1,8 @@
 # ToneZero Technical Design
 
-> [README](README.md) | [简体中文](TECHNICAL_DESIGN_zh-CN.md) | [User Guide](USER_GUIDE.md)
+> [README](README.md) | [简体中文](TECHNICAL_DESIGN_zh-CN.md)
 
-Audience: developers and maintainers. This document explains how ToneZero generates silence, reaches system files, keeps originals recoverable and verifies results. For the user-facing steps, see the [User Guide](USER_GUIDE.md).
+Audience: developers and maintainers. This document explains how ToneZero generates silence, reaches system files, keeps originals recoverable and verifies results. For the user-facing steps, see the [README](README.md).
 
 ## 1. Background and goals
 

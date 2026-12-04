@@ -2,7 +2,7 @@
 
 > English | [简体中文](README_zh-CN.md)
 
-ToneZero silences the iPhone/iPad call-recording beeps with a silent file **generated from the device's own original tone** — same format where possible, and when it cannot be matched, a silent file with the same container, sample rate, channels and duration. It is a GPL-3.0 derivative of [AirBeep](https://github.com/LinkPass888/AirBeep): the pairing / tunnel / container pipeline is kept, and the built-in fixed silence is replaced with the dynamic generation inspired by [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence). The Shortcuts actions (AppIntents) and the `tonezero://` entry points are adapted from [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS) (MIT).
+ToneZero silences the start/end beeps of iPhone and iPad call recordings — tap once, or let a Shortcut do it on a schedule, when charging, when locked, or by voice. Unlike tools that ship one fixed silence file, ToneZero generates silence from the device's own original tone, matching container, sample rate, channels and duration. iOS can restore those beeps after a system or language change; a Shortcut puts the silence back automatically.
 
 > **Status** — pairing, silence and working call recording have all held at once on a device. Download the unsigned IPA from [Releases](https://github.com/GeekinGH/ToneZero/releases), or add the [source](#install) to your signing tool for updates.
 

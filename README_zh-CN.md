@@ -2,7 +2,7 @@
 
 > [English](README.md) | 简体中文
 
-ToneZero 用**根据设备本机原始提示音生成**的静音文件，静音 iPhone/iPad 的通话录音提示音——优先同格式，无法复刻时退回“容器、采样率、声道、时长一致”的静音件。它是 [AirBeep](https://github.com/LinkPass888/AirBeep) 的 GPL-3.0 改造版：保留配对／隧道／容器访问管线，把内置的固定静音件换成参考自 [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence) 的动态生成方式；快捷指令动作（AppIntents）与 `tonezero://` 入口改编自 [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS)（MIT）。
+ToneZero 把 iPhone/iPad 通话录音开头和结尾的提示音换成静音：点一下就行，也能交给快捷指令在锁屏、充电、定时或一句话时自动完成。和用固定静音文件的工具不同，它按你手机里的原始提示音动态生成同规格静音件。iOS 在系统或语言变化后会把提示音恢复回来——再跑一次快捷指令就能重新静音。
 
 > **状态** —— 配对、静音、通话录音正常三者已在真机同时成立。可从 [Releases](https://github.com/GeekinGH/ToneZero/releases) 下载 unsigned IPA，或在签名工具里添加[源](#安装)后更新。
 

@@ -1549,20 +1549,27 @@ final class CallRecordingToneService: ObservableObject {
         var tones: [Data?] = []
         tones.reserveCapacity(files.count)
 
-        for file in files {
-            do {
-                tones.append(try await readTone(file, using: backend))
-            } catch {
-                if file.optional {
-                    ToneZeroLog.shared.append(
-                        "readTones: optional tone \(file.name) unavailable (\(error.localizedDescription))"
-                    )
-                } else {
-                    ToneZeroLog.shared.append(
-                        "readTones: \(file.name) could not be read (\(error.localizedDescription)); continuing"
-                    )
+        // One AirTraffic session for all files when the native library supports
+        // it. This is not mainly about speed: it shrinks the window in which a
+        // disclosure file sits outside its system folder. Fall back to reading
+        // one at a time on an older library, or if the batch itself fails.
+        let usedBatch = await readTonesInOneBatch(using: backend, into: &tones)
+        if !usedBatch {
+            for file in files {
+                do {
+                    tones.append(try await readTone(file, using: backend))
+                } catch {
+                    if file.optional {
+                        ToneZeroLog.shared.append(
+                            "readTones: optional tone \(file.name) unavailable (\(error.localizedDescription))"
+                        )
+                    } else {
+                        ToneZeroLog.shared.append(
+                            "readTones: \(file.name) could not be read (\(error.localizedDescription)); continuing"
+                        )
+                    }
+                    tones.append(nil)
                 }
-                tones.append(nil)
             }
         }
 
@@ -1577,6 +1584,83 @@ final class CallRecordingToneService: ObservableObject {
             readCache = nil
         }
         return tones
+    }
+
+    /// Reads all tones in one AirTraffic session. Returns true when the batch
+    /// ran (so the caller must not read again); false means it could not be
+    /// used and the caller should fall back to per-file reads. Results are
+    /// appended to `tones` in the same order as `files`.
+    private func readTonesInOneBatch(
+        using backend: AccessBackend,
+        into tones: inout [Data?]
+    ) async -> Bool {
+        guard case .airlift(let pairingPath) = backend,
+              AirliftToneTransport.supportsBatchRead else {
+            return false
+        }
+
+        // Batch read uses each file's documented path only. Fallback paths are
+        // empty by design today; if one is ever added, the whole batch falls
+        // back so a fallback is not silently skipped.
+        guard files.allSatisfy({ $0.fallbackPaths.isEmpty }) else {
+            ToneZeroLog.shared.append("readTones: batch skipped — a tone has fallback paths")
+            return false
+        }
+
+        let paths = files.map(\.systemPath)
+        let results: [AirliftToneTransport.BatchReadResult]
+        do {
+            results = try await AirliftToneTransport.shared.readBatch(
+                paths: paths,
+                pairingPath: pairingPath
+            )
+        } catch {
+            let reason = error.localizedDescription
+            // The batch moved files into Media but could not write them back.
+            // Falling back to another read here would move more files on top of
+            // the missing ones, so repair every file from the local backup
+            // first, then refuse this batch.
+            if reason.contains("writing them back failed") {
+                ToneZeroLog.shared.append(
+                    "readTones: batch write-back failed — repairing all tones from backup"
+                )
+                for file in files {
+                    let outcome = await putBackToneFromBackup(file, using: backend)
+                    repairNotice = ToneRepairNotice(toneName: file.name, outcome: outcome)
+                }
+                // One card per file is not expressible; the last one is shown
+                // and every file has been attempted. Report the batch as
+                // consumed so no follow-up reads run.
+                tones.append(contentsOf: files.map { _ in nil })
+                return true
+            }
+            ToneZeroLog.shared.append(
+                "readTones: batch read failed, falling back to per-file reads (\(reason))"
+            )
+            return false
+        }
+        guard results.count == files.count else {
+            ToneZeroLog.shared.append("readTones: batch size mismatch, falling back to per-file reads")
+            return false
+        }
+
+        ToneZeroLog.shared.append("readTones: one batch session for \(files.count) files")
+        for (file, result) in zip(files, results) {
+            switch result {
+            case .data(let data):
+                tones.append(data)
+            case .failure(let reason):
+                ToneZeroLog.shared.append(
+                    "readTones: \(file.name) failed in batch (\(reason)); continuing"
+                )
+                // A batch that moved a tone out and failed to write it back is
+                // reported as a batch-level error by the Rust core, so a slot
+                // failure here means the file was never moved. No per-file
+                // repair card is needed; treat it like an unreadable tone.
+                tones.append(nil)
+            }
+        }
+        return true
     }
 
     /// Reads one tone, trying the documented path first and any recorded

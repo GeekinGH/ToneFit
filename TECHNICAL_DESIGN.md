@@ -70,13 +70,15 @@ Two constraints survive from the earlier design:
 
 ### 2.2 The silence cache and the fast path
 
-A full silence run is seven device round trips: one probe, three reads, one write, three read-backs. A read is the expensive one, because it is a move-out / read / move-back sequence — 21.1 s of a 21.3 s run on a test device, roughly 7 s per file.
+A full silence run is up to seven device round trips: one probe, three reads, one write, three read-backs. A read is the expensive one, because it is a move-out / read / move-back sequence — 21.1 s of a 21.3 s run on a test device, roughly 7 s per file. With the batch-read native library, the three reads (and the three read-backs) collapse into **one** AirTraffic session each, so the full path is four round trips; the point is not the speed-up but shrinking the window in which a disclosure file sits outside its system folder.
+
+**Batch read is one session, one transaction.** `al_exploit_read_files` takes all disclosure paths in one call. Every path must share one parent directory, which is true for the three files in `Greetings/default`. The sync session stages one link plus one target asset per file, sends all `FileComplete` messages, then recovers each file over AFC. A file that was never moved out is reported as an error in its own slot — a missing optional `StartDisclosure.caf` does not fail the others, matching the tolerant semantics of the old per-file reads. If any recovered file cannot be written back, the Rust core writes back **every** byte it recovered in one batch before returning a batch-level error; Swift then repairs all tones from the local backup and never issues a follow-up read that could move another file on top of a missing one. Older native libraries without the symbol are detected with `dlsym` and fall back to the original one-at-a-time reads, so the change is backward-compatible.
 
 The bytes do not change between runs. `SilenceCache` keeps the three files a run wrote, so a later run can write them in **one** round trip:
 
 | Path | Round trips | Measured |
 |---|---|---|
-| Full (first run, or cache unusable) | 7 | 21.3 s (read 21.1 s) |
+| Full (first run, or cache unusable) | 4 | one batch read ~9.2–9.8 s measured on device (three separate reads used to take 21.1 s) |
 | Cached write | 1 | 3.8–4.0 s (hash check 39–52 ms, write 3.7–4.0 s) |
 
 Two real problems shape the design:
@@ -116,6 +118,8 @@ Note what the fast path deliberately does **not** verify: it does not read the r
 ## 3. Audio processing
 
 ### 3.1 Why the format matters
+
+**What is actually silenced.** The three files below carry the spoken disclosure — "This call will be recorded" on English devices, "此通话将被录音" on Chinese ones — heard by both sides of the call at the start and end of recording. They do **not** carry the timer-like "du du du" and the short "dang" at the start, nor the recurring timer tone in a long call; those live on the sealed system volume and remain audible. The rest of this document calls the three files "tones" as a technical shorthand; the audible effect is the removal of the spoken disclosure only.
 
 The tones are not all the same kind of audio:
 
@@ -186,11 +190,11 @@ ToneZero requests scoped container access for:
 
 ### 5.2 System volume vs user domain
 
-The periodic reminder in a long call is `recurringDisclosureTwinkle.caf`, hardcoded at `/System/Library/PrivateFrameworks/TelephonyUtilities.framework/` on the sealed, root-owned, boot-verified system volume. The files ToneZero can silence live in `/var/mobile/Library/CallServices/Greetings/default/` (the user domain).
+The timer-like "du du du" and the short "dang" at the start of a recording, and the periodic reminder in a long call (`recurringDisclosureTwinkle.caf`), are hardcoded at `/System/Library/PrivateFrameworks/TelephonyUtilities.framework/` on the sealed, root-owned, boot-verified system volume. The files ToneZero can silence live in `/var/mobile/Library/CallServices/Greetings/default/` (the user domain).
 
 These are different volumes. Sandbox escapes such as Airlift can only write the user domain, never the system volume. This is outside the exploit's reach, not a permission or path problem; bypassing it would mean modifying an integrity-protected file, an entirely different attack surface.
 
-**Result:** even after start/stop are silenced, the periodic reminder still sounds during long calls. The only reliable workaround today is to record in segments shorter than four minutes.
+**Result:** even after the spoken start/stop disclosure is silenced, the "du du du" timer and the "dang" at the start still sound, and the periodic reminder still sounds during long calls. The only reliable workaround today is to record in segments shorter than four minutes.
 
 ### 5.3 Wi-Fi and loopback tunnel
 
@@ -374,18 +378,20 @@ The bundle ID is `com.tonezero.app`, separate from the old `com.tonefit.app`. Th
 
 ## 9. Limits and legal
 
-- Only start and stop tones are silenced; the periodic long-call reminder remains.
+- Only the spoken start/stop disclosure is silenced; the "du du du" timer and "dang" at the start, and the periodic long-call reminder, remain.
 - Reboots and language changes restore the originals. Reapply silence after either. A reboot leaves the cache valid (iOS swaps container metadata, not the audio spec), so a reapply is one write; a language change or iOS update invalidates it, and the next background run refuses until one foreground run rebuilds it.
 - A background silence cannot confirm its own result. It reports "written", and only Check — foreground, 21 seconds — can turn that into "confirmed".
 - After a reboot, the first time-of-day automation runs late (1–5 minutes in testing), because the Shortcuts daemon is started lazily and the missed trigger is flushed when the device next becomes active. No in-app scheduling can make it punctual.
 - Newer iOS versions may close the underlying file-access path; the app warns but does not hard-block them.
-- Removing the disclosure tone means the other party is no longer notified that the call is being recorded. Many jurisdictions require all parties to be informed. Use only where permitted by law and with the required consent. The same notice is fixed on the app's home screen, so a forwarded IPA still carries it.
+- Removing the spoken disclosure means the other party is no longer notified by voice that the call is being recorded. The timer-like "du du du" and "dang" may still be audible, so the recording is not completely silent. Many jurisdictions require all parties to be informed. Use only where permitted by law and with the required consent. The same notice is fixed on the app's home screen, so a forwarded IPA still carries it.
 
 <a id="license-and-attribution"></a>
 
 ## 10. License and attribution
 
 Derived from [AirBeep](https://github.com/LinkPass888/AirBeep) (GPL-3.0). The original `LICENSE` is preserved. Credit to AirBeep, AirCard, AirliftSilence and Placard contributors for the pairing, tunnel, sandbox file-access work and the original disclosure-tone research. Dynamic on-device, spec-matched silence generation draws on the approach validated by [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence). AppIntents, the URL scheme and the pairing-code notification are adapted from [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS) (MIT; full notice in `Vendor/AirliftSilence-iOS/LICENSE`).
+
+The `AirliftFFI` native core is built from [AirCard-iOS](https://github.com/mak5er/AirCard-iOS) at pinned commit `40640c4d827aeab8d798285b57d24fcf6be070d0` (MIT; copyright Johnny Franks, full notice in `Vendor/AirCard/LICENSE`). ToneZero does not fork that repository: every change is kept as an additive patch in [`scripts/airlift-read-file.patch`](scripts/airlift-read-file.patch), which adds batch file reading and the `al_exploit_read_files` symbol. Every release clones the pinned commit, applies the patch and rebuilds the static library in CI, so the exact baseline and every modification are reproducible without a fork. MIT permits modification and redistribution; the upstream copyright and licence notice are preserved verbatim.
 
 ToneZero's change is dynamic, spec-matched silence generation with an optional backup; iOS itself remains the ultimate source of the originals. Licensed under GPL-3.0 — see [LICENSE](LICENSE).
 

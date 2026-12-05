@@ -37,12 +37,53 @@ actor AirliftToneTransport {
 
     private typealias BytesFreeFn = @convention(c) (UnsafeMutablePointer<UInt8>?, Int) -> Void
 
+    /// `al_exploit_read_files` returns a JSON array, one entry per requested
+    /// path: `{"ok":"<base64>"}` or `{"error":"<reason>"}`. It is loaded by
+    /// `dlsym` so an older native library (one without batch read) can be
+    /// detected and the caller can fall back to one-at-a-time reads.
+    private typealias ReadFilesFn = @convention(c) (
+        UnsafePointer<CChar>?,
+        UnsafePointer<CChar>?,
+        (@convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?) -> Void)?,
+        UnsafeMutableRawPointer?,
+        UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?,
+        UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
+    ) -> Int32
+
+    enum BatchReadResult {
+        case data(Data)
+        case failure(String)
+    }
+
+    /// Whether this build's native library supports reading several files in
+    /// one AirTraffic session. Checked on demand so an old library is never
+    /// assumed to have the symbol.
+    static var supportsBatchRead: Bool {
+        dlsym(rtlDefaultHandle(), "al_exploit_read_files") != nil
+    }
+
     func read(path: String, pairingPath: String) async throws -> Data {
         try await withCheckedThrowingContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
                 do {
                     let data = try Self.readSync(path: path, pairingPath: pairingPath)
                     continuation.resume(returning: data)
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+
+    /// Reads several paths in one AirTraffic session. Each path gets its own
+    /// result: a missing optional file does not fail the others. Throws only
+    /// for a batch-level failure or an unavailable symbol.
+    func readBatch(paths: [String], pairingPath: String) async throws -> [BatchReadResult] {
+        try await withCheckedThrowingContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                do {
+                    let results = try Self.readBatchSync(paths: paths, pairingPath: pairingPath)
+                    continuation.resume(returning: results)
                 } catch {
                     continuation.resume(throwing: error)
                 }
@@ -99,6 +140,60 @@ actor AirliftToneTransport {
         }
         defer { freeBytes(output, length: outputLength) }
         return Data(bytes: output, count: outputLength)
+    }
+
+    private static func readBatchSync(paths: [String], pairingPath: String) throws -> [BatchReadResult] {
+        guard let symbol = dlsym(rtlDefaultHandle(), "al_exploit_read_files") else {
+            throw CallRecordingToneError.airliftUnavailable
+        }
+        let readFiles = unsafeBitCast(symbol, to: ReadFilesFn.self)
+
+        let pathsJSON = try JSONSerialization.data(withJSONObject: paths)
+        let pathsString = String(decoding: pathsJSON, as: UTF8.self)
+
+        var outputJSON: UnsafeMutablePointer<CChar>?
+        var outputError: UnsafeMutablePointer<CChar>?
+        let result = pairingPath.withCString { pairingCString in
+            pathsString.withCString { pathsCString in
+                readFiles(
+                    pairingCString,
+                    pathsCString,
+                    ToneZeroLog.ffiCallback,
+                    nil,
+                    &outputJSON,
+                    &outputError
+                )
+            }
+        }
+
+        let message = outputError.map { String(cString: $0) }
+        if let outputError { al_string_free(outputError) }
+
+        guard result == 0 else {
+            throw CallRecordingToneError.airliftFailed(message ?? "AirLift batch read failed (\(result)).")
+        }
+        guard let outputJSON else {
+            throw CallRecordingToneError.airliftFailed("AirLift batch read returned no result.")
+        }
+        let jsonString = String(cString: outputJSON)
+        al_string_free(outputJSON)
+
+        guard let raw = jsonString.data(using: .utf8),
+              let array = try? JSONSerialization.jsonObject(with: raw) as? [[String: Any]],
+              array.count == paths.count else {
+            throw CallRecordingToneError.airliftFailed("AirLift batch read returned a malformed result.")
+        }
+
+        return array.map { entry in
+            if let reason = entry["error"] as? String {
+                return .failure(reason)
+            }
+            if let encoded = entry["ok"] as? String,
+               let data = Data(base64Encoded: encoded) {
+                return .data(data)
+            }
+            return .failure("unknown batch read result")
+        }
     }
 
     private static func writeSync(files: [AirliftToneFile], pairingPath: String) throws {

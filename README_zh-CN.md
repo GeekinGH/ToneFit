@@ -2,7 +2,7 @@
 
 > [English](README.md) | 简体中文
 
-ToneZero 把 iPhone/iPad 通话录音开头和结尾的提示音换成静音：点一下就行，也能交给快捷指令在锁屏、充电、定时或一句话时自动完成。和用固定静音文件的工具不同，它按你手机里的原始提示音动态生成同规格静音件。iOS 在系统或语言变化后会把提示音恢复回来——再跑一次快捷指令就能重新静音。
+ToneZero 把 iPhone/iPad 通话录音开头和结尾的**人声告知**换成静音——中文设备说的是「此通话将被录音」，英文设备是 "This call will be recorded"，通话双方都能听到。点一下就行，也能交给快捷指令在锁屏、充电、定时或一句话时自动完成。和用固定静音文件的工具不同，它按你手机里的原始提示音动态生成同规格静音件。iOS 在系统或语言变化后会把人声告知恢复回来——再跑一次快捷指令就能重新静音。注意：开头那三声「嘟。。嘟。。嘟。。」计时音和一声「當」开始音、长通话中的周期性计时音，都不在这些可修改的文件里，不会消失。
 
 > **状态** —— 配对、静音、通话录音正常三者已在真机同时成立。可从 [Releases](https://github.com/GeekinGH/ToneZero/releases) 下载 unsigned IPA，或在签名工具里添加[源](#安装)后更新。
 
@@ -66,8 +66,8 @@ ToneZero 换了新的 bundle id（`com.tonezero.app`），与 ToneFit（`com.ton
 
 开工前先知道三条：
 
-- **只静音开头和结尾两声。** 长通话里每隔一阵响的那声在系统只读分区，改不了。想全程安静，把单次录音控制在 4 分钟以内。
-- **这会让对方听不到"正在录音"。** 有些地方的法律要求必须提示，关掉可能违法。只在允许的场景使用。
+- **只静音开头和结尾的人声告知**（「此通话将被录音」/ "This call will be recorded"），双方都听不到这句了。开头那三声「嘟。。嘟。。嘟。。」计时音和一声「當」开始音、长通话里的周期性计时音，都在系统只读分区/可修改范围之外，不会消失。想避开周期性计时音，把单次录音控制在 4 分钟以内。
+- **这会让对方听不到人声的"正在录音"告知。** 有些地方的法律要求必须提示，关掉可能违法。只在允许的场景使用。
 - **卸载或重装 ToneZero，备份和配对会一起消失。** 想留底，先在 App 里导出 ZIP。
 
 流程：
@@ -76,7 +76,7 @@ ToneZero 换了新的 bundle id（`com.tonezero.app`），与 ToneFit（`com.ton
 2. **打开 ToneZero**，按向导走：环境 → 配对 → 静音。每一步都能点左上角「跳过」，稍后从首页继续。
 3. **配对**——最常卡住的一步，见下。
 4. **静音**：点主按钮「静音录音提示音」，等它跑完。第一次大约 21 秒，期间别退出。
-5. **打个电话试试**：录一段十秒的录音，听开头还有没有"叮"。这是唯一能确认听感的方法。
+5. **打个电话试试**：录一段十秒的录音，听开头还有没有「此通话将被录音」这句人声。人声没了就说明告知已静音；「嘟。。嘟。。嘟。。」和「當」按设计仍会响。这是唯一能确认听感的方法。
 6. 回到 App，首页状态行应该显示**已静音**。想更确定就点一次「检查」。
 
 ### 配对：六个圆圈要的是解锁密码
@@ -101,57 +101,57 @@ ToneZero 换了新的 bundle id（`com.tonezero.app`），与 ToneFit（`com.ton
 
 **第 1 步：欢迎。** 说明应用做什么、法律提示，以及"备份可选、改语言也能恢复"的原则。
 
-![欢迎页](docs/screenshots/01-welcome.png)
+![欢迎页](docs/screenshots/01-welcome.webp)
 
 **第 2 步：连接设备。** 页面上的 **Wi-Fi** 和 **回环隧道** 两行状态会自动更新，两行都显示绿色对勾再点「继续」。隧道没连上就先去连 LocalDevVPN。
 
-![连接设备](docs/screenshots/02-environment.png)
+![连接设备](docs/screenshots/02-environment.webp)
 
 **第 3 步：配对这台 iPhone。** 点「打开 Airlift 设置」进入系统设置页。
 
-![配对入口](docs/screenshots/03-pairing-intro.png)
+![配对入口](docs/screenshots/03-pairing-intro.webp)
 
 点「开始配对」，系统先要求输入手机解锁密码。
 
-![开始配对](docs/screenshots/04-start-pairing.png)
+![开始配对](docs/screenshots/04-start-pairing.webp)
 
 在「设置 › 隐私与安全性 › 开发者模式」里找到「Pair with ToneZero」。
 
-![开发者模式设备列表](docs/screenshots/05-developer-mode.png)
+![开发者模式设备列表](docs/screenshots/05-developer-mode.webp)
 
 点它，弹出确认框，点「配对」。
 
-![配对确认](docs/screenshots/06-pair-confirm.png)
+![配对确认](docs/screenshots/06-pair-confirm.webp)
 
 输入 6 位手机解锁密码。
 
-![输入解锁密码](docs/screenshots/07-passcode-entry.png)
+![输入解锁密码](docs/screenshots/07-passcode-entry.webp)
 
 密码通过后，ToneZero 这一侧显示一组 **6 位配对码**（图中已打码），下一步在 LocalDevVPN 里要用。
 
-![配对码](docs/screenshots/08-pairing-code.png)
+![配对码](docs/screenshots/08-pairing-code.webp)
 
 点「打开 LocalDevVPN」，在它的页面点「连接」。图中两行地址已打码，那只是诊断用的本机 IP。
 
-![连接 LocalDevVPN](docs/screenshots/09-connect-vpn.png)
+![连接 LocalDevVPN](docs/screenshots/09-connect-vpn.webp)
 
 连接成功返回 ToneZero，看到「Airlift 已就绪」表示配对和隧道都通了。
 
-![Airlift 已就绪](docs/screenshots/10-airlift-ready.png)
+![Airlift 已就绪](docs/screenshots/10-airlift-ready.webp)
 
 **第 4 步：写入静音。** ToneZero 读取原件、探测格式和时长，生成同规格静音，复核生成件确实无声后写入。过程中依次显示「正在读取原始提示音」「正在向设备写入静音」「正在校验结果」。
 
-![写入静音](docs/screenshots/11-silence-step.png)
+![写入静音](docs/screenshots/11-silence-step.webp)
 
 每个必需原件都必须能读到：静音件按该原件的编码、采样率、声道和时长生成，格式不对可能让通话录音失效。有必需件读不到时不写入——改一次系统语言让 iOS 重新生成原件，再重试。备份是顺手做的，不参与"是否写入"的决定。
 
 完成后显示「录音提示音已静音」。
 
-![静音完成](docs/screenshots/12-silence-done.png)
+![静音完成](docs/screenshots/12-silence-done.webp)
 
-**第 5 步：完成。** 打一通短电话确认提示音消失、录音仍正常。
+**第 5 步：完成。** 打一通短电话确认人声告知消失、录音仍正常。
 
-![完成页](docs/screenshots/13-finish.png)
+![完成页](docs/screenshots/13-finish.webp)
 
 页面上的「校验提示音状态」是可选按钮，点它会读取三个文件、解码成波形测峰值：
 
@@ -179,7 +179,7 @@ ToneZero 换了新的 bundle id（`com.tonezero.app`），与 ToneFit（`com.ton
 |---|---|
 | 已静音 | 写过静音，并且检查确认过 |
 | 已静音 · 未确认 | 写过静音，但之后没检查过 |
-| 已静音 · 重启后未确认 | 同上，而且手机重启过——重启最常见的后果就是提示音回来了 |
+| 已静音 · 重启后未确认 | 同上，而且手机重启过——重启最常见的后果就是人声告知回来了 |
 | 静音已失效 | 检查发现有声音了，点主按钮修复 |
 | 原始提示音 | 没静音过，或已经恢复 |
 
@@ -206,13 +206,13 @@ ToneZero 换了新的 bundle id（`com.tonezero.app`），与 ToneFit（`com.ton
 3. **操作按钮**——「读取系统提示音」刷新当前设备状态（需要 Wi-Fi、LocalDevVPN 和配对文件，耗时几秒）；「导出备份为 ZIP」把三个原件打包带走。
 4. **静音缓存**——锁屏快路径要写入的那几个静音件，显示状态、文件数、生成时间和真实路径，也可以一键清除。它放在 Application Support 而不是备份文件夹里：那是可再生的派生数据，不是原件的副本。
 
-![备份与缓存页](docs/screenshots/15-backup-files.jpg)
+![备份与缓存页](docs/screenshots/15-backup-files.webp)
 
 > 备份文件夹的真实路径直接印在这一页上，形如 `/var/mobile/Containers/Data/Application/<UUID>/Documents/ToneZeroBackups`，点「复制路径」就能带走。这条路径在系统安装和 LiveContainer 里都指向当前容器，不必再去猜「文件」App 里的层级。卸载或重装会把备份一起删掉，要留底请导出 ZIP 存到别处。
 
 ## 让它自己静音
 
-重启、系统更新之后提示音可能自己回来。与其每次手动点，不如让快捷指令在固定时间替你跑一次。
+重启、系统更新之后人声告知可能自己回来。与其每次手动点，不如让快捷指令在固定时间替你跑一次。
 
 ### 为什么没有"一键导入"链接
 
@@ -299,13 +299,25 @@ ToneZero **不注册自己的 Siri 短语**。一句短语只能直接跑一个�
 
 装进 LiveContainer 时，ToneZero 是宿主 App 的"客人"，不向 iOS 注册，所以快捷指令和 Siri 都**看不到**那三个动作。替代办法是用链接直接把它叫起来：
 
+**静音**（把录音告知人声换成静音）：
+
 ```
 livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=dG9uZXplcm86Ly9zaWxlbmNl
+```
+
+**检查**（校验提示音状态）：
+
+```
 livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=dG9uZXplcm86Ly9jaGVjaw%3D%3D
+```
+
+**恢复**（还原原始告知人声）：
+
+```
 livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=dG9uZXplcm86Ly9yZXN0b3Jl
 ```
 
-三条依次是**静音 / 检查 / 恢复**。把链接放进快捷指令的「打开 URL」动作里，就能挂到充电或时间自动化上；把那条快捷指令加进 Siri，也可以说一句话触发。
+每个代码块右上角有复制按钮，点一下就能单独复制那一条。也可以把链接放进快捷指令的「打开 URL」动作里，挂到充电或时间自动化上；把那条快捷指令加进 Siri，还可以说一句话触发。
 
 三条限制：
 
@@ -327,7 +339,7 @@ livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=d
 | 锁屏静音提示缓存不可用 | 解锁打开 App 点一次静音，重建缓存。首页那行会写明是"还没跑过"还是"系统更新了"。 |
 | 自动化晚了几分钟才跑 | 重启后的第一次会这样，iOS 把定时挪到设备活跃时才补跑。把时间设早几分钟，或加第二个时间点。 |
 | 自动化在锁屏时失败，提示 `The request to open … failed` | 那是**检查**或**恢复**，或者第 ① 步用了「打开 App」而不是 Enable，或者「运行时显示」被打开了。只留后台能跑的静音动作。 |
-| 重启后提示音又回来了 | 正常。点一次静音即可，缓存还在，约 4 秒。 |
+| 重启后人声告知又回来了 | 正常。点一次静音即可，缓存还在，约 4 秒。 |
 | 备份在哪？文件 App 里找不到 | 在 **我的 iPhone › ToneZero › ToneZeroBackups**；LiveContainer 里是 **LiveContainer › Data › Application › <容器 UUID> › ToneZeroBackups**。要留底仍建议导出 ZIP。 |
 | 卸载前要做什么 | 先在 **备份与缓存** 导出 ZIP，里面是原件备份和配对文件。卸载会把它们一起删掉。 |
 | 装进容器后找不到备份文件夹 | 打开 **备份与缓存**，页面上直接印着真实路径，点「复制路径」即可；「文件」里对应 **LiveContainer › Data › Application › <容器 UUID> › ToneZeroBackups**，UUID 每台不同。 |
@@ -337,7 +349,7 @@ livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=d
 
 **会不会影响录音本身？** 不会。静音件按原件的编码、采样率、声道和时长生成，和原件等长；录音功能不依赖这两个文件的内容。
 
-**对方能听出来吗？** 听不到那两声"叮"，也就不会被提示正在录音。这既是功能，也是法律风险，见[开工前三条](#第一次用五分钟)。
+**对方能听出来吗？** 听不到「此通话将被录音」这句人声告知，不会有人声提示正在录音。但开头那三声「嘟。。嘟。。嘟。。」计时音和一声「當」、长通话里的周期性计时音仍会响，所以录音并不是完全无声。去掉人声告知既是功能，也是法律风险，见[开工前三条](#第一次用五分钟)。
 
 **原件怎么回来？** 有备份就点「恢复原始提示音」；没有备份就改一次**系统语言**（设置 › 通用 › 语言与地区），iOS 会自己重建原件。
 
@@ -351,10 +363,10 @@ livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=d
 
 ## 限制
 
-- **只静音开始与结束提示音**，长通话中途的周期性提示无法消除；可行办法是把单次录音控制在 4 分钟以内。[技术原因](TECHNICAL_DESIGN_zh-CN.md#系统卷与用户域)。
+- **只静音开始与结束的人声告知**（「此通话将被录音」/ "This call will be recorded"），开头那三声「嘟。。嘟。。嘟。。」计时音、一声「當」开始音、长通话中途的周期性计时音都无法消除；想避开周期性计时音，把单次录音控制在 4 分钟以内。[技术原因](TECHNICAL_DESIGN_zh-CN.md#系统卷与用户域)。
 - **重启手机或切换系统语言会恢复原件。** 重启后重新静音一次即可——在 App 里点，或用快捷指令，锁屏也能跑。重启不会让缓存的静音件失效，所以这次重做只是一次写入（约 4 秒）；但**切换系统语言或更新 iOS 会让它失效**，此后的锁屏运行会直接拒绝，需要在解锁状态跑一次重建缓存。重启后的第一次自动化还可能晚几分钟执行，因为 iOS 会把错过的触发推迟到设备下次活跃。ToneZero 会自己发现重启并在首页说明。
 - **更高版本的 iOS 可能关闭文件访问通道。** 从 iOS 27.2 beta 3 起通道已关闭，ToneZero 会硬拦所有设备操作；范围内未验证的更早版本只显示软警告，可点一次仅本次会话放行。
-- **法律提示。** 静音提示音后，对方将不再被告知通话正在录音。仅在法律允许且获得必要同意的前提下使用。这段提示也固定在 App 首页。
+- **法律提示。** 静音人声告知后，对方将不再通过人声被告知通话正在录音。仅在法律允许且获得必要同意的前提下使用。这段提示也固定在 App 首页。
 
 ## 想了解原理
 
@@ -362,4 +374,4 @@ livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=d
 
 ## 许可与致谢
 
-本工程衍生自 [AirBeep](https://github.com/LinkPass888/AirBeep)（GPL-3.0），保留原始 `LICENSE`。动态生成本机同规格静音件参考自 [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence)。AppIntents、`tonezero://` URL Scheme 与配对码通知的实现改编自 [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS)（MIT；完整声明见 [Vendor/AirliftSilence-iOS/LICENSE](Vendor/AirliftSilence-iOS/LICENSE)）。对 AirBeep、AirCard、AirliftSilence 与 Placard 贡献者的完整致谢见[技术设计](TECHNICAL_DESIGN_zh-CN.md#许可与致谢)及 App 内 **设置 › 关于与许可**。ToneZero 采用 GPL-3.0 许可，见 [LICENSE](LICENSE)。
+本工程衍生自 [AirBeep](https://github.com/LinkPass888/AirBeep)（GPL-3.0），保留原始 `LICENSE`。`AirliftFFI` 原生核心基于 [AirCard-iOS](https://github.com/mak5er/AirCard-iOS)（MIT，声明见 [Vendor/AirCard/LICENSE](Vendor/AirCard/LICENSE)）；ToneZero 没有 fork 它——所有改动都是 [scripts/airlift-read-file.patch](scripts/airlift-read-file.patch) 里的增量补丁，发版时由 CI 从固定 commit 重新编译。动态生成本机同规格静音件参考自 [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence)。AppIntents、`tonezero://` URL Scheme 与配对码通知的实现改编自 [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS)（MIT；完整声明见 [Vendor/AirliftSilence-iOS/LICENSE](Vendor/AirliftSilence-iOS/LICENSE)）。对 AirBeep、AirCard、AirliftSilence 与 Placard 贡献者的完整致谢见[技术设计](TECHNICAL_DESIGN_zh-CN.md#许可与致谢)及 App 内 **设置 › 关于与许可**。ToneZero 采用 GPL-3.0 许可，见 [LICENSE](LICENSE)。

@@ -2,7 +2,7 @@
 
 > English | [简体中文](README_zh-CN.md)
 
-ToneZero silences the start/end beeps of iPhone and iPad call recordings — tap once, or let a Shortcut do it on a schedule, when charging, when locked, or by voice. Unlike tools that ship one fixed silence file, ToneZero generates silence from the device's own original tone, matching container, sample rate, channels and duration. iOS can restore those beeps after a system or language change; a Shortcut puts the silence back automatically.
+ToneZero silences the spoken disclosure played at the start and end of iPhone/iPad call recordings — "This call will be recorded" on English devices, "此通话将被录音" on Chinese ones, heard by both sides of the call — tap once, or let a Shortcut do it on a schedule, when charging, when locked, or by voice. Unlike tools that ship one fixed silence file, ToneZero generates silence from the device's own original tone, matching container, sample rate, channels and duration. iOS can restore the disclosure after a system or language change; a Shortcut puts the silence back automatically. The timer-like "du du du" and the short "dang" at the start, and the recurring timer tone in long calls, live outside the files ToneZero can change and remain audible.
 
 > **Status** — pairing, silence and working call recording have all held at once on a device. Download the unsigned IPA from [Releases](https://github.com/GeekinGH/ToneZero/releases), or add the [source](#install) to your signing tool for updates.
 
@@ -66,8 +66,8 @@ ToneZero uses a new bundle id (`com.tonezero.app`), so it is a different app fro
 
 Three things to know before you start:
 
-- **Only the start and end beeps are silenced.** The periodic tone during a long recording sits on a read-only system volume and cannot be changed. To stay quiet, keep each recording under four minutes.
-- **The other party no longer hears "this call is being recorded".** In some places the law requires that notice; removing it may be illegal. Use this only where it is allowed.
+- **Only the spoken start/end disclosure is silenced.** "This call will be recorded" (or its local-language equivalent) disappears for both sides. The timer-like "du du du" and the short "dang" at the start, and the recurring timer tone in a long call, sit outside the files ToneZero can change and remain audible. Keep each recording under four minutes to avoid the recurring tone.
+- **The other party no longer hears the "this call is being recorded" disclosure.** In some places the law requires that notice; removing it may be illegal. Use this only where it is allowed.
 - **Uninstalling or reinstalling ToneZero deletes the backup and the pairing.** Export a ZIP first if you want a copy.
 
 The flow:
@@ -76,7 +76,7 @@ The flow:
 2. **Open ToneZero** and follow the wizard: environment → pairing → silence. Every step can be skipped and resumed from the home screen.
 3. **Pair** — the step people get stuck on; see below.
 4. **Silence**: tap the main button and let it finish. About 21 seconds the first time; do not leave the app.
-5. **Make a test call**: record ten seconds and listen for the beep. It is the only way to confirm what you hear.
+5. **Make a test call**: record ten seconds and listen for the spoken "This call will be recorded" at the start. If it is gone, the disclosure is silenced; the "du du du" timer and the "dang" stay by design. This is the only way to confirm what you hear.
 6. Back in the app, the status line should read **Silenced**. Tap **Check** if you want to be sure.
 
 ### Pairing: those six dots want your unlock passcode
@@ -101,57 +101,57 @@ Captured on an iPhone (iOS 27.0.1 / ToneZero v2.0.8). Pairing codes and the loca
 
 **Step 1: Welcome.** What the app does, the legal notice, and the "backup is optional, a language change also restores" principle.
 
-![Welcome](docs/screenshots/01-welcome.png)
+![Welcome](docs/screenshots/01-welcome.webp)
 
 **Step 2: Connect the device.** The **Wi-Fi** and **loopback tunnel** rows update themselves; wait for two green ticks, then tap Continue. If the tunnel is down, connect LocalDevVPN first.
 
-![Connect the device](docs/screenshots/02-environment.png)
+![Connect the device](docs/screenshots/02-environment.webp)
 
 **Step 3: Pair this iPhone.** Tap "Open Airlift Settings" to reach the system screen.
 
-![Pairing entry](docs/screenshots/03-pairing-intro.png)
+![Pairing entry](docs/screenshots/03-pairing-intro.webp)
 
 Tap "Start pairing"; the system asks for the unlock passcode first.
 
-![Start pairing](docs/screenshots/04-start-pairing.png)
+![Start pairing](docs/screenshots/04-start-pairing.webp)
 
 In **Settings › Privacy & Security › Developer Mode**, find "Pair with ToneZero".
 
-![Developer Mode device list](docs/screenshots/05-developer-mode.png)
+![Developer Mode device list](docs/screenshots/05-developer-mode.webp)
 
 Tap it, confirm the dialogue, tap Pair.
 
-![Pair confirmation](docs/screenshots/06-pair-confirm.png)
+![Pair confirmation](docs/screenshots/06-pair-confirm.webp)
 
 Enter the 6-digit unlock passcode.
 
-![Passcode entry](docs/screenshots/07-passcode-entry.png)
+![Passcode entry](docs/screenshots/07-passcode-entry.webp)
 
 Once accepted, ToneZero shows a **6-digit pairing code** (redacted here) for LocalDevVPN.
 
-![Pairing code](docs/screenshots/08-pairing-code.png)
+![Pairing code](docs/screenshots/08-pairing-code.webp)
 
 Tap "Open LocalDevVPN" and tap Connect there. The two redacted rows are just the local IP used for diagnostics.
 
-![Connect LocalDevVPN](docs/screenshots/09-connect-vpn.png)
+![Connect LocalDevVPN](docs/screenshots/09-connect-vpn.webp)
 
 Back in ToneZero, "Airlift ready" means pairing and tunnel are both up.
 
-![Airlift ready](docs/screenshots/10-airlift-ready.png)
+![Airlift ready](docs/screenshots/10-airlift-ready.webp)
 
 **Step 4: Write the silence.** ToneZero reads the originals, detects format and duration, generates same-spec silence, verifies it is actually silent, then writes. The steps show "reading the original tones", "writing silence to the device", "verifying the result".
 
-![Writing silence](docs/screenshots/11-silence-step.png)
+![Writing silence](docs/screenshots/11-silence-step.webp)
 
 Every required original must be readable: the silent file is generated to its codec, sample rate, channels and duration, and a wrong format can break call recording. If a required file cannot be read, nothing is written — change the system language once and retry. The backup is taken along the way and does not decide whether to write.
 
 When it finishes, the screen reads "Recording tone silenced".
 
-![Silence done](docs/screenshots/12-silence-done.png)
+![Silence done](docs/screenshots/12-silence-done.webp)
 
-**Step 5: Done.** Make a short call to confirm the beep is gone and recording still works.
+**Step 5: Done.** Make a short call to confirm the spoken recording disclosure is gone and recording still works.
 
-![Finish](docs/screenshots/13-finish.png)
+![Finish](docs/screenshots/13-finish.webp)
 
 "Verify tone status" is optional; it reads the three files, decodes them and measures the peak:
 
@@ -179,7 +179,7 @@ The home screen runs top to bottom: title, a three-step indicator (backup → si
 |---|---|
 | Silenced | Written, and a check confirmed it |
 | Silenced · unconfirmed | Written, never checked afterwards |
-| Silenced · unconfirmed after restart | Same, and the phone restarted since — the usual reason the beeps come back |
+| Silenced · unconfirmed after restart | Same, and the phone restarted since — the usual reason the spoken disclosure comes back |
 | Silence lost | A check found sound again; tap the main button |
 | Original tones | Never silenced, or restored |
 
@@ -206,13 +206,13 @@ From the gear on the home screen, open Settings, then **Backup & Cache**. The pa
 3. **Actions** — "Read system tones" refreshes the device state (needs Wi-Fi, LocalDevVPN and the pairing file; a few seconds); "Export backup as ZIP" packs the three originals.
 4. **The silence cache** — the silent bytes a locked-screen run writes, with its state, file count, build time and real path, and a one-tap clear. It sits in Application Support rather than in the backup folder: it is rebuilt data, not a copy of the originals.
 
-![Backup and cache](docs/screenshots/15-backup-files.jpg)
+![Backup and cache](docs/screenshots/15-backup-files.webp)
 
 > The folder's real path is printed on the page itself — `/var/mobile/Containers/Data/Application/<UUID>/Documents/ToneZeroBackups` — with a "Copy path" button. The same path is correct for a system install and for a LiveContainer guest, so there is no need to guess which layer the Files app shows. Uninstalling or reinstalling deletes the backup with the app, so export a ZIP to keep a copy elsewhere.
 
 ## Letting it silence by itself
 
-A restart or a system update can bring the beeps back. Rather than tapping every time, let a Shortcut do it on a schedule.
+A restart or a system update can bring the spoken disclosure back. Rather than tapping every time, let a Shortcut do it on a schedule.
 
 ### Why there is no one-tap import link
 
@@ -297,13 +297,25 @@ All three actions are still in the Shortcuts library (**Silence / Check / Restor
 
 A guest inside a container is not registered with iOS, so Shortcuts and Siri **cannot see** the three actions. Use a link to call it instead:
 
+**Silence** (silence the spoken disclosure):
+
 ```
 livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=dG9uZXplcm86Ly9zaWxlbmNl
+```
+
+**Check** (verify tone status):
+
+```
 livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=dG9uZXplcm86Ly9jaGVjaw%3D%3D
+```
+
+**Restore** (restore the original disclosure):
+
+```
 livecontainer://livecontainer-launch?bundle-name=com.tonezero.app.app&open-url=dG9uZXplcm86Ly9yZXN0b3Jl
 ```
 
-Those are **silence / check / restore**. Put one in a Shortcut's **Open URL** action to attach it to charging or a schedule; add that Shortcut to Siri and you can trigger it by voice.
+Hover any block and use its copy button, or put one in a Shortcut's **Open URL** action to attach it to charging or a schedule; add that Shortcut to Siri and you can trigger it by voice.
 
 Three limits, up front:
 
@@ -325,7 +337,7 @@ Three limits, up front:
 | The locked run says the cache is unusable | Unlock, open the app, silence once to rebuild it. The home line says whether it was never built or was invalidated by an update. |
 | An automation ran minutes late | The first one after a restart does that; iOS defers the trigger until the device is active. Set it a few minutes early, or add a second time. |
 | A locked automation fails with `The request to open … failed` | That is **check** or **restore**, or step 1 uses "Open App" instead of Enable, or **Show When Run** is on. Keep only the action that runs in the background. |
-| The beeps came back after a restart | Expected. Silence once; the cache still works, about 4 s. |
+| The spoken disclosure came back after a restart | Expected. Silence once; the cache still works, about 4 s. |
 | Where is the backup? Files cannot find it | In the Files app under **On My iPhone › ToneZero › ToneZeroBackups**; inside LiveContainer it is **LiveContainer › Data › Application › <container UUID> › ToneZeroBackups**. Exporting a ZIP is still the safest copy. |
 | What to do before uninstalling | Export the ZIP from **Backup & Cache** — it holds the originals and the pairing file. Uninstalling deletes both. |
 | No backup folder inside the container either | Open **Backup & Cache**: the real path is printed there with a "Copy path" button. In the Files app it is **LiveContainer › Data › Application › <container UUID> › ToneZeroBackups**; the UUID differs per device. |
@@ -335,7 +347,7 @@ Three limits, up front:
 
 **Does it affect recording?** No. The silent file is generated with the original's codec, sample rate, channels and duration, so it is the same length; recording does not depend on what those two files contain.
 
-**Can the other party tell?** They no longer hear the beeps, so they are not told the call is being recorded. That is the feature and the legal risk at once — see [the first three points](#first-run-five-minutes).
+**Can the other party tell?** They no longer hear the spoken "this call is being recorded" disclosure, so they are not told by voice that the call is being recorded. The timer-like "du du du" and the short "dang" at the start (and the recurring timer tone in long calls) are unaffected and may still be audible, so the recording is not completely silent. Removing the spoken notice is both the feature and the legal risk — see [the first three points](#first-run-five-minutes).
 
 **How do I get the originals back?** With a backup, tap **Restore original tone**. Without one, change the **system language** once (Settings › General › Language & Region) and iOS rebuilds them.
 
@@ -349,10 +361,10 @@ Three limits, up front:
 
 ## Limits
 
-- **Only the start and end beeps are silenced.** The periodic tone during a long recording sits on a read-only system volume; keep each recording under four minutes. [Why](TECHNICAL_DESIGN.md#system-volume-and-user-domain).
+- **Only the spoken start/end disclosure is silenced.** The timer-like "du du du" and the short "dang" at the start, and the periodic tone during a long recording, sit on a read-only system volume; keep each recording under four minutes to avoid the recurring tone. [Why](TECHNICAL_DESIGN.md#system-volume-and-user-domain).
 - **A restart or a system language change brings the originals back.** After a restart, silence once — in the app, or from a Shortcut on a locked screen. A restart does not invalidate the cache, so that run is a single write (about 4 s); **a language change or an iOS update does invalidate it**, and a locked run is then refused until one unlocked run rebuilds the cache. The first automation after a restart can also run a few minutes late, because iOS defers a missed trigger until the device is next active. ToneZero notices the restart and says so on the home screen.
 - **A later iOS may close the file channel.** From iOS 27.2 beta 3 it is closed and ToneZero hard-refuses every device operation; older versions in range that were not tested show only a soft warning and can be allowed for one session.
-- **Legal notice.** Once the tones are silenced, the other party is no longer told the call is being recorded. Use this only where the law allows it and the necessary consent exists. The same notice is fixed on the home screen.
+- **Legal notice.** Once the tones are silenced, the other party no longer hears the spoken recording disclosure. Use this only where the law allows it and the necessary consent exists. The same notice is fixed on the home screen.
 
 ## Want the reasoning?
 
@@ -360,4 +372,4 @@ Why the fast path never reads, why a system update forces a rebuild, why reading
 
 ## License and attribution
 
-This project derives from [AirBeep](https://github.com/LinkPass888/AirBeep) (GPL-3.0) and keeps its `LICENSE`. Dynamic generation of a same-spec silent file on the device is based on [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence). AppIntents, the `tonezero://` URL scheme and the pairing-code notification are adapted from [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS) (MIT; full notice in [Vendor/AirliftSilence-iOS/LICENSE](Vendor/AirliftSilence-iOS/LICENSE)). Full thanks to the AirBeep, AirCard, AirliftSilence and Placard contributors are in the [Technical Design](TECHNICAL_DESIGN.md#license-and-attribution) and in **Settings › About & Licences** inside the app. ToneZero is GPL-3.0; see [LICENSE](LICENSE).
+This project derives from [AirBeep](https://github.com/LinkPass888/AirBeep) (GPL-3.0) and keeps its `LICENSE`. The `AirliftFFI` native core is built from [AirCard-iOS](https://github.com/mak5er/AirCard-iOS) (MIT, notice in [Vendor/AirCard/LICENSE](Vendor/AirCard/LICENSE)); ToneZero does not fork it — every change is an additive patch in [scripts/airlift-read-file.patch](scripts/airlift-read-file.patch), rebuilt from a pinned commit in CI. Dynamic generation of a same-spec silent file on the device is based on [ios-calltone-silence](https://github.com/jiutinglifeng/ios-calltone-silence). AppIntents, the `tonezero://` URL scheme and the pairing-code notification are adapted from [AirliftSilence-iOS](https://github.com/YiHoooong/AirliftSilence-iOS) (MIT; full notice in [Vendor/AirliftSilence-iOS/LICENSE](Vendor/AirliftSilence-iOS/LICENSE)). Full thanks to the AirBeep, AirCard, AirliftSilence and Placard contributors are in the [Technical Design](TECHNICAL_DESIGN.md#license-and-attribution) and in **Settings › About & Licences** inside the app. ToneZero is GPL-3.0; see [LICENSE](LICENSE).

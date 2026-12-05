@@ -46,7 +46,7 @@ do
     echo "Airlift library not found: $library" >&2
     exit 1
   fi
-  for symbol in al_exploit_read_file al_bytes_free al_set_target_host; do
+  for symbol in al_exploit_read_file al_exploit_read_files al_bytes_free al_set_target_host; do
     if grep -aq "_${symbol}" "$library"; then
       continue
     fi
@@ -73,7 +73,7 @@ app_path="$1"
 expected_version="$2"
 # Rust resolves this symbol with dlsym, so a successful link alone is insufficient.
 exports=$(xcrun dyld_info -exports "$app_path/ToneZero")
-for symbol in _ALGetGrappaToken _al_exploit_read_file _al_bytes_free _al_set_target_host; do
+for symbol in _ALGetGrappaToken _al_exploit_read_file _al_exploit_read_files _al_bytes_free _al_set_target_host; do
   if ! grep -q "${symbol}$" <<< "$exports"; then
     echo "Archive is missing exported symbol $symbol" >&2
     exit 1
